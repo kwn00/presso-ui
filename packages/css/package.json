@@ -1,0 +1,35 @@
+{
+  "name": "@presso/css",
+  "version": "0.1.0",
+  "description": "Presso for plain CSS. One stylesheet, no build step.",
+  "keywords": [
+    "presso",
+    "design-system",
+    "css"
+  ],
+  "license": "MIT",
+  "type": "module",
+  "sideEffects": true,
+  "style": "./dist/presso.css",
+  "main": "./dist/presso.css",
+  "unpkg": "./dist/presso.css",
+  "jsdelivr": "./dist/presso.css",
+  "exports": {
+    ".": "./dist/presso.css",
+    "./presso.css": "./dist/presso.css",
+    "./source": "./dist/source.json",
+    "./package.json": "./package.json"
+  },
+  "scripts": {
+    "build": "node build.mjs"
+  },
+  "devDependencies": {
+    "@presso/tokens": "0.1.0"
+  },
+  "files": [
+    "dist"
+  ],
+  "publishConfig": {
+    "access": "public"
+  }
+}

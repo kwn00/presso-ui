@@ -1,0 +1,37 @@
+*{box-sizing:border-box}
+.w div,section,header,main{min-width:0}
+body{margin:0;word-break:keep-all;background:var(--ps-ground)}
+h1,h2,h3,p{margin:0}
+.page{min-height:100vh;overflow-x:clip;transition:background .2s}
+.w{max-width:1200px;margin:auto;padding:0 max(4vw,16px)}
+.top{display:flex;justify-content:flex-end;padding-top:16px}
+.head{display:grid;grid-template-columns:minmax(0,5fr) minmax(0,7fr);gap:32px clamp(24px,5vw,80px);padding-block:clamp(20px,3vw,40px) clamp(36px,5vw,64px);align-items:end}
+h1{font-size:clamp(76px,12.4vw,164px);line-height:.88;letter-spacing:-.075em;font-weight:850;margin-left:-.04em}
+.en h1{letter-spacing:-.065em;font-size:clamp(76px,12.8vw,166px)}
+.head p{font-size:clamp(18px,1.8vw,21px);margin-top:24px;max-width:24em}
+.blend{display:grid;gap:13px}.blend>div{display:grid;grid-template-columns:4.6em minmax(0,1fr);gap:10px;align-items:center}
+.blend b{font-weight:650;margin-bottom:var(--ps-h)}.blend .ps-row>.ps-btn{flex:1 1 0;padding-inline:clamp(9px,1.1vw,15px)}
+h2{font-size:clamp(28px,3.6vw,42px);letter-spacing:-.045em;line-height:1.1;font-weight:800}
+.sec{border-top:3px solid var(--ps-ink);padding-block:clamp(24px,3vw,40px) clamp(44px,6vw,84px)}
+.sec>p{margin-top:8px;max-width:46em}
+.law{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:24px clamp(16px,2.4vw,36px);margin-top:26px}
+.law h3{font-size:17px;letter-spacing:-.02em}.law p{color:var(--ps-muted);font-size:15.5px;margin-top:2px}
+.law .show{height:92px;display:flex;align-items:center}.law .show>*{width:9.4em}
+.way{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:28px clamp(16px,2.6vw,40px);margin-top:28px}
+.way h3{font-size:20px;letter-spacing:-.03em;margin-bottom:10px}.way p{color:var(--ps-muted);font-size:15.5px;margin-top:10px}
+pre{margin:0;background:var(--ps-solid);color:var(--ps-solid-ink);border-radius:var(--ps-r);padding:16px 18px;overflow-x:auto;font:14.5px/1.65 ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;tab-size:2}
+.flavor{position:sticky;top:0;z-index:20;background:var(--ps-ground);padding:12px 0 10px;margin-top:18px}
+.part{display:grid;grid-template-columns:minmax(0,5fr) minmax(0,7fr);gap:20px clamp(24px,4vw,56px);padding:30px 0;border-bottom:1px solid var(--ps-well-edge)}
+.part h3{font-size:22px;letter-spacing:-.035em;line-height:1.2}.part>div>p{color:var(--ps-muted);font-size:15.5px;margin:4px 0 18px}
+.code{display:grid;gap:8px;align-content:start}.code .ps-btn{justify-self:end}
+.scr{display:grid;grid-template-columns:minmax(0,4fr) minmax(0,7fr);gap:clamp(28px,4vw,64px);margin-top:30px}
+.scr h3{font-size:24px;letter-spacing:-.035em;line-height:1.25;margin-bottom:16px;font-weight:750}
+.amt{display:flex;align-items:center;justify-content:flex-end;font-size:38px;font-weight:800;letter-spacing:-.045em;min-height:84px;padding:0 16px;margin-bottom:10px;font-variant-numeric:tabular-nums}
+.pad{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:var(--ps-gap);margin-bottom:var(--ps-gap)}.pad .ps-btn{justify-content:center;font-size:21px}
+.mem>div{display:grid;grid-template-columns:minmax(0,1fr) auto auto;gap:8px 14px;align-items:center;border-top:1px solid var(--ps-well-edge);padding:11px 0}
+.mem p{color:var(--ps-muted);font-size:15px;line-height:1.4}.mem p b{display:block;color:var(--ps-ink);font-size:var(--ps-text)}
+.tok{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:var(--ps-gap);margin-top:28px}
+.tok div{min-height:128px;border-radius:var(--ps-r);padding:14px;display:flex;flex-direction:column;justify-content:space-between;font-weight:700}.tok small{font-size:14px;font-weight:600}
+.hide-s{display:table-cell}
+@media(max-width:900px){.head,.part,.scr{grid-template-columns:minmax(0,1fr)}.law{grid-template-columns:1fr 1fr}.way{grid-template-columns:minmax(0,1fr)}}
+@media(max-width:600px){.blend>div{grid-template-columns:minmax(0,1fr);gap:6px}.blend b{margin:0}.tok{grid-template-columns:repeat(3,minmax(0,1fr))}.tok div{min-height:104px;padding:11px}.hide-s{display:none!important}.mem>div{grid-template-columns:minmax(0,1fr) auto}.mem>div>:first-child{grid-column:1/-1}}

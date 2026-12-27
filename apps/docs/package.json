@@ -1,0 +1,16 @@
+{
+  "name": "docs",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "dev": "vite",
+    "build": "vite build"
+  },
+  "dependencies": {
+    "@presso/tokens": "0.1.0",
+    "@presso/css": "0.1.0",
+    "@presso/tailwind": "0.1.0",
+    "@presso/core": "0.1.0",
+    "@presso/react": "0.1.0"
+  }
+}

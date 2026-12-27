@@ -1,0 +1,5 @@
+@keyframes ps-smooth { from { transform: none; } to { transform: translateY(var(--_h)); } }
+@keyframes ps-bump { 0% { transform: none; } 30%, 55% { transform: translateY(calc(var(--_h) * 0.4)); } 100% { transform: translateY(var(--_h)); } }
+@keyframes ps-click { 0% { transform: none; } 40% { transform: translateY(calc(var(--_h) * 0.3)); } 65% { transform: translateY(calc(var(--_h) * 1.35)); } 100% { transform: translateY(var(--_h)); } }
+@keyframes ps-spin { to { transform: rotate(360deg); } }
+@keyframes ps-toast { from { transform: translate(-50%, 150%); } }

@@ -1,0 +1,84 @@
+/* The three surfaces. The build turns each block into a .ps-* class for plain
+   CSS and an @utility of the same name for Tailwind, so they cannot drift. */
+
+@block cap {
+  /* Zero specificity, so a colour variant wins in any order. */
+  :where(&) {
+    --_c: var(--ps-cap);
+    --_e: var(--ps-cap-edge);
+    --_i: var(--ps-cap-ink);
+    --_h: var(--ps-h);
+    --_t: 0px;
+  }
+  position: relative;
+  border: 0;
+  border-radius: var(--ps-r);
+  background: var(--_c);
+  color: var(--_i);
+  cursor: pointer;
+  touch-action: manipulation;
+  user-select: none;
+  -webkit-user-select: none;
+  -webkit-tap-highlight-color: transparent;
+  transform: translateY(var(--_t));
+  box-shadow: 0 calc(var(--_h) - var(--_t)) 0 var(--_e);
+  margin-bottom: var(--_h);
+  transition: transform var(--ps-speed) var(--ps-ease), box-shadow var(--ps-speed) var(--ps-ease), background-color 0.12s;
+
+  @media (hover: hover) {
+    &:hover { --_t: calc(var(--_h) * 0.3); }
+  }
+  &:active, &[data-ps-pressed] {
+    --_t: var(--_h);
+    animation: var(--ps-press-motion) var(--ps-press-time) both;
+  }
+  &[aria-pressed="true"], &[aria-selected="true"], &[aria-current="page"], &[data-latched] {
+    --_t: var(--_h);
+    --_c: var(--ps-solid);
+    --_i: var(--ps-solid-ink);
+  }
+  &[aria-busy="true"] { --_t: var(--_h); cursor: progress; }
+  &:disabled, &[aria-disabled="true"] {
+    --_t: var(--_h);
+    --_c: transparent;
+    --_i: var(--ps-muted);
+    box-shadow: inset 0 0 0 2px var(--ps-well-edge);
+    cursor: not-allowed;
+    animation: none;
+  }
+}
+
+@block cap-accent {
+  --_c: var(--ps-accent);
+  --_e: var(--ps-accent-edge);
+  --_i: var(--ps-accent-ink);
+}
+
+@block cap-solid {
+  --_c: var(--ps-solid);
+  --_e: var(--ps-solid-edge);
+  --_i: var(--ps-solid-ink);
+}
+
+@block cap-low {
+  --_c: var(--ps-low);
+  --_e: var(--ps-well-edge);
+  --_i: var(--ps-ink);
+  --_h: min(var(--ps-h), 2px);
+  @media (hover: hover) {
+    &:hover { --_t: 0px; --_c: var(--ps-cap); --_i: var(--ps-cap-ink); }
+  }
+}
+
+@block well {
+  border: 0;
+  border-radius: var(--ps-r);
+  background: var(--ps-well);
+  color: var(--ps-ink);
+  box-shadow: inset 0 var(--ps-h) 0 var(--ps-well-edge);
+  padding-top: var(--ps-h);
+  &::placeholder { color: inherit; opacity: 0.84; }
+  &[aria-invalid="true"] {
+    box-shadow: inset 0 var(--ps-h) 0 var(--ps-bad), 0 0 0 2px var(--ps-bad);
+  }
+}
