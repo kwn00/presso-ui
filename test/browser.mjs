@@ -4,6 +4,7 @@ import { createRequire } from 'node:module';
 import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { join, resolve } from 'node:path';
 import assert from 'node:assert/strict';
+import { build } from 'esbuild';
 import { markup, pairs } from './fixture.mjs';
 
 const require = createRequire(import.meta.url);
@@ -146,13 +147,88 @@ async function states() {
     const [plain, chosen] = await p.locator('.ps-btn').evaluateAll((all) => all.map((el) => getComputedStyle(el).backgroundColor));
     assert.notEqual(plain, chosen, `${sheet}: a choice does not show in high contrast`);
 
+    const both = await open('<button class="ps-btn" aria-pressed="true" disabled>x</button><button class="ps-btn" disabled>x</button>', { forcedColors: 'active' });
+    const [down, off] = await both.locator('.ps-btn').evaluateAll((all) => all.map((el) => getComputedStyle(el).backgroundColor));
+    assert.equal(down, off, `${sheet}: grey text on a highlight cannot be read`);
+
+    // Buttons share a row, and keep their line where there is room.
+    const lines = (p, at = 'button') => p.locator(at).evaluateAll((all) => all.map((el) => Math.round(el.offsetHeight / 27)));
+    const rows = `<div class="ps-row" id="wide"><button class="ps-btn">Save</button><button class="ps-btn ps-wide">Save</button></div>
+      <div class="ps-row" id="field"><input class="ps-input" aria-label="a"><button class="ps-btn"><span>Send code</span></button></div>
+      <div style="display:flex;justify-content:space-between"><h1 style="margin:0">A title that is long enough to need more than one line</h1><div class="ps-row" id="header"><button class="ps-btn"><span>Download report</span></button><button class="ps-btn"><span>New order</span></button></div></div>
+      <div style="display:flex"><p>${'Some more words to read. '.repeat(9)}</p><span class="ps-tip" id="tip"><button class="ps-btn"><span>Share page</span></button><span role="tooltip">x</span></span></div>`;
+    for (const width of [390, 760]) {
+      p = await open(rows, { viewport: { width, height: 900 } });
+      const [narrow, wide] = await p.locator('#wide button').evaluateAll((all) => all.map((el) => el.offsetWidth));
+      assert(wide > narrow * 1.5, `${sheet}: at ${width}px wide is ${wide}px beside ${narrow}px`);
+      assert.deepEqual(await lines(p, '#field button, #tip button'), [2, 2], `${sheet}: at ${width}px a label breaks although there is room`);
+      assert.equal(await p.evaluate(() => document.documentElement.scrollWidth), width, `${sheet}: rows scroll sideways at ${width}px`);
+      if (width > 600) assert.equal(new Set(await p.locator('#header button').evaluateAll((all) => all.map((el) => el.offsetTop))).size, 1, `${sheet}: buttons in a header stack up`);
+    }
+
     // A theme on <html> reaches the bottom of the page.
     p = await open('x');
     await p.evaluate(() => { document.documentElement.dataset.psTheme = 'roast'; document.body.removeAttribute('style'); });
     assert.deepEqual(await p.evaluate(() => [getComputedStyle(document.documentElement).backgroundColor, getComputedStyle(document.body).margin]), ['rgb(25, 26, 28)', '0px']);
     for (const ctx of browser.contexts()) if (ctx.pages().includes(p)) await ctx.close();
   }
-  return 'states: hover, hidden, 320px, slider, touch size, high contrast, whole page';
+  return 'states: hover, hidden, 320px, slider, touch size, high contrast, rows, whole page';
+}
+
+/** Dialogs, toasts and holds in React, where the browser itself takes part. */
+async function react() {
+  await build({ entryPoints: [join(root, 'test/screens.tsx')], bundle: true, outfile: join(tmp, 'app.js'), jsx: 'automatic', define: { 'process.env.NODE_ENV': '"development"' }, logLevel: 'error' });
+  const html = `<!doctype html><html lang="en" data-ps-theme="steel"><title>t</title><style>${readFileSync(join(root, 'packages/css/dist/presso.css'), 'utf8')}</style><body><div id="root"></div><script src="app.js"></script>`;
+  writeFileSync(join(tmp, 'app.html'), html);
+  const ctx = await browser.newContext({ viewport: { width: 700, height: 600 } });
+  ctx.setDefaultTimeout(5000);
+  const open = async (name) => {
+    const p = await ctx.newPage();
+    p.on('pageerror', (e) => assert.fail(`${name}: ${e.message}`));
+    await p.goto(`file://${join(tmp, 'app.html')}#${name}`);
+    return p;
+  };
+  const log = (p) => p.evaluate(() => window.log.join());
+  const modals = (p) => p.evaluate(() => document.querySelectorAll('dialog:modal').length);
+  const results = await Promise.allSettled([
+    (async () => {
+      const p = await open('loading');
+      await p.getByRole('button', { name: 'More' }).click();
+      await p.getByText('Late').waitFor();
+      assert.deepEqual([await modals(p), await log(p)], [1, ''], 'a dialog survives loading behind it');
+    })(),
+    (async () => {
+      const p = await open('refuse');
+      for (let i = 1; i <= 6; i++) {
+        await p.keyboard.press('Escape');
+        await p.waitForTimeout(60);
+        assert.deepEqual([await modals(p), await log(p)], [1, Array(i).fill('ask').join()], `Escape ${i} asks once and closes nothing`);
+      }
+    })(),
+    (async () => {
+      const p = await open('nested');
+      await p.getByRole('button', { name: 'Yes' }).click();
+      await p.waitForTimeout(100);
+      await p.getByRole('button', { name: 'Undo' }).click();
+      assert.deepEqual([await modals(p), await log(p)], [1, 'undone'], 'Undo works above the dialog that is left');
+    })(),
+    (async () => {
+      const p = await open('vanishing');
+      await p.getByRole('button', { name: 'Hold to delete' }).hover();
+      await p.mouse.down();
+      await p.waitForTimeout(1100);
+      assert.equal(await log(p), '', 'a hold ends when its dialog closes');
+    })(),
+    (async () => {
+      const p = await open('slider');
+      const box = await p.locator('output').boundingBox();
+      for (const x of [0.06, 0.5, 0.94]) await p.mouse.click(box.x + box.width * x, box.y + 20);
+      assert.equal(await log(p), '', 'a wide thumb does not jump');
+    })(),
+  ]);
+  await ctx.close();
+  assert.deepEqual(results.flatMap((r) => (r.status === 'rejected' ? [r.reason.message.split('\n')[0]] : [])), []);
+  return 'react: loading behind a dialog, refusing to close, toast over two dialogs, vanishing hold, wide thumb';
 }
 
 const port = 4310;
@@ -328,7 +404,7 @@ async function behaviour() {
 }
 
 const server = only === 'styles' ? undefined : await serve();
-const jobs = [parity(), axes(), states(), ...(server ? [behaviour(), touch(), pages()] : [])];
+const jobs = [parity(), axes(), states(), react(), ...(server ? [behaviour(), touch(), pages()] : [])];
 const results = await Promise.allSettled(jobs);
 for (const r of results) console.log(r.status === 'fulfilled' ? `ok   ${r.value}` : `FAIL ${r.reason.message}`);
 await browser.close();

@@ -95,6 +95,7 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
     </html>
   )
 }` },
+      { p: ['Next.js가 만들어 준 `app/globals.css`는 불러오지 마세요. 바탕색과 버튼 모양을 덮어써요. 내 스타일도 들어 있다면 `body`와 `*` 규칙만 지우세요.', 'Do not load the `app/globals.css` that Next.js made. It overrides the ground and the buttons. If your own styles are in it, remove only its `body` and `*` rules.'] },
       { p: ['컴포넌트에 `use client`가 들어 있어서 서버 컴포넌트에서도 바로 쓸 수 있어요.', 'The components carry `use client`, so server components can use them directly.'] },
       { h: ['Vite', 'Vite'] },
       { p: ['`index.html`의 `<html>`에 `data-ps-theme="auto"`를 적고, `src/main.tsx`에서 감싸세요. Vite가 만들어 준 `src/index.css`는 지우세요. 바탕색과 버튼 모양을 덮어써요.', 'Put `data-ps-theme="auto"` on `<html>` in `index.html`, then wrap the app in `src/main.tsx`. Remove the `src/index.css` that Vite made. It overrides the ground and the buttons.'] },
@@ -146,10 +147,10 @@ const mine = {
 
 console.log(checkTheme(mine)) // «[]이면 통과|[] means it passes»
 
-<Presso theme={mine} style={{ minHeight: '100dvh' }}>…</Presso>` },
-      { p: ['색은 `#ffb300`처럼 16진수로 적으세요. 다른 표기는 대비를 잴 수 없어서, `checkTheme`이 `NaN`으로 알려 줘요. 내 색은 `<html>`에 적을 수 없으니 높이를 직접 채워 주세요.', 'Write colours in hex, such as `#ffb300`. Contrast cannot be measured in any other form, and `checkTheme` reports it as `NaN`. Your own colours cannot go on `<html>`, so fill the height yourself.'] },
+<Presso theme={mine} style={{ minHeight: '100dvh', display: 'flow-root' }}>…</Presso>` },
+      { p: ['색은 `#ffb300`처럼 16진수로 적으세요. 다른 표기는 대비를 잴 수 없어서, `checkTheme`이 `NaN`으로 알려 줘요. 내 색은 `<html>`에 적을 수 없으니 높이를 직접 채워 주세요. `<html>`의 `data-ps-theme`은 그대로 두세요. 화면 가장자리의 여백을 없애 줘요.', 'Write colours in hex, such as `#ffb300`. Contrast cannot be measured in any other form, and `checkTheme` reports it as `NaN`. Your own colours cannot go on `<html>`, so fill the height yourself. Keep `data-ps-theme` on `<html>`. It removes the margin around the page.'] },
       { h: ['고른 블렌드 기억하기', 'Remembering a choice'] },
-      { p: ['`saveBlend`로 저장하고 `<head>`에 `blendScript`를 넣으면, 다시 왔을 때 깜빡임 없이 고른 모습으로 열려요. 이때 `<Presso>`에는 값을 적지 마세요. `<html>`의 값을 물려받아야 하거든요.', 'Store it with `saveBlend` and put `blendScript` in `<head>`, and the next visit opens in that blend without a flash. Leave the values off `<Presso>`, so that it inherits from `<html>`.'] },
+      { p: ['`saveBlend`로 저장하고 `<head>`에 `blendScript`를 넣으면, 다시 왔을 때 깜빡임 없이 고른 모습으로 열려요. Next.js에서는 `app/layout.tsx`에 넣으세요. 이때 `<Presso>`에는 값을 적지 마세요. `<html>`의 값을 물려받아야 하거든요.', 'Store it with `saveBlend` and put `blendScript` in `<head>`, and the next visit opens in that blend without a flash. In Next.js that goes in `app/layout.tsx`. Leave the values off `<Presso>`, so that it inherits from `<html>`.'] },
       { code: 'npm i @presso-ui/core' },
       { code: `import { blendScript } from '@presso-ui/core'
 import { Presso } from '@presso-ui/react'
@@ -162,9 +163,39 @@ import { Presso } from '@presso-ui/react'
     <Presso locale="«ko|en»">{children}</Presso>
   </body>
 </html>` },
-      { code: `import { saveBlend } from '@presso-ui/react'
+      { p: ['Vite에서는 `vite.config.ts`가 `index.html`에 넣어 주게 하세요.', 'In Vite, have `vite.config.ts` write it into `index.html`.'] },
+      { code: `import react from '@vitejs/plugin-react'
+import { defineConfig } from 'vite'
+import { blendScript } from '@presso-ui/core'
 
-<Button onClick={() => saveBlend({ theme: 'roast' })}>«어둡게|Dark»</Button>` },
+export default defineConfig({
+  plugins: [
+    react(),
+    { name: 'blend', transformIndexHtml: () => [{ tag: 'script', children: blendScript }] },
+  ],
+})` },
+      { p: ['설정 화면에서는 `readBlend`로 지금 고른 것을 보여 주세요. 서버는 저장된 값을 모르니, 브라우저가 읽을 때까지는 아무것도 고르지 않은 채로 두세요.', 'On a settings page, show the current choice with `readBlend`. The server cannot know what was saved, so leave nothing chosen until the browser has read it.'] },
+      { code: `'use client'
+import { useState, useSyncExternalStore } from 'react'
+import { Choice, readBlend, saveBlend } from '@presso-ui/react'
+
+const themes = [
+  { value: 'auto', label: '«기기와 같게|Same as device»' },
+  { value: 'steel', label: '«밝게|Light»' },
+  { value: 'roast', label: '«어둡게|Dark»' },
+]
+const never = () => () => {}
+
+export function ThemeChoice() {
+  const saved = useSyncExternalStore(never, () => readBlend()?.theme ?? 'auto', () => null)
+  const [picked, setPicked] = useState<string | null>(null)
+  return (
+    <Choice
+      label="«테마|Theme»" options={themes} value={picked ?? saved}
+      onChange={(theme) => { setPicked(theme); saveBlend({ theme }) }}
+    />
+  )
+}` },
       { h: ['소리', 'Sound'] },
       { p: ['소리는 늘 꺼진 채로 시작해요. 사용자가 켰을 때만 `sound`를 넘기세요.', 'Sound always starts off. Pass `sound` only once someone has turned it on.'] },
       { code: '<Presso sound={soundOn}>…</Presso>' },
@@ -194,6 +225,7 @@ import '@presso-ui/css'` },
       { code: 'npm i @presso-ui/react @presso-ui/tailwind' },
       { code: `@import "tailwindcss";
 @import "@presso-ui/tailwind";` },
+      { p: ['Next.js에서는 `app/globals.css`에 적고, 거기 있던 `body` 규칙은 지우세요. 바탕색을 덮어써요.', 'In Next.js these go in `app/globals.css`. Remove the `body` rule that is already there. It overrides the ground.'] },
       { p: ['`<Presso>`로 감싸는 것은 [Installation](react/install)과 같아요. 컴포넌트도 똑같이 써요.', 'Wrapping in `<Presso>` is the same as in [Installation](react/install), and so are the components.'] },
       { h: ['컴포넌트에 유틸리티 더하기', 'Utilities on components'] },
       { p: ['컴포넌트의 스타일보다 유틸리티가 이겨요. 여백이나 너비를 `className`으로 바로 바꾸세요.', 'Utilities win over component styles, so set margins and widths right in `className`.'] },
@@ -276,6 +308,7 @@ import '@presso-ui/css'` },
         ['겹쳐 쓴 `<Presso>`가 언어와 소리를 바깥에서 물려받아요. `lang`은 `locale`을 적었을 때만 붙어요.', 'A nested `<Presso>` inherits language and sound. `lang` is written only when `locale` is given.'],
         ['달력이 바깥에서 바꾼 날짜를 따라가고, 서버에서 그린 화면과 어긋나지 않아요.', 'Calendar follows a date set from outside, and no longer disagrees with server-rendered pages.'],
         ['`Calendar`와 `Choice`의 `value`에 `null`을 넘겨 고른 것을 지울 수 있어요. 폼을 초기화하면 `Choice`, `Chips`, `Slider`, `Stepper`도 처음으로 돌아가요.', '`Calendar` and `Choice` take `null` to clear the choice. Resetting a form also resets `Choice`, `Chips`, `Slider` and `Stepper`.'],
+        ['`saveBlend`에 하나만 넘겨도 전에 저장한 나머지가 남아 있어요.', '`saveBlend` with one part keeps the parts saved earlier.'],
         ['Windows 고대비 화면에서도 버튼과 고른 상태가 보여요. 꺼진 입력창은 꺼져 보여요.', 'Buttons and chosen states show in Windows high contrast, and disabled fields look disabled.'],
         ['`checkTheme`이 읽을 수 없는 색과 흐린 글자까지 확인해요. `soda`의 보조 글자와 오류 색이 조금 밝아졌어요.', '`checkTheme` also reports colours it cannot read and text that is drawn fainter. The quieter text and errors in `soda` are slightly lighter.'],
         ['새로 생김: `Tooltip`의 `align`, `Stepper`의 `name`, `AccordionItem`의 `id`', 'New: `align` on `Tooltip`, `name` on `Stepper`, `id` on `AccordionItem`'],

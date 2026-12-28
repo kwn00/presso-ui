@@ -161,7 +161,7 @@ export const components: ComponentDoc[] = [
     use: [['요일이나 며칠 뒤인지가 중요할 때', 'When the weekday, or how far off it is, matters']],
     avoid: [['생일처럼 이미 아는 먼 날짜. 입력이 빨라요', 'Dates people know by heart, such as a birthday. Typing is faster']],
     access: [['화살표로 하루나 한 주씩, Page Up과 Page Down으로 한 달씩 옮겨요.', 'Arrows move by day or week, Page Up and Page Down by month.'], ['요일과 달 이름을 함께 읽어 줘요.', 'The weekday and month are read out with each day.']],
-    react: [['고른 날짜를 지우려면 `value`에 `null`을 넘기세요.', 'To clear the chosen day, pass `null` as `value`.'], ['서버에서는 자리만 잡아 두고 브라우저에서 그려요. 서버와 읽는 사람의 오늘이 다를 수 있거든요.', 'A server only holds its place, and the browser draws it, because today may differ between the two.'], ['요일과 달 이름은 `<Presso locale>`을 따라가요.', 'Weekdays and months follow `<Presso locale>`.']],
+    react: [['고른 날짜를 지우려면 `value`에 `null`을 넘기세요.', 'To clear the chosen day, pass `null` as `value`.'], ['서버에서는 자리만 잡아 두고 브라우저에서 그려요. 서버와 읽는 사람의 오늘이 다를 수 있거든요.', 'A server only holds its place, and the browser draws it, because today may differ between the two.'], ['Next.js에서 `cacheComponents`를 켰다면, `new Date()`를 넘기는 컴포넌트를 `<Suspense>`로 감싸세요.', 'In Next.js with `cacheComponents` on, wrap the component that passes `new Date()` in `<Suspense>`.'], ['요일과 달 이름은 `<Presso locale>`을 따라가요.', 'Weekdays and months follow `<Presso locale>`.']],
     props: ['CalendarProps'],
   },
   {

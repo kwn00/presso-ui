@@ -58,7 +58,7 @@
       --_i: HighlightText;
       border-color: Highlight;
     }
-    &:disabled, &[aria-disabled="true"] { color: GrayText; border-color: GrayText; }
+    &:disabled, &[aria-disabled="true"] { --_c: Canvas; color: GrayText; border-color: GrayText; }
   }
 }
 

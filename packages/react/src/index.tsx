@@ -1,5 +1,5 @@
 import {
-  Children, cloneElement, createContext, forwardRef, isValidElement, useCallback, useContext, useEffect, useId, useLayoutEffect, useMemo, useRef, useState, useSyncExternalStore, version,
+  cloneElement, createContext, forwardRef, isValidElement, useCallback, useContext, useEffect, useId, useLayoutEffect, useMemo, useRef, useState, useSyncExternalStore, version,
   type ButtonHTMLAttributes, type ComponentPropsWithoutRef, type CSSProperties, type ForwardedRef, type HTMLAttributes, type InputHTMLAttributes, type KeyboardEvent, type MutableRefObject,
   type PointerEvent as ReactPointerEvent, type MouseEvent as ReactMouseEvent, type ReactElement, type ReactNode, type Ref, type SelectHTMLAttributes, type SyntheticEvent, type TextareaHTMLAttributes,
 } from 'react';
@@ -180,7 +180,10 @@ export const Button = forwardRef<HTMLButtonElement, ButtonProps>(function Button
       stop();
     };
   }, [holds]);
-  const child = asChild && isValidElement<ChildProps>(children) ? Children.only(children) : undefined;
+  // A server component may send the child as a lazy reference, which is not an element until it is resolved.
+  const lazy = children as unknown as { $$typeof?: symbol; _init: (payload: unknown) => ReactNode; _payload: unknown } | null | undefined;
+  const only = asChild && lazy?.$$typeof === Symbol.for('react.lazy') ? lazy._init(lazy._payload) : children;
+  const child = asChild && isValidElement<ChildProps>(only) ? only : undefined;
   // A ref is an ordinary prop from React 19, and reading it the other way warns in both.
   const childRef = child && (parseInt(version) >= 19 ? child.props.ref : (child as unknown as { ref?: AnyRef<HTMLElement> }).ref);
   const merged = useRefs(own, ref, childRef as AnyRef<HTMLButtonElement>);
@@ -192,7 +195,7 @@ export const Button = forwardRef<HTMLButtonElement, ButtonProps>(function Button
   const shared = {
     ref: merged,
     className: cx('ps-btn', toneClass[tone], holds && 'ps-hold', square && 'ps-square', block && 'ps-block', wide && 'ps-wide', className, child?.props.className),
-    'aria-busy': busy || undefined,
+    'aria-busy': busy || (child?.props['aria-busy'] as boolean | undefined) || rest['aria-busy'] || undefined,
     'data-ps-hold-time': holdTime,
     'data-ps-confirm': holds ? t.confirm : undefined,
   };
@@ -213,7 +216,7 @@ export const Button = forwardRef<HTMLButtonElement, ButtonProps>(function Button
       } else if (name in given) delete given[name];
     }
     return cloneElement(child, {
-      ...given, ...shared, style: { ...rest.style, ...child.props.style }, 'aria-disabled': disabled || child.props['aria-disabled'] || undefined,
+      ...given, ...shared, style: { ...rest.style, ...child.props.style }, 'aria-disabled': disabled || child.props['aria-disabled'] || rest['aria-disabled'] || undefined,
       onClick: (event: SyntheticEvent) => {
         if (off) return event.preventDefault();
         (child.props.onClick as Handler | undefined)?.(event);
@@ -412,8 +415,11 @@ export interface TabsProps extends Omit<HTMLAttributes<HTMLDivElement>, 'onChang
 export function Tabs({ tabs, label, value, defaultValue, onChange, className, ...rest }: TabsProps) {
   const [inner, setInner] = useState(defaultValue);
   const wanted = value ?? inner;
-  // Tabs may arrive late, and the open one may go away.
-  const current = tabs.some((tab) => tab.id === wanted) ? wanted : tabs.find((tab) => !tab.disabled)?.id;
+  // Tabs may arrive late, and the open one may go away. Otherwise stay on the one that was last shown.
+  const last = useRef<string | undefined>(undefined);
+  const has = (id?: string) => tabs.some((tab) => tab.id === id);
+  const current = has(wanted) ? wanted : has(last.current) ? last.current : tabs.find((tab) => !tab.disabled)?.id;
+  useEffect(() => { last.current = current; });
   const base = useId();
   const list = useRef<HTMLDivElement>(null);
   const pick = (id: string) => { setInner(id); if (id !== current) onChange?.(id); };
@@ -600,6 +606,15 @@ export const Slider = forwardRef<HTMLInputElement, SliderProps>(function Slider(
   const current = Math.min(max, Math.max(min, value ?? inner));
   const own = useRef<HTMLInputElement | null>(null);
   useReset(own, () => setInner(first));
+  // The browser's own thumb has to be as wide as the drawn one, which grows with its text.
+  const thumb = useRef<HTMLOutputElement>(null);
+  useEffect(() => {
+    const el = thumb.current;
+    if (!el || typeof ResizeObserver === 'undefined') return;
+    const watch = new ResizeObserver(() => el.parentElement?.style.setProperty('--ps-thumb', `${el.offsetWidth}px`));
+    watch.observe(el);
+    return () => watch.disconnect();
+  }, []);
   return (
     <div className={cx('ps-slider', className)} data-ps-controlled="" style={{ '--ps-value': current, '--ps-min': min, '--ps-max': max, ...style } as CSSProperties}>
       <i />
@@ -607,7 +622,7 @@ export const Slider = forwardRef<HTMLInputElement, SliderProps>(function Slider(
         ref={useRefs(own, ref)} type="range" min={min} max={max} value={current} aria-valuetext={format(current)}
         onChange={(event) => { const next = event.target.valueAsNumber; setInner(next); onChange?.(next); }} {...rest}
       />
-      <output className="ps-cap" aria-hidden="true">{format(current)}</output>
+      <output ref={thumb} className="ps-cap" aria-hidden="true">{format(current)}</output>
     </div>
   );
 });
@@ -701,17 +716,30 @@ const dayKey = (d: Date) => d.getFullYear() * 10000 + d.getMonth() * 100 + d.get
 const monthOf = (d: Date) => new Date(d.getFullYear(), d.getMonth(), 1);
 /** Five weeks, like most months. Holds the place on a server, whose clock is not the reader's. */
 const PLACEHOLDER = new Date(2024, 8, 1);
-export function Calendar({ value, defaultValue, onChange, min, max, className, style, ...rest }: CalendarProps) {
+/** An empty date field gives an invalid Date. That is nothing chosen. */
+const real = (d?: Date | null) => (d && Number.isNaN(+d) ? null : d);
+export function Calendar({ value: given, defaultValue, onChange, min, max, className, style, ...rest }: CalendarProps) {
   const locale = useLocale();
   const t = words[locale];
   const hydrated = useHydrated();
-  const [chosen, setInner] = useChosen(value, defaultValue);
-  const [start] = useState(() => {
+  const value = real(given);
+  const [chosen, setInner] = useChosen(value, real(defaultValue) ?? undefined);
+  // The clock is only read in the browser. Next.js will not build a page that reads it on the server.
+  const opening = () => {
+    if (!hydrated) return PLACEHOLDER;
     const today = new Date();
     return chosen ?? (min && dayKey(today) < dayKey(min) ? min : max && dayKey(today) > dayKey(max) ? max : today);
-  });
+  };
+  const [start] = useState(opening);
   const [page, setPage] = useState(() => monthOf(start));
   const [cursor, setCursor] = useState(start.getDate());
+  const [live, setLive] = useState(hydrated);
+  if (hydrated && !live) {
+    const first = opening();
+    setLive(true);
+    setPage(monthOf(first));
+    setCursor(first.getDate());
+  }
   // Follow a value that is set from outside, such as by a shortcut or a slow request.
   const key = value ? dayKey(value) : undefined;
   const [lastKey, setLastKey] = useState(key);
@@ -841,20 +869,34 @@ export interface DialogProps extends Omit<ComponentPropsWithoutRef<'dialog'>, 't
   /** Rise from the bottom edge on phones. */
   sheet?: boolean;
 }
+/** The last one shown is on top. React runs the effects of a dialog inside this one first, so show that again. */
+function showOnTop(el: HTMLDialogElement) {
+  el.showModal();
+  el.querySelectorAll<HTMLDialogElement>('dialog.ps-dialog[open]').forEach((inner) => { inner.close(); inner.showModal(); });
+}
 export const Dialog = forwardRef<HTMLDialogElement, DialogProps>(function Dialog(
   { open, onClose, title, actions, dismissible = true, sheet, children, className, onCancel, onPointerDown, onClick, onKeyDown, ...rest }, ref,
 ) {
   const own = useRef<HTMLDialogElement | null>(null);
   const id = useId();
+  const wanted = useRef(open);
+  wanted.current = open;
+  const away = useRef(false);
   // Closing it, rather than only taking it away, gives focus back to where it was.
   useBrowserLayoutEffect(() => {
     const el = own.current;
-    return () => { if (el?.open) el.close(); };
+    // React also takes effects down while Suspense hides the page, and puts them back after. That is not closing.
+    if (away.current && wanted.current && el && !el.open) showOnTop(el);
+    away.current = false;
+    return () => {
+      away.current = true;
+      if (el?.open) el.close();
+    };
   }, []);
   useEffect(() => {
     const el = own.current;
     if (!el) return;
-    if (open && !el.open) el.showModal();
+    if (open && !el.open) showOnTop(el);
     if (!open && el.open) el.close();
   }, [open]);
   const forced = useRef(false);
@@ -880,15 +922,17 @@ export const Dialog = forwardRef<HTMLDialogElement, DialogProps>(function Dialog
         if (event.target !== event.currentTarget) return;
         forced.current = !event.cancelable;
         event.preventDefault();
-        if (dismissible) onClose();
+        if (dismissible && event.cancelable) onClose();
       }}
       onClose={(event) => {
         const el = event.currentTarget;
-        if (event.target !== el || !open || el.open) return;
-        // The browser closed it by itself.
-        if (forced.current && !dismissible) el.showModal();
-        else onClose();
+        if (event.target !== el) return;
+        const byBrowser = forced.current;
         forced.current = false;
+        if (!open || el.open || away.current) return;
+        // The browser closed it without asking. Put it back first, so that whatever onClose opens comes on top.
+        if (byBrowser) showOnTop(el);
+        if (dismissible || !byBrowser) onClose();
       }}
       onPointerDown={(event) => {
         onPointerDown?.(event);

@@ -3,7 +3,7 @@ import { mkdirSync, writeFileSync } from 'node:fs';
 import { join, resolve } from 'node:path';
 import ts from 'typescript';
 import { describe, expect, it } from 'vitest';
-import { components, indexText, pages, pageText, propRows } from '../apps/docs/content';
+import { components, guides, indexText, pages, pageText, propRows } from '../apps/docs/content';
 import { moved } from '../apps/docs/content/moved';
 import { langs, pick } from '../apps/docs/content/types';
 
@@ -23,6 +23,10 @@ describe('samples', () => {
       writeFileSync(file, `${free.map((n) => `declare const ${n}: any;`).join('')}\n${body}`);
       return file;
     });
+    for (const [i, block] of guides.flatMap((g) => g.blocks).entries()) if ('code' in block && block.code.startsWith("'use client'")) {
+      files.push(join(dir, `guide-${i}.tsx`));
+      writeFileSync(files.at(-1)!, pick(block.code, 'en'));
+    }
     const program = ts.createProgram(files, { target: ts.ScriptTarget.ES2022, module: ts.ModuleKind.ESNext, moduleResolution: ts.ModuleResolutionKind.Bundler, jsx: ts.JsxEmit.ReactJSX, strict: true, noEmit: true, skipLibCheck: true, types: [] });
     const problems = ts.getPreEmitDiagnostics(program).map((d) => `${d.file?.fileName.split('/').pop()}: ${ts.flattenDiagnosticMessageText(d.messageText, ' ')}`);
     expect(problems).toEqual([]);

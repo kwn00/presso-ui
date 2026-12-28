@@ -55,10 +55,12 @@
 
 /* Caps that belong together sit one gap apart. */
 .ps-row { display: flex; gap: var(--ps-gap); }
-/* Only a row of nothing but buttons may break. A field keeps its button beside it. */
-.ps-row:not(:has(> :not(.ps-btn))) { flex-wrap: wrap; }
-.ps-row > .ps-btn:not(.ps-square) { flex: 1 1 auto; }
+/* A row of nothing but buttons may break. */
+.ps-row:not(:where(:has(> :not(.ps-btn, .ps-tip, .ps-menu)))) { flex-wrap: wrap; max-width: 100%; }
+.ps-row > .ps-btn:not(:where(.ps-square)) { flex: 1 1 auto; }
+/* A field keeps its button beside it, on one line unless the label is very long. */
 .ps-row > .ps-field { width: 100%; }
+.ps-row:has(> .ps-input, > .ps-field) > :is(.ps-btn, .ps-tip, .ps-menu) { flex-shrink: 0; max-width: 60%; }
 .ps-row > .ps-wide { flex-grow: 2.25; }
 .ps-stack { display: grid; gap: var(--ps-gap); }
 
@@ -130,8 +132,8 @@ textarea.ps-input { height: auto; min-height: calc(var(--ps-u) * 2.1); padding-b
 .ps-slider > i { width: calc(var(--_p) * 100%); background: var(--ps-solid); }
 .ps-slider > input { appearance: none; -webkit-appearance: none; position: absolute; inset: 0; width: 100%; height: 100%; margin: 0; opacity: 0; cursor: grab; z-index: 2; }
 /* The browser's thumb is invisible, but it is the one being held, so it has to be as big as the drawn one. */
-.ps-slider > input::-webkit-slider-thumb { -webkit-appearance: none; width: calc(var(--ps-u) * 1.25); height: calc(var(--ps-u) + var(--ps-h)); }
-.ps-slider > input::-moz-range-thumb { box-sizing: border-box; border: 0; width: calc(var(--ps-u) * 1.25); height: calc(var(--ps-u) + var(--ps-h)); }
+.ps-slider > input::-webkit-slider-thumb { -webkit-appearance: none; width: max(calc(var(--ps-u) * 1.25), var(--ps-thumb, 0px)); height: calc(var(--ps-u) + var(--ps-h)); }
+.ps-slider > input::-moz-range-thumb { box-sizing: border-box; border: 0; width: max(calc(var(--ps-u) * 1.25), var(--ps-thumb, 0px)); height: calc(var(--ps-u) + var(--ps-h)); }
 .ps-slider:has(:disabled) { opacity: 0.55; }
 .ps-slider > input:disabled { cursor: not-allowed; }
 .ps-slider > output {
@@ -173,6 +175,12 @@ textarea.ps-input { height: auto; min-height: calc(var(--ps-u) * 2.1); padding-b
 .ps-table td { padding: 8px 16px 8px 0; border-bottom: 1px solid var(--ps-well-edge); }
 .ps-table tr > :last-child { padding-right: 0; }
 .ps-table .ps-btn { white-space: nowrap; }
+/* Away from phones, buttons in headers and tables keep their line. The text beside them wraps instead. */
+@media (min-width: 601px) {
+  .ps-row:not(:where(:has(> :not(.ps-btn, .ps-tip, .ps-menu)))) { flex-shrink: 0; }
+  :where(td, th) > .ps-row { flex-wrap: nowrap; }
+  :where(td, th) .ps-btn { white-space: nowrap; }
+}
 /* A chosen row is the colour of a low button, so the button takes the next one up. */
 :where(.ps-table tr[aria-selected="true"], .ps-table tr[data-selected]) .ps-low { --_c: var(--ps-cap); --_i: var(--ps-cap-ink); }
 .ps-table tr[aria-selected="true"], .ps-table tr[data-selected] { background: var(--ps-low); }
@@ -208,6 +216,7 @@ textarea.ps-input { height: auto; min-height: calc(var(--ps-u) * 2.1); padding-b
 
 /* Tooltip */
 .ps-tip { position: relative; display: inline-flex; }
+:not(.ps-row) > .ps-tip, :not(.ps-row) > .ps-menu { flex-shrink: 0; max-width: 100%; }
 .ps-tip > [role="tooltip"] {
   position: absolute; left: 50%; bottom: calc(100% + 8px); transform: translateX(-50%); z-index: 50; width: max-content; max-width: 240px;
   padding: 5px 10px; border-radius: 6px; background: var(--ps-ink); color: var(--ps-ground); font: 600 14px / 1.4 var(--ps-font);
@@ -280,7 +289,7 @@ textarea.ps-input { height: auto; min-height: calc(var(--ps-u) * 2.1); padding-b
     forced-color-adjust: none; background: Highlight; color: HighlightText; border-color: Highlight;
   }
   .ps-check > i::after { border-color: HighlightText; }
-  .ps-slider > i, .ps-progress > i[data-on], .ps-hold::before { forced-color-adjust: none; background: Highlight; }
+  .ps-slider > i, .ps-progress > i[data-on], .ps-hold::before, .ps-hold.ps-accent::before { forced-color-adjust: none; background: Highlight; }
   .ps-select > .ps-icon { color: ButtonText; }
   .ps-tag::before { forced-color-adjust: none; color: CanvasText; }
 }

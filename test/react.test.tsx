@@ -100,6 +100,16 @@ describe('Button', () => {
     expect(log).toHaveLength(2);
     expect(screen.getByRole('link')).toHaveAttribute('aria-disabled', 'true');
   });
+  it('finds the link in the lazy reference a server component may send', () => {
+    const lazy = { $$typeof: Symbol.for('react.lazy'), _payload: <a href="/x">Go</a>, _init: (payload: unknown) => payload };
+    render(<Button asChild>{lazy as never}</Button>);
+    expect(screen.getByRole('link', { name: 'Go' })).toHaveClass('ps-btn');
+    expect(screen.queryByRole('button')).toBeNull();
+  });
+  it('keeps an aria-disabled of your own on a link', () => {
+    render(<><Button asChild aria-disabled><a href="#a">One</a></Button><Button asChild><a href="#b" aria-disabled="true">Two</a></Button></>);
+    for (const link of screen.getAllByRole('link')) expect(link).toHaveAttribute('aria-disabled', 'true');
+  });
   it('holds on a link too', async () => {
     const onHold = vi.fn();
     render(<Button asChild onHold={onHold} holdTime={60}><a href="#x">Go</a></Button>);
@@ -381,6 +391,15 @@ describe('Tabs', () => {
 });
 
 describe('Tabs that come and go', () => {
+  it('stays on the open one when another is added in front', () => {
+    const [a, b] = [{ id: 'a', label: 'A', content: <input aria-label="Note" /> }, { id: 'b', label: 'B', content: 'two' }];
+    const { rerender } = render(<Tabs label="x" tabs={[a, b]} />);
+    fireEvent.change(screen.getByRole('textbox'), { target: { value: 'typed' } });
+    rerender(<Tabs label="x" tabs={[{ id: 'pinned', label: 'Pinned', content: 'new' }, a, b]} />);
+    expect(screen.getByRole('textbox')).toHaveValue('typed');
+    rerender(<Tabs label="x" tabs={[{ ...a, disabled: true }, b]} />);
+    expect(screen.getByRole('textbox')).toHaveValue('typed');
+  });
   it('always shows one', () => {
     const { rerender } = render(<Tabs label="x" tabs={[]} />);
     rerender(<Tabs label="x" tabs={[{ id: 'a', label: 'A', content: 'one' }, { id: 'b', label: 'B', content: 'two' }]} />);
@@ -455,6 +474,21 @@ describe('Calendar', () => {
   it('opens where a day can be picked', () => {
     render(<Calendar min={new Date(2099, 2, 3)} />);
     expect(screen.getByRole('group')).toHaveAccessibleName('March 2099');
+  });
+  it('takes an invalid date as nothing chosen', () => {
+    const { rerender } = render(<Calendar value={new Date(2026, 0, 5)} />);
+    rerender(<Calendar value={new Date('')} />);
+    expect(screen.getByRole('group')).toHaveAccessibleName('January 2026');
+    expect(screen.queryByRole('button', { pressed: true })).toBeNull();
+    render(<Calendar defaultValue={new Date('')} />);
+  });
+  it('does not read the clock on a server', () => {
+    const now = vi.fn();
+    const Real = Date;
+    vi.stubGlobal('Date', class extends Real { constructor(...args: []) { super(...args); if (!args.length) now(); } });
+    renderToString(<Calendar />);
+    vi.unstubAllGlobals();
+    expect(now).not.toHaveBeenCalled();
   });
   it('takes over server HTML drawn on another day', async () => {
     const error = vi.spyOn(console, 'error').mockImplementation(() => {});

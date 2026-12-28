@@ -77,6 +77,14 @@ function openModal(): Element | undefined {
   }
 }
 
+const countModals = () => {
+  try {
+    return document.querySelectorAll('dialog:modal').length;
+  } catch {
+    return 0;
+  }
+};
+
 /** The Presso root the reader is in. The outermost one, because an inner one may only restyle a part. */
 function currentRoot(): Element {
   let own = document.activeElement?.closest('.ps');
@@ -137,10 +145,11 @@ function listen(doc: Document) {
     if (!el || held || isOff(el)) return;
     const time = Number(el.dataset.psHoldTime) || 800;
     const start = performance.now();
+    const modals = countModals();
     const step = () => {
       if (!held) return;
-      // The button may have been turned off or taken away since the hold began.
-      if (!el.isConnected || isOff(el)) return letGo();
+      // The button may have been turned off, hidden, taken away or covered since the hold began.
+      if (!el.isConnected || isOff(el) || el.checkVisibility?.() === false || countModals() > modals) return letGo();
       const amount = Math.min(1, (performance.now() - start) / time);
       el.style.setProperty('--ps-held', String(amount));
       el.toggleAttribute('data-ps-hot', amount > 0.45);
@@ -283,7 +292,9 @@ export function syncSlider(slider: HTMLElement, input = slider.querySelector('in
   slider.style.setProperty('--ps-min', input.min || '0');
   slider.style.setProperty('--ps-max', input.max || '100');
   const output = slider.querySelector('output');
-  if (output) output.textContent = input.value;
+  if (!output) return;
+  output.textContent = input.value;
+  slider.style.setProperty('--ps-thumb', `${output.offsetWidth}px`);
 }
 
 export interface ToastOptions {
@@ -312,18 +323,23 @@ export function toast(message: string, { duration = 4000, action }: ToastOptions
     if (clear === close) clear = undefined;
   };
   // Time stands still while someone is reading or about to press the button.
+  const busy = new Set<'pointer' | 'focus'>();
   const wait = () => {
     clearTimeout(timer);
-    if (duration > 0 && Number.isFinite(duration)) timer = setTimeout(close, duration);
+    if (!busy.size && duration > 0 && Number.isFinite(duration)) timer = setTimeout(close, duration);
   };
-  const hold = () => clearTimeout(timer);
-  el.addEventListener('pointerenter', hold);
-  el.addEventListener('pointerleave', wait);
+  const mark = (by: 'pointer' | 'focus', on: boolean) => {
+    if (on) busy.add(by);
+    else busy.delete(by);
+    wait();
+  };
+  el.addEventListener('pointerenter', () => mark('pointer', true));
+  el.addEventListener('pointerleave', () => mark('pointer', false));
   el.addEventListener('focusin', (event) => {
-    hold();
+    mark('focus', true);
     if (event.relatedTarget instanceof Element && !el.contains(event.relatedTarget)) back = event.relatedTarget;
   });
-  el.addEventListener('focusout', wait);
+  el.addEventListener('focusout', () => mark('focus', false));
 
   if (action) {
     const button = document.createElement('button');
@@ -345,14 +361,16 @@ export function toast(message: string, { duration = 4000, action }: ToastOptions
     el.showPopover();
   };
   // A modal dialog makes everything else inert, so the toast has to live inside it, and move out when it goes.
-  const modal = openModal() as HTMLDialogElement | undefined;
+  let modal = openModal() as HTMLDialogElement | undefined;
   let moved: MutationObserver | undefined;
   if (modal) {
     moved = new MutationObserver(() => {
-      if (modal.isConnected && modal.open) return;
-      moved?.disconnect();
+      if (modal?.isConnected && modal.open) return;
+      // There may be another dialog underneath the one that went.
+      modal = openModal() as HTMLDialogElement | undefined;
+      if (!modal) moved?.disconnect();
       el.style.animation = 'none';
-      show(currentRoot());
+      show(modal ?? currentRoot());
     });
     moved.observe(document, { childList: true, subtree: true, attributeFilter: ['open'] });
   }
