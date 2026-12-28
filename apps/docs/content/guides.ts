@@ -29,6 +29,7 @@ export const guides: Guide[] = [
     blocks: [
       { widget: 'blend' },
       { p: ['고른 조합은 `roast-click-low-compact`처럼 짧은 이름이 되고, 링크로 공유할 수 있어요.', 'A blend has a short name such as `roast-click-low-compact`, and travels in a link.'] },
+      { p: ['**코드 복사**를 눌러 `<html>` 태그 안에 붙여 넣으면 그대로 적용돼요. 자세한 방법은 [Theming](react/theming)에 있어요.', 'Press **Copy code** and paste it into your `<html>` tag to use this blend. [Theming in React](react/theming) has the details.'] },
       { table: { head: [['무엇', 'What'], ['값', 'Values'], ['바뀌는 것', 'Changes']], rows: [
         ['`theme`', '`auto` `steel` `roast` `matcha` `soda`', ['색. `auto`는 기기 설정에 따라 `steel`이나 `roast`가 돼요', 'Colour. `auto` follows the device: `steel` or `roast`']],
         ['`press`', '`smooth` `bump` `click`', ['내려가는 움직임과 소리', 'How it goes down, and the sound']],
@@ -37,7 +38,6 @@ export const guides: Guide[] = [
       ] } },
       { h: ['소리는 꺼진 채로', 'Sound starts off'] },
       { p: ['누르는 소리는 사용자가 직접 켰을 때만 나요. 소리로만 알 수 있는 정보를 두지 마세요.', 'Presses make a sound only after someone turns it on. Never put information in the sound alone.'] },
-      { p: ['적용하는 방법은 [Theming](react/theming)에 있어요.', 'To apply one, see [theming in React](react/theming).'] },
     ],
   },
   {
@@ -65,6 +65,7 @@ export const guides: Guide[] = [
     blocks: [
       { table: { head: [['상황', 'When'], ['이렇게', 'Write'], ['이건 말고', 'Not']], rows: [
         [['버튼', 'Buttons'], ['저장하고 나가기', 'Save and leave'], ['확인', 'OK']],
+        [['꾹 누르는 버튼', 'Hold buttons'], ['꾹 눌러 지우기', 'Hold to delete'], ['지우기', 'Delete']],
         [['질문', 'Questions'], ['저장하지 않고 나갈까요?', 'Leave without saving?'], ['정말 진행하시겠습니까?', 'Are you sure?']],
         [['오류', 'Errors'], ['숫자 0 자리에 영문 O가 있어요', 'Use a zero, not the letter O'], ['유효하지 않은 값입니다', 'Invalid value']],
         [['끝났을 때', 'When done'], ['저장했어요', 'Saved'], ['성공적으로 처리되었습니다', 'Operation successful']],
@@ -96,7 +97,7 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
   )
 }` },
       { p: ['Next.js가 만들어 준 `app/globals.css`는 불러오지 마세요. 바탕색과 버튼 모양을 덮어써요. 내 스타일도 들어 있다면 `body`와 `*` 규칙만 지우세요.', 'Do not load the `app/globals.css` that Next.js made. It overrides the ground and the buttons. If your own styles are in it, remove only its `body` and `*` rules.'] },
-      { p: ['컴포넌트에 `use client`가 들어 있어서 서버 컴포넌트에서도 바로 쓸 수 있어요.', 'The components carry `use client`, so server components can use them directly.'] },
+      { p: ['컴포넌트에 `use client`가 들어 있어서 서버 컴포넌트에서도 바로 쓸 수 있어요. 다만 `onClick`처럼 함수를 넘기는 파일에는 맨 위에 `\'use client\'`를 적어야 해요.', 'The components carry `use client`, so server components can use them directly. A file that passes a function, such as `onClick`, still needs `\'use client\'` at the top.'] },
       { h: ['Vite', 'Vite'] },
       { p: ['`index.html`의 `<html>`에 `data-ps-theme="auto"`를 적고, `src/main.tsx`에서 감싸세요. Vite가 만들어 준 `src/index.css`는 지우세요. 바탕색과 버튼 모양을 덮어써요.', 'Put `data-ps-theme="auto"` on `<html>` in `index.html`, then wrap the app in `src/main.tsx`. Remove the `src/index.css` that Vite made. It overrides the ground and the buttons.'] },
       { code: `<html lang="«ko|en»" data-ps-theme="auto">` },
@@ -111,10 +112,19 @@ createRoot(document.getElementById('root')!).render(
   </Presso>,
 )` },
       { h: ['써 보기', 'Try it'] },
-      { code: `import { Button, toast } from '@presso-ui/react'
+      { p: ['Next.js에서는 `app/page.tsx`에, Vite에서는 `src/App.tsx`에 그대로 넣어 보세요.', 'Put this in `app/page.tsx` in Next.js, or in `src/App.tsx` in Vite, just as it is.'] },
+      { code: `'use client'
+import { Button, toast } from '@presso-ui/react'
 
-<Button tone="accent" onClick={() => toast('«저장했어요|Saved»')}>«저장|Save»</Button>` },
+export default function Page() {
+  return <Button tone="accent" onClick={() => toast('«저장했어요|Saved»')}>«저장|Save»</Button>
+}` },
       { p: ['AI 도구로 만들고 있다면 [스킬](ai)을 설치하고 “프레소 설치해 줘”라고 부탁해도 돼요.', 'If you build with an AI tool, install the [skill](ai) and ask it to set up Presso.'] },
+      { h: ['알아 두기', 'Good to know'] },
+      { list: [
+        ['**글꼴:** 함께 설치되지 않아요. 기기에 Pretendard가 없으면 기본 글꼴로 보이니, [Fonts](react/fonts)를 보고 넣어 주세요.', '**Font:** it is not installed along with the packages. Without Pretendard on the device you get the system font, so add it as [Fonts](react/fonts) says.'],
+        ['**지원 브라우저:** Chrome 111, Safari 16.4, Firefox 128부터예요. Tailwind CSS v4와 같아요.', '**Browsers:** Chrome 111, Safari 16.4 and Firefox 128 or later, the same as Tailwind CSS v4.'],
+      ] },
     ],
   },
   {
@@ -294,6 +304,14 @@ import '@presso-ui/css'` },
     id: 'react/changes', section: 'react', group: 'Updates', name: 'Changes',
     about: ['버전마다 달라진 것을 적어요.', 'What is different in each version.'],
     blocks: [
+      { h: ['0.2.2', '0.2.2'] },
+      { list: [
+        ['확인창이 열려 있는 동안 뒤 화면이 움직이지 않아요. 긴 확인창은 제목부터 보이고, 버튼은 늘 아래에 있어요.', 'The page behind an open dialog stays still. A long dialog opens at its title, with its buttons always at the bottom.'],
+        ['`Menu`와 `Tooltip`이 스크롤되는 표나 화면 끝에서 잘리지 않아요. 목록은 스크롤해도 버튼을 따라다녀요.', '`Menu` and `Tooltip` are no longer cut off by a scrolling table or the edge of the screen, and a menu follows its button as things scroll.'],
+        ['휴대폰에서 꾹 누르는 버튼 위를 쓸어도 화면이 스크롤돼요.', 'On phones, a swipe that starts on a hold button scrolls the page.'],
+        ['`Calendar`가 `min`과 `max` 밖의 달로 넘어가지 않아요.', '`Calendar` does not page past the months of `min` and `max`.'],
+        ['달라짐: `Menu`의 목록이 브라우저의 맨 위 레이어에 떠요. `.ps-menu-list`의 위치를 직접 바꿔 두었다면 지워 주세요.', 'Changed: the list of a `Menu` is in the top layer of the browser. If you moved `.ps-menu-list` yourself, remove that.'],
+      ] },
       { h: ['0.2.1', '0.2.1'] },
       { p: ['실제로 쓰면서 부딪힐 문제를 모아 고쳤어요.', 'Fixes for problems you would run into in real use.'] },
       { list: [

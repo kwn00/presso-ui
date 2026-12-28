@@ -53,6 +53,13 @@ describe('pages', () => {
   it('keep code out of the guides', () => {
     for (const page of pages.filter((p) => p.component?.view === 'guide')) for (const lang of langs) expect(pageText(page, lang)).not.toMatch(/```|`/);
   });
+  it('mark samples that need a browser with use client, or Next.js refuses them', () => {
+    const samples = guides.flatMap((g) => g.blocks.flatMap((b) => ('code' in b ? [b.code] : [])));
+    // Whole files only. A fragment has no imports of its own.
+    const files = samples.filter((code) => /^import /m.test(code) && /\bon[A-Z]\w*=\{|\buse[A-Z]\w*\(/.test(code));
+    expect(files.length).toBeGreaterThan(1);
+    for (const code of files) expect(code, code.slice(0, 80)).toMatch(/^'use client'/);
+  });
   it('describe every prop in both languages', () => {
     for (const { props } of components) for (const name of props) for (const lang of langs) expect(propRows(name, lang).every((row) => row.doc)).toBe(true);
   });

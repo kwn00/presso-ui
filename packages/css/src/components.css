@@ -44,7 +44,7 @@
 .ps-spin { animation: ps-spin 0.8s linear infinite; }
 
 /* Hold: danger is guarded by effort, not by red. */
-.ps-hold { overflow: hidden; touch-action: none; isolation: isolate; }
+.ps-hold { overflow: hidden; isolation: isolate; }
 .ps-hold::before {
   content: ""; position: absolute; inset: 0; z-index: -1; background: var(--ps-accent);
   transform: scaleX(var(--ps-held, 0)); transform-origin: left;
@@ -190,17 +190,27 @@ textarea.ps-input { height: auto; min-height: calc(var(--ps-u) * 2.1); padding-b
 .ps-dialog {
   width: min(420px, calc(100vw - 32px)); border: 0; margin: auto; padding: 26px 14px 14px;
   border-radius: calc(var(--ps-r) + 10px); background: var(--ps-ground); color: var(--ps-ink); font: 400 var(--ps-text) / 1.5 var(--ps-font);
+  overscroll-behavior: contain; scroll-padding-block: 26px calc(var(--ps-u) + 44px);
 }
+/* The page behind a dialog stays still, and keeps the room its scrollbar took. */
+[data-ps-still] { overflow: hidden !important; }
+[data-ps-gutter] { scrollbar-gutter: stable; }
 .ps-dialog::backdrop { background: rgb(0 0 0 / 0.6); }
 .ps-dialog-title { margin: 0; padding: 0 10px; font-size: 24px; font-weight: 750; line-height: 1.25; letter-spacing: -0.035em; }
+.ps-dialog-title:focus-visible { outline: none; }
 .ps-dialog-body { padding: 6px 10px 22px; }
 
-/* A menu may hang out of a dialog that has no need to scroll. */
-.ps-dialog:has(.ps-menu-list[data-ps-free]) { overflow: visible; }
+/* The actions stay within reach however long the dialog is, and the text fades out behind them. */
+.ps-dialog-actions {
+  --_b: 14px; position: sticky; bottom: calc(var(--_b) * -1); z-index: 1; max-width: none;
+  margin: 0 -14px calc(var(--_b) * -1); padding: 0 14px var(--_b); background: var(--ps-ground);
+}
+.ps-dialog-actions::before { content: ""; position: absolute; inset: -16px 0 auto; height: 16px; background: linear-gradient(transparent, var(--ps-ground)); pointer-events: none; }
 
 /* A sheet on phones, a dialog everywhere else */
 @media (max-width: 600px) {
   .ps-sheet { width: 100%; max-width: none; margin: auto 0 0; padding-bottom: calc(14px + env(safe-area-inset-bottom)); border-radius: calc(var(--ps-r) + 10px) calc(var(--ps-r) + 10px) 0 0; animation: ps-sheet 0.2s ease-out; }
+  .ps-sheet > .ps-dialog-actions { --_b: calc(14px + env(safe-area-inset-bottom)); }
 }
 
 /* Toast */
@@ -220,10 +230,12 @@ textarea.ps-input { height: auto; min-height: calc(var(--ps-u) * 2.1); padding-b
 .ps-tip > [role="tooltip"] {
   position: absolute; left: 50%; bottom: calc(100% + 8px); transform: translateX(-50%); z-index: 50; width: max-content; max-width: 240px;
   padding: 5px 10px; border-radius: 6px; background: var(--ps-ink); color: var(--ps-ground); font: 600 14px / 1.4 var(--ps-font);
-  pointer-events: none; display: none;
+  border: 0; margin: 0; pointer-events: none; display: none;
 }
 .ps-tip[data-align="start"] > [role="tooltip"] { left: 0; transform: none; }
 .ps-tip[data-align="end"] > [role="tooltip"] { left: auto; right: 0; transform: none; }
+/* @presso-ui/core moves it to the top layer, where nothing can cut it off. */
+.ps-tip > [role="tooltip"]:popover-open { position: fixed; inset: auto; height: auto; overflow: visible; transform: none; }
 @media (hover: hover) { .ps-tip:hover > [role="tooltip"] { display: block; } }
 .ps-tip:has(:focus-visible) > [role="tooltip"] { display: block; }
 .ps-tip[data-dismissed] > [role="tooltip"] { display: none; }
@@ -244,13 +256,12 @@ textarea.ps-input { height: auto; min-height: calc(var(--ps-u) * 2.1); padding-b
 /* Menu */
 .ps-menu { position: relative; display: inline-block; }
 .ps-menu > .ps-btn[aria-expanded="true"] { --_t: var(--_h); --_c: var(--ps-solid); --_i: var(--ps-solid-ink); }
+/* In the top layer. @presso-ui/core puts it beside its button. */
 .ps-menu-list {
-  position: absolute; z-index: 60; top: calc(100% + var(--ps-gap)); left: 0; min-width: max(100%, 180px); width: max-content; max-width: calc(100vw - 32px);
+  position: fixed; inset: auto; z-index: 60; margin: 0; border: 0; min-width: 180px; width: max-content; height: auto; max-width: calc(100vw - 24px); overscroll-behavior: contain; color: var(--ps-ink);
   display: grid; gap: var(--ps-gap); padding: var(--ps-gap) var(--ps-gap) calc(var(--ps-gap) + 1px);
   border-radius: calc(var(--ps-r) + var(--ps-gap)); background: var(--ps-ground); box-shadow: 0 0 0 2px var(--ps-well-edge), 0 18px 30px -10px rgb(0 0 0 / 0.45);
 }
-.ps-menu-list[data-side="top"] { top: auto; bottom: calc(100% + var(--ps-gap)); }
-.ps-menu-list[data-align="end"] { left: auto; right: 0; }
 
 /* Chips: pick any number */
 .ps-chips { display: flex; flex-wrap: wrap; gap: var(--ps-gap); }

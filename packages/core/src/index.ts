@@ -186,6 +186,41 @@ function listen(doc: Document) {
   };
 
   const target = (event: Event) => (event.target instanceof Element ? event.target : null);
+  // Tooltips: CSS shows and hides them. This moves them to the top layer, on the side that has room.
+  let tip: { box: Element; el: HTMLElement } | undefined;
+  const lowerTip = () => {
+    if (!tip) return;
+    // Back to where the stylesheet puts it.
+    tip.el.removeAttribute('popover');
+    tip.el.style.left = tip.el.style.top = '';
+    tip = undefined;
+  };
+  const placeTip = () => {
+    if (!tip) return;
+    const { box, el } = tip;
+    const around = box.getBoundingClientRect();
+    const align = box.getAttribute('data-align');
+    const left = align === 'start' ? around.left : align === 'end' ? around.right - el.offsetWidth : around.left + (around.width - el.offsetWidth) / 2;
+    const top = around.top - el.offsetHeight - 8;
+    el.style.left = `${Math.max(8, Math.min(left, doc.documentElement.clientWidth - el.offsetWidth - 8))}px`;
+    el.style.top = `${top >= 8 ? top : around.bottom + 8}px`;
+  };
+  const raiseTip = (box: Element | null | undefined) => {
+    const el = box?.querySelector<HTMLElement>(':scope > [role="tooltip"]');
+    if (!box || !el || tip?.el === el || box.hasAttribute('data-dismissed') || typeof el.showPopover !== 'function') return;
+    lowerTip();
+    el.popover = 'manual';
+    el.showPopover();
+    tip = { box, el };
+    placeTip();
+  };
+  on('pointerover', (event) => {
+    if (event.pointerType === 'mouse') raiseTip(target(event)?.closest('.ps-tip'));
+  });
+  on('focusin', (event) => {
+    if (target(event)?.matches(':focus-visible')) raiseTip(target(event)?.closest('.ps-tip'));
+  });
+  on('scroll', placeTip);
   on('pointerdown', (event) => {
     // Assistive technology sends a whole mouse press at once and with no pressure. A real mouse reports 0.5.
     virtual = event.pointerType === 'mouse' && event.pressure === 0;
@@ -211,7 +246,11 @@ function listen(doc: Document) {
       return;
     }
     lastInput = performance.now();
-    if (event.key === 'Escape') target(event)?.closest('.ps-tip')?.setAttribute('data-dismissed', '');
+    if (event.key === 'Escape') {
+      tip?.box.setAttribute('data-dismissed', '');
+      target(event)?.closest('.ps-tip')?.setAttribute('data-dismissed', '');
+      lowerTip();
+    }
     if (!isActivation(event) || event.repeat) return;
     down(target(event)?.closest(PRESSABLE) ?? null);
     hold(target(event)?.closest<HTMLElement>('.ps-hold') ?? null, true);
@@ -231,12 +270,16 @@ function listen(doc: Document) {
   view.addEventListener('blur', keyUp, { signal });
   on('touchstart', () => {});
   on('pointerout', (event) => {
-    const tip = target(event)?.closest('.ps-tip');
-    if (tip && !(event.relatedTarget instanceof Node && tip.contains(event.relatedTarget))) tip.removeAttribute('data-dismissed');
+    const box = target(event)?.closest('.ps-tip');
+    if (!box || (event.relatedTarget instanceof Node && box.contains(event.relatedTarget))) return;
+    box.removeAttribute('data-dismissed');
+    if (tip?.box === box && !box.querySelector(':focus-visible')) lowerTip();
   });
   on('focusout', (event) => {
     if (held?.byKey && event.target === held.el) letGo();
-    target(event)?.closest('.ps-tip')?.removeAttribute('data-dismissed');
+    const box = target(event)?.closest('.ps-tip');
+    box?.removeAttribute('data-dismissed');
+    if (tip && tip.box === box && !box.matches(':hover')) lowerTip();
   });
   on('contextmenu', (event) => {
     if (target(event)?.closest('.ps-hold')) event.preventDefault();
@@ -282,6 +325,7 @@ function listen(doc: Document) {
   return () => {
     end();
     disarm();
+    lowerTip();
     controller.abort();
   };
 }
@@ -295,6 +339,78 @@ export function syncSlider(slider: HTMLElement, input = slider.querySelector('in
   if (!output) return;
   output.textContent = input.value;
   slider.style.setProperty('--ps-thumb', `${output.offsetWidth}px`);
+}
+
+/** How near a list may come to the edge of the window. */
+const EDGE = 12;
+
+/**
+ * Show a list beside the element that opened it, in the top layer, so that no scrolling area can cut it off.
+ * It follows as things scroll. `gone` runs once the element itself is out of sight. Returns a function that stops it.
+ */
+export function showBeside(list: HTMLElement, opener: Element, gone: () => void): () => void {
+  if (typeof list.showPopover === 'function') {
+    list.popover = 'manual';
+    list.showPopover();
+  }
+  const place = () => {
+    const around = opener.getBoundingClientRect();
+    const [width, height] = [document.documentElement.clientWidth, window.innerHeight];
+    const gap = parseFloat(getComputedStyle(list).rowGap) || 0;
+    list.style.minWidth = `${Math.max(around.width, 180)}px`;
+    list.style.maxHeight = '';
+    const [below, above] = [height - around.bottom - gap - EDGE, around.top - gap - EDGE];
+    const up = list.offsetHeight > below && above > below;
+    const room = Math.max(up ? above : below, 96);
+    // Only a list that is too long may clip, or it would cut off its own focus ring.
+    const tooLong = list.offsetHeight > room;
+    list.style.maxHeight = tooLong ? `${room}px` : '';
+    list.style.overflow = tooLong ? 'auto' : 'visible';
+    const left = around.left + list.offsetWidth + EDGE > width && around.right > list.offsetWidth ? around.right - list.offsetWidth : around.left;
+    list.style.left = `${Math.max(EDGE, Math.min(left, width - list.offsetWidth - EDGE))}px`;
+    list.style.top = `${up ? around.top - gap - list.offsetHeight : around.bottom + gap}px`;
+  };
+  place();
+  const onScroll = (event: Event) => {
+    if (!(event.target instanceof Node && list.contains(event.target))) place();
+  };
+  document.addEventListener('scroll', onScroll, { capture: true, passive: true });
+  window.addEventListener('resize', place);
+  const seen = typeof IntersectionObserver === 'undefined' ? undefined : new IntersectionObserver((entries) => {
+    if (!entries.at(-1)!.isIntersecting) gone();
+  });
+  seen?.observe(opener);
+  return () => {
+    document.removeEventListener('scroll', onScroll, { capture: true });
+    window.removeEventListener('resize', place);
+    seen?.disconnect();
+    list.removeAttribute('popover'); // Hides it too.
+  };
+}
+
+let still = 0;
+let release: (() => void) | undefined;
+
+/** Stop the page from scrolling, as behind a dialog. Counted, so that dialogs can overlap. Returns a function that ends it. */
+export function holdPage(): () => void {
+  if (still++ === 0) {
+    const root = document.documentElement;
+    // `overflow` on <body> scrolls the window unless <html> has its own. Stopping the wrong one would move sticky headers.
+    const scroller = getComputedStyle(root).overflow === 'visible' ? document.body : root;
+    // Without this, a scrollbar that takes room would leave, and the page would jump sideways.
+    root.toggleAttribute('data-ps-gutter', window.innerWidth > root.clientWidth);
+    scroller.setAttribute('data-ps-still', '');
+    release = () => {
+      root.removeAttribute('data-ps-gutter');
+      scroller.removeAttribute('data-ps-still');
+    };
+  }
+  let done = false;
+  return () => {
+    if (done) return;
+    done = true;
+    if (--still === 0) release?.();
+  };
 }
 
 export interface ToastOptions {

@@ -3,10 +3,10 @@ import { Button, Choice, Row, toast, type Blend } from '@presso-ui/react';
 import type { Lang } from '../content/types';
 import { useBlend, useSound } from './store';
 
-export async function copy(text: string, lang: Lang) {
+export async function copy(text: string, lang: Lang, done = lang === 'ko' ? '복사했어요' : 'Copied') {
   try {
     await navigator.clipboard.writeText(text);
-    toast(lang === 'ko' ? '복사했어요' : 'Copied');
+    toast(done);
   } catch {
     toast(lang === 'ko' ? '복사하지 못했어요. 글자를 직접 골라 복사해 주세요.' : 'Could not copy. Select the text instead.');
   }
@@ -29,6 +29,7 @@ export function BlendPanel({ lang }: { lang: Lang }) {
       ))}
       <div><b>{t('소리', 'Sound')}</b><Choice label={t('소리', 'Sound')} value={sound ? 'on' : 'off'} onChange={(v) => setSound(v === 'on')} options={[{ value: 'off', label: t('끔', 'Off') }, { value: 'on', label: t('켬', 'On') }]} /></div>
       <div><b>{t('공유', 'Share')}</b><Row><Button tone="accent" hint={name} onClick={() => void copy(`${location.origin}/${lang}#${name}`, lang)}>{t('링크 복사', 'Copy link')}</Button></Row></div>
+      <div><b>{t('코드', 'Code')}</b><Row><Button hint="<html>" onClick={() => void copy(axes.map(([key]) => `data-ps-${key}="${blend[key]}"`).join(' '), lang, t('복사했어요. <html> 태그 안에 넣으세요', 'Copied. Paste it into your <html> tag'))}>{t('코드 복사', 'Copy code')}</Button></Row></div>
     </div>
   );
 }

@@ -52,7 +52,7 @@ export function Demo({ id, lang }: { id: string; lang: Lang }) {
     button: () => <Stack><Button tone="accent" hint="Enter">{t('저장', 'Save')}</Button><Button tone="solid">{t('미리보기', 'Preview')}</Button><Button>{t('취소', 'Cancel')}</Button><Button tone="low">{t('자세히', 'Details')}</Button><Button disabled>{t('저장할 게 없어요', 'Nothing to save')}</Button></Stack>,
     busy: () => <Busy t={t} />,
     hold: () => <Button onHold={did('지웠어요', 'Deleted')}>{t('꾹 눌러 지우기', 'Hold to delete')}</Button>,
-    link: () => <Button asChild tone="solid"><a href={`/${lang}/rules`}>{t('규칙 보기', 'See the rules')}</a></Button>,
+    link: () => <Button asChild tone="solid"><a href={`/${lang}/foundation/rules`}>{t('규칙 보기', 'See the rules')}</a></Button>,
     row: () => <Row><Button>{t('나중에', 'Later')}</Button><Button tone="accent" wide>{t('지금 시작하기', 'Start now')}</Button></Row>,
     icons: () => <Icons t={t} />,
     menu: () => <Menu label={t('더 보기', 'More')} items={[{ label: t('이름 바꾸기', 'Rename'), hint: 'R', onSelect: did('이름을 바꿨어요', 'Renamed') }, { label: t('복사하기', 'Duplicate'), hint: 'D', onSelect: did('복사본을 만들었어요', 'Duplicated') }, { label: t('보관하기', 'Archive'), onSelect: () => {}, disabled: true }]} />,
@@ -87,5 +87,5 @@ export function Demo({ id, lang }: { id: string; lang: Lang }) {
 function Dates() {
   const [today, setToday] = useState<Date>();
   useEffect(() => setToday(new Date()), []);
-  return today ? <Calendar defaultValue={today} /> : <Skeleton height={330} />;
+  return today ? <Calendar min={today} /> : <Skeleton height={330} />;
 }

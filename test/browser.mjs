@@ -180,6 +180,8 @@ async function react() {
   await build({ entryPoints: [join(root, 'test/screens.tsx')], bundle: true, outfile: join(tmp, 'app.js'), jsx: 'automatic', define: { 'process.env.NODE_ENV': '"development"' }, logLevel: 'error' });
   const html = `<!doctype html><html lang="en" data-ps-theme="steel"><title>t</title><style>${readFileSync(join(root, 'packages/css/dist/presso.css'), 'utf8')}</style><body><div id="root"></div><script src="app.js"></script>`;
   writeFileSync(join(tmp, 'app.html'), html);
+  // With scrollbars that take up room, as a Mac with a mouse has.
+  const browser = await chromium.launch({ ignoreDefaultArgs: ['--hide-scrollbars'] });
   const ctx = await browser.newContext({ viewport: { width: 700, height: 600 } });
   ctx.setDefaultTimeout(5000);
   const open = async (name) => {
@@ -219,6 +221,109 @@ async function react() {
       await p.waitForTimeout(1100);
       assert.equal(await log(p), '', 'a hold ends when its dialog closes');
     })(),
+    ...['', 'body{overflow-x:hidden}', 'html{overflow-y:scroll}'].flatMap((style) => ['page', 'short'].map(async (name) => {
+      const at = `${name} with ${style || 'no style of its own'}`;
+      const p = await open(name);
+      if (style) await p.addStyleTag({ content: style });
+      const state = () => p.evaluate(() => [scrollY, Math.round(document.querySelector('#header').getBoundingClientRect().width), Math.round(document.querySelector('#header').getBoundingClientRect().top)].join());
+      if (name === 'page') await p.evaluate(() => scrollTo(0, 500));
+      const before = await state();
+      await p.getByRole('button', { name: 'Open' }).click();
+      const seen = await p.evaluate(() => { const d = document.querySelector('dialog'); const inside = (el) => { const [a, b] = [el.getBoundingClientRect(), d.getBoundingClientRect()]; return a.top >= b.top && a.bottom <= b.bottom; }; return [d.scrollTop, inside(d.querySelector('h2')), inside(d.querySelector('button')), d.scrollHeight > d.clientHeight]; });
+      assert.deepEqual(seen, [0, true, true, true], `${at}: a long dialog opens at its title, with its button in sight`);
+      for (const [x, y] of [[20, 300], [350, 300]]) {
+        await p.mouse.move(x, y);
+        await p.mouse.wheel(0, 400);
+        await p.waitForTimeout(150);
+      }
+      assert.equal(await state(), before, `${at}: the page moved behind a dialog`);
+      await p.getByRole('button', { name: 'Agree' }).click();
+      assert.equal(await state(), before, `${at}: the page moved when the dialog closed`);
+      if (name === 'page') {
+        await p.mouse.wheel(0, 300);
+        await p.waitForTimeout(200);
+        assert(await p.evaluate(() => scrollY) > 600, `${at}: the page scrolls again`);
+      }
+    })),
+    (async () => {
+      const p = await open('rows');
+      const list = p.getByRole('menu');
+      const whole = async (at) => {
+        const shown = await list.evaluate((el) => [...el.children].map((item) => { const r = item.getBoundingClientRect(); return el.contains(document.elementFromPoint(r.left + 20, r.top + 4)) && el.contains(document.elementFromPoint(r.right - 20, r.bottom - 4)); }));
+        assert.deepEqual(shown, [true, true, true, true], `${at}: part of the menu is hidden`);
+      };
+      const top = () => p.evaluate(() => document.querySelector('#scroller').scrollTop);
+      for (const i of [0, 3]) {
+        const button = p.getByRole('button', { name: `More ${i}` });
+        await button.scrollIntoViewIfNeeded();
+        const before = await top();
+        await button.click();
+        await whole(`row ${i}`);
+        assert.equal(await top(), before, 'opening a menu scrolls nothing');
+        await p.keyboard.press('Escape');
+      }
+      await p.getByRole('button', { name: 'More 3' }).click();
+      const gap = () => p.evaluate(() => Math.round(document.querySelector('[role=menu]').getBoundingClientRect().top - document.querySelector('.ps-menu:has([role=menu])').getBoundingClientRect().bottom));
+      const beside = await gap();
+      await p.evaluate(() => { document.querySelector('#scroller').scrollTop += 30; });
+      await p.waitForTimeout(60);
+      assert.equal(await gap(), beside, 'a menu follows its button');
+      await p.evaluate(() => { document.querySelector('#scroller').scrollTop = 600; });
+      await list.waitFor({ state: 'detached' });
+      assert.equal(await p.evaluate(() => document.activeElement.getAttribute('aria-label')), 'More 3', 'focus goes back when the button scrolls away');
+    })(),
+    (async () => {
+      const focus = (p) => p.evaluate(() => [document.activeElement.textContent || document.activeElement.ariaLabel, document.querySelector('dialog').scrollTop].join());
+      const deep = await open('deep');
+      assert.equal(await focus(deep), 'Notice,0', 'a dialog starts at its title when all there is to focus is far down');
+      await deep.keyboard.press('Tab');
+      assert.match(await focus(deep), /^More/, 'and Tab goes on from there');
+      assert.equal(await focus(await open('refuse')), 'Note,0', 'otherwise the first field gets the focus');
+      assert.equal(await focus(await open('dialogmenu')), 'More,0', 'or the first button');
+    })(),
+    (async () => {
+      const p = await open('dialogmenu');
+      await p.getByRole('button', { name: 'More' }).click();
+      await p.getByRole('menuitem', { name: 'Export' }).click();
+      await p.getByRole('button', { name: 'More' }).click();
+      await p.keyboard.press('Escape');
+      assert.deepEqual([await modals(p), await log(p)], [1, 'Export'], 'a menu may hang out of a dialog, and Escape closes only the menu');
+    })(),
+    (async () => {
+      const p = await open('tips');
+      for (const [name, text] of [['Top', 'A name for it'], ['Inside', 'Another name']]) for (const how of ['hover', 'focus']) {
+        await p.mouse.move(600, 500);
+        await p.evaluate(() => document.activeElement.blur());
+        if (how === 'hover') await p.getByRole('button', { name }).hover();
+        else for (let i = 0; i < 4 && !(await p.evaluate((n) => document.activeElement.getAttribute('aria-label') === n, name)); i++) await p.keyboard.press('Tab');
+        const tip = p.getByRole('tooltip', { name: text }).or(p.getByText(text));
+        const whole = await tip.evaluate((el) => { el.style.pointerEvents = 'auto'; const r = el.getBoundingClientRect(); return r.width > 40 && [[r.left + 6, r.top + 6], [r.right - 6, r.bottom - 6]].every(([x, y]) => document.elementFromPoint(x, y) === el); });
+        assert(whole, `${name}: the tooltip is cut off on ${how}`);
+        await p.keyboard.press('Escape');
+        assert.equal(await tip.isVisible(), false, `${name}: Escape hides the tooltip on ${how}`);
+      }
+    })(),
+    (async () => {
+      const phone = await browser.newContext({ viewport: { width: 390, height: 600 }, hasTouch: true, isMobile: true });
+      const p = await phone.newPage();
+      await p.goto(`file://${join(tmp, 'app.html')}#holds`);
+      const cdp = await phone.newCDPSession(p);
+      const finger = async (moves) => {
+        await cdp.send('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: [{ x: 190, y: 400 }] });
+        for (const [dx, dy] of moves) {
+          await cdp.send('Input.dispatchTouchEvent', { type: 'touchMove', touchPoints: [{ x: 190 + dx, y: 400 + dy }] });
+          await p.waitForTimeout(16);
+        }
+        await cdp.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] });
+        await p.waitForTimeout(150);
+      };
+      await finger(Array.from({ length: 12 }, (_, i) => [0, -20 * (i + 1)]));
+      assert(await p.evaluate(() => scrollY) > 100, 'a swipe that starts on a hold button scrolls the page');
+      assert.equal(await log(p), '', 'and holds nothing');
+      await p.evaluate(() => scrollTo(0, 0));
+      await finger(Array.from({ length: 65 }, (_, i) => [i % 2 ? 6 : 0, i % 3 ? 6 : 0]));
+      assert.equal(await log(p), 'hold', 'a shaky finger still holds');
+    })(),
     (async () => {
       const p = await open('slider');
       const box = await p.locator('output').boundingBox();
@@ -226,9 +331,9 @@ async function react() {
       assert.equal(await log(p), '', 'a wide thumb does not jump');
     })(),
   ]);
-  await ctx.close();
+  await browser.close();
   assert.deepEqual(results.flatMap((r) => (r.status === 'rejected' ? [r.reason.message.split('\n')[0]] : [])), []);
-  return 'react: loading behind a dialog, refusing to close, toast over two dialogs, vanishing hold, wide thumb';
+  return 'react: still page, long dialog, loading behind a dialog, refusing to close, toast over two dialogs, menu and tooltip in the top layer, hold and swipe, wide thumb';
 }
 
 const port = 4310;
@@ -323,14 +428,17 @@ async function touch() {
   await p.goto(`${base}/en/react/components/button`, { waitUntil: 'networkidle' });
   const hold = p.getByRole('button', { name: 'Hold to delete' });
   await hold.scrollIntoViewIfNeeded();
-  const box = await hold.boundingBox();
-  const [x, y] = [box.x + 20, box.y + 3];
+  let box = await hold.boundingBox();
+  let [x, y] = [box.x + 20, box.y + 3];
   await finger('touchStart', x, y);
   await p.waitForTimeout(200);
   await finger('touchMove', x, y + 200);
   await p.waitForTimeout(1000);
   await finger('touchEnd');
   assert.equal(await p.locator('.ps-toast').count(), 0, 'sliding a finger off must stop a hold');
+  // That swipe also scrolled the page.
+  box = await hold.boundingBox();
+  [x, y] = [box.x + 20, box.y + 3];
   await finger('touchStart', x, y);
   await finger('touchMove', x + 1, y - 2);
   await p.waitForTimeout(1000);

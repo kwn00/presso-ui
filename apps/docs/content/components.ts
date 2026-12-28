@@ -23,14 +23,14 @@ export const components: ComponentDoc[] = [
       },
       {
         id: 'hold', title: ['꾹 누르기', 'Hold'],
-        text: ['삭제처럼 되돌릴 수 없는 일에 써요. 확인창을 하나 줄일 수 있습니다.', 'For actions that cannot be undone, such as deleting. It saves you a confirmation dialog.'],
+        text: ['삭제처럼 되돌릴 수 없는 일에 써요. 확인창을 하나 줄일 수 있습니다. 글자는 “꾹 눌러”로 시작하세요. 그러지 않으면 짧게 눌러 본 사람은 고장 난 줄 알아요.', 'For actions that cannot be undone, such as deleting. It saves you a confirmation dialog. Start the label with “Hold to”. Without it, someone who taps thinks the button is broken.'],
         react: `<Button onHold={remove}>«꾹 눌러 지우기|Hold to delete»</Button>`,
       },
       {
         id: 'link', title: ['링크를 버튼으로', 'A link as a button'],
         text: ['다른 화면으로 가면 버튼이 아니라 링크예요. `asChild`를 쓰면 모양만 버튼이 됩니다. Next.js의 `Link`도 그대로 감싸세요.', 'If it goes to another page it is a link. `asChild` borrows the look only. Wrap Next.js `Link` the same way.'],
         react: `<Button asChild tone="solid">
-  <a href="#rules">«규칙 보기|See the rules»</a>
+  <a href="/rules">«규칙 보기|See the rules»</a>
 </Button>`,
       },
       {
@@ -101,6 +101,7 @@ export const components: ComponentDoc[] = [
     { value: 'nutty', label: '«고소한|Nutty»' },
     { value: 'fruity', label: '«새콤한|Fruity»' },
     { value: 'smoky', label: '«진한|Smoky»' },
+    { value: 'sweet', label: '«달콤한|Sweet»' },
   ]}
 />`,
     }],
@@ -170,9 +171,10 @@ export const components: ComponentDoc[] = [
     examples: [
       {
         id: 'input', title: ['이름과 오류', 'Label and error'],
-        text: ['오류에는 무엇이 틀렸는지보다 어떻게 고치는지를 적어 주세요.', 'An error should say how to fix it, not only what went wrong.'],
+        text: ['오류에는 무엇이 틀렸는지보다 어떻게 고치는지를 적어 주세요. 오류가 있는 동안에는 도움말 대신 보여요.', 'An error should say how to fix it, not only what went wrong. It takes the place of the help text.'],
         react: `<Input
   label="«할인 코드|Promo code»" defaultValue="BOM-2O26"
+  help="«영수증 아래쪽에 있어요|It is at the bottom of your receipt»"
   error="«숫자 0 자리에 영문 O가 있어요|Use a zero, not the letter O»"
 />`,
       },
@@ -232,7 +234,7 @@ export const components: ComponentDoc[] = [
     examples: [{
       id: 'accordion',
       react: `<Accordion single items={[
-  { title: '«언제 도착하나요?|When will it arrive?»', content: '«오늘 주문하면 내일 도착해요.|Order today and it arrives tomorrow.»' },
+  { title: '«언제 도착하나요?|When will it arrive?»', content: '«오늘 주문하면 내일 도착해요.|Order today and it arrives tomorrow.»', open: true },
   { title: '«바꿀 수 있나요?|Can I exchange it?»', content: '«받고 7일 안에 바꿀 수 있어요.|Within 7 days of delivery.»' },
 ]} />`,
     }],
@@ -260,7 +262,10 @@ export const components: ComponentDoc[] = [
       {
         id: 'sheet', title: ['아래에서 올라오기', 'From the bottom'],
         text: ['`sheet`를 켜면 휴대폰에서는 아래에서 올라오고, 넓은 화면에서는 가운데에 떠요.', 'With `sheet` it rises from the bottom on phones and stays centred on wide screens.'],
-        react: `<Dialog sheet open={open} onClose={close} title="«어떤 우유로 할까요?|Which milk?»">
+        react: `<Dialog
+  sheet open={open} onClose={close} title="«어떤 우유로 할까요?|Which milk?»"
+  actions={<Button tone="accent" onClick={close}>«이걸로 할게요|Use this one»</Button>}
+>
   <Choice label="«우유|Milk»" direction="stack" options={milks} onChange={pick} />
 </Dialog>`,
       },
@@ -291,14 +296,14 @@ toast('«저장했어요|Saved»', { action: { label: '«되돌리기|Undo»', o
     about: ['아이콘 버튼의 이름을 보여 줘요.', 'Shows the name of an icon button.'],
     examples: [{
       id: 'tooltip',
-      react: `<Tooltip text="«찾기|Search»" align="start">
+      react: `<Tooltip text="«찾기|Search»">
   <Button icon={<IconSearch />} aria-label="«찾기|Search»" />
 </Tooltip>`,
     }],
     use: [['글자가 없는 버튼', 'Buttons without words']],
     avoid: [['꼭 필요한 설명. 휴대폰에서는 볼 수 없어요', 'Anything essential. Phones never show it']],
     access: [['키보드 초점에도 나타나고 Esc로 숨겨요.', 'It also shows on keyboard focus, and Escape hides it.']],
-    react: [['화면 가장자리에 있으면 `align`을 `start`나 `end`로 바꿔 잘리지 않게 하세요.', 'Near the side of the screen, set `align` to `start` or `end` so that it is not cut off.']],
+    react: [['화면 가장자리에서는 알아서 안쪽으로 옮겨요. 늘 한쪽에 맞추고 싶을 때만 `align`을 쓰세요.', 'It moves inwards by itself near the edge of the screen. Use `align` only to line it up with one side.']],
     props: ['TooltipProps'],
   },
   {

@@ -9,6 +9,7 @@
   ],
   "scripts": {
     "build": "npm run build -w @presso-ui/tokens && npm run build -w @presso-ui/css && npm run build -w @presso-ui/tailwind && npm run build -w @presso-ui/core && npm run build -w @presso-ui/react",
+    "precheck": "npm run props -w docs",
     "check": "tsc --noEmit -p .",
     "test": "vitest run",
     "test:browser": "node test/browser.mjs",
@@ -27,6 +28,7 @@
     "axe-core": "^4.14.1",
     "jsdom": "^31.3.0",
     "lightningcss": "^1.33.0",
+    "playwright": "1.63.0",
     "pretendard": "^1.3.9",
     "react": "^19.3.1",
     "react-dom": "^19.3.1",

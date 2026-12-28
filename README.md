@@ -65,7 +65,8 @@ npm i
 npm run build
 npm test               # unit tests
 npm run docs           # build the docs
-npm run test:browser   # needs Playwright: compares CSS with Tailwind, and opens every docs page
+npx playwright install chromium   # once
+npm run test:browser   # compares CSS with Tailwind, and opens every docs page
 ```
 
 The surfaces live once, in `packages/css/src/primitives.css`. Both stylesheets are built from it. A new platform package starts from `@presso-ui/tokens`.

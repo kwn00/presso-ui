@@ -3,7 +3,7 @@ import {
   type ButtonHTMLAttributes, type ComponentPropsWithoutRef, type CSSProperties, type ForwardedRef, type HTMLAttributes, type InputHTMLAttributes, type KeyboardEvent, type MutableRefObject,
   type PointerEvent as ReactPointerEvent, type MouseEvent as ReactMouseEvent, type ReactElement, type ReactNode, type Ref, type SelectHTMLAttributes, type SyntheticEvent, type TextareaHTMLAttributes,
 } from 'react';
-import { HOLD_EVENT, setSound, startPresso } from '@presso-ui/core';
+import { HOLD_EVENT, holdPage, setSound, showBeside, startPresso } from '@presso-ui/core';
 import { themeToVars, type Blend, type ThemeColors } from '@presso-ui/tokens';
 import { words, type Locale } from './words';
 import { IconAlert, IconCheck, IconChevron, IconDown, IconInfo, IconMinus, IconPlus, IconSpinner } from './icons';
@@ -503,7 +503,6 @@ export interface MenuProps extends Omit<HTMLAttributes<HTMLDivElement>, 'aria-la
 /** A button that opens a list of actions. It stays down while the list is open. */
 export function Menu({ label, items, icon, tone, className, 'aria-label': ariaLabel, ...rest }: MenuProps) {
   const [open, setOpen] = useState(false);
-  const [place, setPlace] = useState<{ side: 'top' | 'bottom'; align: 'start' | 'end'; free?: boolean }>({ side: 'bottom', align: 'start' });
   const id = useId();
   const root = useRef<HTMLDivElement>(null);
   const list = useRef<HTMLDivElement>(null);
@@ -512,29 +511,22 @@ export function Menu({ label, items, icon, tone, className, 'aria-label': ariaLa
   const enabled = () => [...(list.current?.querySelectorAll<HTMLElement>('[role="menuitem"]:not([aria-disabled])') ?? [])];
   const close = (refocus = true) => {
     setOpen(false);
-    if (refocus) root.current?.querySelector<HTMLElement>('[aria-haspopup]')?.focus();
+    if (refocus) root.current?.querySelector<HTMLElement>('[aria-haspopup]')?.focus({ preventScroll: true });
   };
-  useEffect(() => {
+  useBrowserLayoutEffect(() => {
     if (!open || !root.current || !list.current) return;
-    const button = root.current.getBoundingClientRect();
-    const box = list.current.getBoundingClientRect();
-    // Inside a dialog that fits its content, the list may hang out over the edge.
-    const dialog = root.current.closest('dialog');
-    list.current.style.display = 'none';
-    const free = dialog !== null && dialog.scrollHeight <= dialog.clientHeight;
-    list.current.style.display = '';
-    setPlace({
-      free,
-      side: button.bottom + box.height + 12 > window.innerHeight && button.top > box.height + 12 ? 'top' : 'bottom',
-      align: button.left + box.width + 12 > document.documentElement.clientWidth && button.right > box.width ? 'end' : 'start',
-    });
+    // Beside the wrapper, which stays where it is, and not the button, which goes down.
+    const stop = showBeside(list.current, root.current, () => close(list.current?.contains(document.activeElement)));
     const all = enabled();
-    (all[entry.current === 'first' ? 0 : all.length - 1] ?? list.current).focus();
+    (all[entry.current === 'first' ? 0 : all.length - 1] ?? list.current).focus({ preventScroll: true });
     const outside = (event: PointerEvent) => {
       if (event.target instanceof Node && !root.current?.contains(event.target)) setOpen(false);
     };
     document.addEventListener('pointerdown', outside);
-    return () => document.removeEventListener('pointerdown', outside);
+    return () => {
+      stop();
+      document.removeEventListener('pointerdown', outside);
+    };
   }, [open]);
   const onKeyDown = (event: KeyboardEvent) => {
     const all = enabled();
@@ -573,7 +565,7 @@ export function Menu({ label, items, icon, tone, className, 'aria-label': ariaLa
         {label}
       </Button>
       {open && (
-        <div ref={list} id={id} role="menu" tabIndex={-1} aria-label={ariaLabel ?? (typeof label === 'string' ? label : undefined)} className="ps-menu-list" data-side={place.side} data-align={place.align} data-ps-free={place.free ? '' : undefined} onKeyDown={onKeyDown}>
+        <div ref={list} id={id} role="menu" tabIndex={-1} aria-label={ariaLabel ?? (typeof label === 'string' ? label : undefined)} className="ps-menu-list" onKeyDown={onKeyDown}>
           {items.map((item, i) => (
             <Button
               key={i} role="menuitem" tabIndex={-1} icon={item.icon} hint={item.hint} block aria-disabled={item.disabled || undefined}
@@ -769,16 +761,20 @@ export function Calendar({ value: given, defaultValue, onChange, min, max, class
   const title = new Intl.DateTimeFormat(locale, { year: 'numeric', month: 'long' }).format(shown);
   const isOut = (d: Date) => hydrated && ((min !== undefined && dayKey(d) < dayKey(min)) || (max !== undefined && dayKey(d) > dayKey(max)));
   const active = hydrated ? Math.min(cursor, count) : 1;
+  // No day to pick on the far side, so nowhere to page to. The last day before this month, and the first after it.
+  const atStart = hydrated && min !== undefined && dayKey(new Date(year, month, 0)) < dayKey(min);
+  const atEnd = hydrated && max !== undefined && dayKey(new Date(year, month + 1, 1)) > dayKey(max);
   const move = (event: KeyboardEvent) => {
     if (event.altKey || event.ctrlKey || event.metaKey) return;
     const by = { ArrowLeft: -1, ArrowRight: 1, ArrowUp: -7, ArrowDown: 7 }[event.key];
     const months = { PageUp: -1, PageDown: 1 }[event.key];
     if (by === undefined && months === undefined) return;
     event.preventDefault();
-    refocus.current = true;
     const next = by !== undefined
       ? new Date(year, month, active + by)
       : new Date(year, month + months!, Math.min(active, new Date(year, month + months! + 1, 0).getDate()));
+    if ((atStart && next < shown) || (atEnd && next >= new Date(year, month + 1, 1))) return;
+    refocus.current = true;
     setCursor(next.getDate());
     setPage(monthOf(next));
   };
@@ -786,8 +782,8 @@ export function Calendar({ value: given, defaultValue, onChange, min, max, class
     <div className={cx('ps-calendar', className)} style={hydrated ? style : { ...style, visibility: 'hidden' }} {...rest}>
       <div className="ps-calendar-head">
         <strong aria-live="polite">{title}</strong>
-        <Button tone="low" icon={<IconChevron style={{ transform: 'scaleX(-1)' }} />} aria-label={t.prevMonth} onClick={() => setPage(new Date(year, month - 1, 1))} />
-        <Button tone="low" icon={<IconChevron />} aria-label={t.nextMonth} onClick={() => setPage(new Date(year, month + 1, 1))} />
+        <Button tone="low" icon={<IconChevron style={{ transform: 'scaleX(-1)' }} />} aria-label={t.prevMonth} aria-disabled={atStart || undefined} onClick={() => { if (!atStart) setPage(new Date(year, month - 1, 1)); }} />
+        <Button tone="low" icon={<IconChevron />} aria-label={t.nextMonth} aria-disabled={atEnd || undefined} onClick={() => { if (!atEnd) setPage(new Date(year, month + 1, 1)); }} />
       </div>
       <div ref={grid} className="ps-calendar-grid" role="group" aria-label={title} onKeyDown={move}>
         {names.map((name) => <span key={name} aria-hidden="true">{name}</span>)}
@@ -847,7 +843,7 @@ export function Skeleton({ width, height, className, style, ...rest }: SkeletonP
 
 export interface TooltipProps extends HTMLAttributes<HTMLSpanElement> {
   text: string;
-  /** Which edge to line up with. Use `start` or `end` near the side of the screen. */
+  /** Which edge to line up with. */
   align?: 'start' | 'center' | 'end';
 }
 /** Names an icon button on hover and focus. Escape closes it. */
@@ -872,6 +868,16 @@ export interface DialogProps extends Omit<ComponentPropsWithoutRef<'dialog'>, 't
 /** The last one shown is on top. React runs the effects of a dialog inside this one first, so show that again. */
 function showOnTop(el: HTMLDialogElement) {
   el.showModal();
+  // Focus goes to the first thing that takes it, which may be far down. A dialog is read from its title.
+  el.scrollTop = 0;
+  const focused = document.activeElement;
+  const title = el.querySelector<HTMLElement>('.ps-dialog-title');
+  if (title && focused !== el && el.contains(focused) && focused!.getBoundingClientRect().top > el.getBoundingClientRect().bottom) {
+    // Only for now. A title that always takes focus would be the first thing to get it in every dialog.
+    title.tabIndex = -1;
+    title.addEventListener('blur', () => title.removeAttribute('tabindex'), { once: true });
+    title.focus({ preventScroll: true });
+  }
   el.querySelectorAll<HTMLDialogElement>('dialog.ps-dialog[open]').forEach((inner) => { inner.close(); inner.showModal(); });
 }
 export const Dialog = forwardRef<HTMLDialogElement, DialogProps>(function Dialog(
@@ -899,6 +905,7 @@ export const Dialog = forwardRef<HTMLDialogElement, DialogProps>(function Dialog
     if (open && !el.open) showOnTop(el);
     if (!open && el.open) el.close();
   }, [open]);
+  useBrowserLayoutEffect(() => (open ? holdPage() : undefined), [open]);
   const forced = useRef(false);
   const outside = useRef(false);
   const isOutside = (event: ReactPointerEvent | ReactMouseEvent) => {
@@ -947,7 +954,7 @@ export const Dialog = forwardRef<HTMLDialogElement, DialogProps>(function Dialog
     >
       <h2 className="ps-dialog-title" id={`${id}-title`}>{title}</h2>
       {children && <div className="ps-dialog-body" id={`${id}-body`}>{children}</div>}
-      {actions && <div className="ps-row">{actions}</div>}
+      {actions && <div className="ps-row ps-dialog-actions">{actions}</div>}
     </dialog>
   );
 });

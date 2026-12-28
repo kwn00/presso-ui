@@ -45,7 +45,7 @@ Take addresses from the index instead of guessing them. If the site cannot be re
 1. **Raised means press.** Only things that act are raised. Do not put a shadow or a raised surface on a card, panel or image that cannot be pressed.
 2. **Sunken means fill.** Inputs, tracks and empty places are sunken.
 3. **Flat means read.** Put text, tables and tags straight on the ground. Separate with space and lines, not boxes.
-4. **Danger resists.** What cannot be undone uses `onHold`, not a red button. If it can be undone, do it at once and offer an undo in a toast.
+4. **Danger resists.** What cannot be undone uses `onHold`, not a red button. Its label starts with the hold, as in “Hold to delete”. If it can be undone, do it at once and offer an undo in a toast.
 5. **State is height.** Busy, chosen and open things stay down. Do not add a second signal such as an extra spinner or a colour change.
 
 Then:

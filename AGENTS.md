@@ -15,11 +15,16 @@ A design system in five packages, a docs site and an agent skill.
 ## Commands
 
 ```sh
-npm run build          # packages, in order
+npm run build          # packages, in order. Everything below needs it first
+npm run check          # types
 npm test               # unit tests and docs samples
-npm run docs           # docs, production build
-npm run test:browser   # after the docs build; needs Playwright
+npm run docs           # packages and docs, production build
+npm run test:browser   # after the docs build. Once before: npx playwright install chromium
 ```
+
+GitHub runs all of them on every push to `main` (`.github/workflows/ci.yml`).
+
+To release, note the changes, raise the version of all five packages and of what they ask of each other, and push. `.github/workflows/release.yml` tests, waits for one approval on GitHub, publishes to npm and tags. npm trusts that file by its name, so do not rename it.
 
 ## Rules
 

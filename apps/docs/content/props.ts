@@ -35,7 +35,7 @@ export const propWords: Record<string, Words> = {
   'PressoProps.locale': ['켬과 끔 같은 내장 글자의 언어. 여기나 바깥에서 정하지 않으면 영어예요', 'Language of built-in words such as On and Off. English unless set here or further out'],
   'PressoProps.sound': ['누르는 소리. 켜지 않으면 꺼져 있어요', 'Press sounds. Off unless you turn them on'],
   'TooltipProps.text': ['보여 줄 이름', 'The name to show'],
-  'TooltipProps.align': ['맞출 쪽. 화면 가장자리에서는 `start`나 `end`를 쓰세요', 'Which edge to line up with. Use `start` or `end` near the side of the screen'],
+  'TooltipProps.align': ['맞출 쪽', 'Which edge to line up with'],
   'CalendarProps.value': ['지금 고른 날. `null`이면 고르지 않은 상태예요', 'The chosen day. `null` means none'],
   'ChoiceProps.value': ['지금 값. `null`이면 고르지 않은 상태예요', 'The current value. `null` means none'],
   'MenuProps.label': ['버튼에 적을 글자', 'Text on the button'],
