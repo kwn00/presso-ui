@@ -1,6 +1,6 @@
 /** Fired on a `.ps-hold` button once it has been held long enough. */
 export const HOLD_EVENT = 'ps-hold';
-const PRESSABLE = '.ps-cap, .ps-btn, .ps-option, .ps-day, .ps-switch, .ps-check, .cap';
+const PRESSABLE = '.ps-cap, .ps-btn, .ps-option, .ps-chip, .ps-day, .ps-switch, .ps-check, .cap';
 const MIN_PRESS = 110;
 
 export type PressSound = 'smooth' | 'bump' | 'click';
@@ -254,8 +254,49 @@ export function toast(message: string, { duration = 4000, action }: ToastOptions
     };
     el.append(button);
   }
-  document.body.append(el);
+  // Inside a Presso root, so that it takes that theme. The top layer keeps it above an open dialog.
+  (document.querySelector('.ps') ?? document.body).append(el);
+  if (typeof el.showPopover === 'function') {
+    el.popover = 'manual';
+    el.showPopover();
+  }
   if (duration > 0) timer = setTimeout(close, duration);
   clear = close;
   return close;
 }
+
+/** Where `blendScript`, `saveBlend` and `readBlend` keep the reader's choice. */
+export const BLEND_KEY = 'presso-blend';
+
+type BlendParts = Partial<Record<'theme' | 'press' | 'height' | 'density', string>>;
+
+/** Put a blend on an element, usually `<html>`. Parts you leave out are not touched. */
+export function applyBlend(blend: BlendParts, target: HTMLElement = document.documentElement) {
+  for (const [key, value] of Object.entries(blend)) if (value) target.setAttribute(`data-ps-${key}`, value);
+}
+
+/** Apply a blend to `<html>` and remember it for the next visit. */
+export function saveBlend(blend: BlendParts) {
+  applyBlend(blend);
+  try {
+    localStorage.setItem(BLEND_KEY, JSON.stringify(blend));
+  } catch {
+    // Private windows may refuse storage. The blend still applies to this page.
+  }
+}
+
+/** The remembered blend, if there is one. */
+export function readBlend(): BlendParts | undefined {
+  try {
+    const value: unknown = JSON.parse(localStorage.getItem(BLEND_KEY) ?? 'null');
+    return value && typeof value === 'object' ? (value as BlendParts) : undefined;
+  } catch {
+    return undefined;
+  }
+}
+
+/**
+ * Code for an inline `<script>` in `<head>`. It applies the remembered blend before the first
+ * paint, so a server-rendered page never flashes the wrong theme.
+ */
+export const blendScript = `try{var b=JSON.parse(localStorage.getItem('${BLEND_KEY}'));for(var k of['theme','press','height','density'])if(b&&typeof b[k]=='string'&&/^[a-z]+$/.test(b[k]))document.documentElement.setAttribute('data-ps-'+k,b[k])}catch(e){}`;

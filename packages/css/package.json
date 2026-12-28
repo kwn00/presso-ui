@@ -1,6 +1,6 @@
 {
   "name": "@presso-ui/css",
-  "version": "0.1.0",
+  "version": "0.2.0",
   "description": "Presso for plain CSS. One stylesheet, no build step.",
   "keywords": [
     "presso",
@@ -24,6 +24,7 @@
   "exports": {
     ".": "./dist/presso.css",
     "./presso.css": "./dist/presso.css",
+    "./base.css": "./dist/base.css",
     "./source": "./dist/source.json",
     "./package.json": "./package.json"
   },
@@ -31,7 +32,7 @@
     "build": "node build.mjs"
   },
   "devDependencies": {
-    "@presso-ui/tokens": "0.1.0"
+    "@presso-ui/tokens": "0.2.0"
   },
   "files": [
     "dist"

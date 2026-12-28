@@ -2,3 +2,7 @@ node_modules
 dist
 *.tsbuildinfo
 *.tgz
+.next
+next-env.d.ts
+apps/docs/generated
+.vercel

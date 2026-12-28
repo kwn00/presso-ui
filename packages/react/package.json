@@ -1,6 +1,6 @@
 {
   "name": "@presso-ui/react",
-  "version": "0.1.0",
+  "version": "0.2.0",
   "description": "Presso components for React.",
   "keywords": [
     "presso",
@@ -37,8 +37,8 @@
     "build": "tsup src/index.tsx --format esm,cjs --dts --clean && node banner.mjs"
   },
   "dependencies": {
-    "@presso-ui/core": "^0.1.0",
-    "@presso-ui/tokens": "^0.1.0"
+    "@presso-ui/core": "^0.2.0",
+    "@presso-ui/tokens": "^0.2.0"
   },
   "peerDependencies": {
     "react": ">=18",

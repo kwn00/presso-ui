@@ -61,7 +61,15 @@ export type PressName = 'smooth' | 'bump' | 'click';
 export type HeightName = 'low' | 'mid' | 'high';
 export type DensityName = 'compact' | 'regular' | 'roomy';
 
-export const presses: PressName[] = ['smooth', 'bump', 'click'];
+/**
+ * How a press moves. `path` lists `[time, depth]` stops, both from 0 to 1, where depth 1 is all the way down.
+ * `ms` is the length of the press and `settle` the length of the way back up.
+ */
+export const presses = {
+  smooth: { ms: 80, settle: 80, ease: 'linear', path: [[0, 0], [1, 1]] },
+  bump: { ms: 120, settle: 80, ease: 'ease', path: [[0, 0], [0.3, 0.4], [0.55, 0.4], [1, 1]] },
+  click: { ms: 100, settle: 30, ease: 'ease', path: [[0, 0], [0.4, 0.3], [0.65, 1.35], [1, 1]] },
+} satisfies Record<PressName, { ms: number; settle: number; ease: string; path: [time: number, depth: number][] }>;
 /** `h`: how far a cap travels. `r`: corner radius. Plain numbers, in px. */
 export const heights = {
   low: { h: 2, r: 5 },
@@ -94,7 +102,7 @@ export function parseBlend(text: string): Blend {
   const has = (table: object, key: string | undefined): key is string => key !== undefined && Object.hasOwn(table, key);
   return {
     theme: theme === 'auto' || has(themes, theme) ? (theme as Blend['theme']) : defaultBlend.theme,
-    press: presses.includes(press as PressName) ? (press as PressName) : defaultBlend.press,
+    press: has(presses, press) ? (press as PressName) : defaultBlend.press,
     height: has(heights, height) ? (height as HeightName) : defaultBlend.height,
     density: has(densities, density) ? (density as DensityName) : defaultBlend.density,
   };

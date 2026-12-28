@@ -1,14 +1,14 @@
 import {
-  createContext, forwardRef, useCallback, useContext, useEffect, useId, useMemo, useRef, useState,
+  Children, cloneElement, createContext, forwardRef, isValidElement, useCallback, useContext, useEffect, useId, useMemo, useRef, useState,
   type ButtonHTMLAttributes, type ComponentPropsWithoutRef, type CSSProperties, type HTMLAttributes,
   type InputHTMLAttributes, type KeyboardEvent, type ReactElement, type ReactNode, type SelectHTMLAttributes, type TextareaHTMLAttributes,
 } from 'react';
 import { HOLD_EVENT, setSound, startPresso } from '@presso-ui/core';
-import { defaultBlend, themeToVars, type Blend, type ThemeColors } from '@presso-ui/tokens';
+import { themeToVars, type Blend, type ThemeColors } from '@presso-ui/tokens';
 import { words, type Locale } from './words';
-import { IconAlert, IconChevron, IconDown, IconMinus, IconPlus, IconSpinner } from './icons';
+import { IconAlert, IconCheck, IconChevron, IconDown, IconInfo, IconMinus, IconPlus, IconSpinner } from './icons';
 
-export { toast, type ToastOptions } from '@presso-ui/core';
+export { applyBlend, blendScript, readBlend, saveBlend, toast, type ToastOptions } from '@presso-ui/core';
 export { themes, checkTheme, contrast, blendToString, parseBlend, defaultBlend, type Blend, type ThemeColors, type ThemeName } from '@presso-ui/tokens';
 export * from './icons';
 export type { Locale };
@@ -33,9 +33,12 @@ export interface PressoProps extends Omit<HTMLAttributes<HTMLDivElement>, 'color
   sound?: boolean;
 }
 
-/** Sets the blend for everything inside. Put it once near the root. */
+/**
+ * Sets the blend for everything inside. Put it once near the root. A part you leave out is
+ * inherited, so a blend set on `<html>` reaches through.
+ */
 export const Presso = forwardRef<HTMLDivElement, PressoProps>(function Presso(
-  { theme = defaultBlend.theme, press = defaultBlend.press, height = defaultBlend.height, density = defaultBlend.density, locale = 'en', sound = false, className, style, children, ...rest }, ref,
+  { theme, press, height, density, locale = 'en', sound = false, className, style, children, ...rest }, ref,
 ) {
   useEffect(() => startPresso(), []);
   useEffect(() => {
@@ -47,7 +50,7 @@ export const Presso = forwardRef<HTMLDivElement, PressoProps>(function Presso(
     <LocaleContext.Provider value={locale}>
       <div
         ref={ref} lang={locale} className={cx('ps', className)} style={{ ...cssVars(custom), ...style }}
-        data-ps-theme={custom ? undefined : (theme as string)} data-ps-press={press} data-ps-height={height} data-ps-density={density} {...rest}
+        data-ps-theme={custom ? undefined : (theme as string | undefined)} data-ps-press={press} data-ps-height={height} data-ps-density={density} {...rest}
       >
         {children}
       </div>
@@ -83,10 +86,12 @@ export interface ButtonProps extends ButtonHTMLAttributes<HTMLButtonElement> {
   onHold?: () => void;
   /** Milliseconds to hold. */
   holdTime?: number;
+  /** Draw the one child, such as a link, as this button. */
+  asChild?: boolean;
 }
 
 export const Button = forwardRef<HTMLButtonElement, ButtonProps>(function Button(
-  { tone = 'plain', icon, hint, busy, pressed, block, wide, onHold, holdTime, className, children, onClick, type = 'button', ...rest }, ref,
+  { tone = 'plain', icon, hint, busy, pressed, block, wide, onHold, holdTime, asChild, className, children, onClick, type = 'button', ...rest }, ref,
 ) {
   const t = useWords();
   const own = useRef<HTMLButtonElement | null>(null);
@@ -104,7 +109,21 @@ export const Button = forwardRef<HTMLButtonElement, ButtonProps>(function Button
       stop();
     };
   }, [holds]);
-  const square = children === undefined || children === null;
+  const child = asChild && isValidElement<{ className?: string; children?: ReactNode }>(children) ? Children.only(children) : undefined;
+  const text = child ? child.props.children : children;
+  const square = text === undefined || text === null;
+  if (process.env.NODE_ENV !== 'production' && square && !rest['aria-label'] && !rest['aria-labelledby']) {
+    console.warn('Presso: a Button without text needs an aria-label.');
+  }
+  const names = cx('ps-btn', toneClass[tone], holds && 'ps-hold', square && 'ps-square', block && 'ps-block', wide && 'ps-wide', className);
+  const inside = (
+    <>
+      {busy ? <IconSpinner /> : icon}
+      {!square && <span>{text}</span>}
+      {hint !== undefined && !busy && <>{' '}<small className="ps-hint">{hint}</small></>}
+    </>
+  );
+  if (child) return cloneElement(child, { ...rest, ref, className: cx(names, child.props.className) } as object, inside);
   return (
     <button
       ref={(el) => {
@@ -112,8 +131,7 @@ export const Button = forwardRef<HTMLButtonElement, ButtonProps>(function Button
         if (typeof ref === 'function') ref(el);
         else if (ref) ref.current = el;
       }}
-      type={type} aria-pressed={pressed} aria-busy={busy || undefined}
-      className={cx('ps-btn', toneClass[tone], holds && 'ps-hold', square && 'ps-square', block && 'ps-block', wide && 'ps-wide', className)}
+      type={type} aria-pressed={pressed} aria-busy={busy || undefined} className={names}
       data-ps-hold-time={holdTime} data-ps-confirm={holds ? t.confirm : undefined}
       onClick={(event) => {
         if (busy) event.preventDefault();
@@ -121,9 +139,7 @@ export const Button = forwardRef<HTMLButtonElement, ButtonProps>(function Button
       }}
       {...rest}
     >
-      {busy ? <IconSpinner /> : icon}
-      {!square && <span>{children}</span>}
-      {hint !== undefined && !busy && <small className="ps-hint">{hint}</small>}
+      {inside}
     </button>
   );
 });
@@ -248,7 +264,38 @@ export function Choice<V extends string>({ options, value, defaultValue, onChang
             onChange={() => { setInner(option.value); onChange?.(option.value); }}
           />
           <span>{option.label}</span>
-          {option.hint !== undefined && <small className="ps-hint">{option.hint}</small>}
+          {option.hint !== undefined && <>{' '}<small className="ps-hint">{option.hint}</small></>}
+        </label>
+      ))}
+    </div>
+  );
+}
+
+export interface ChipsProps<V extends string> extends Omit<HTMLAttributes<HTMLDivElement>, 'onChange' | 'defaultValue'> {
+  options: Option<V>[];
+  value?: V[];
+  defaultValue?: V[];
+  onChange?: (value: V[]) => void;
+  name?: string;
+  /** Name of the group, read by screen readers. */
+  label: string;
+}
+/** Pick any number. Chosen chips stay down. */
+export function Chips<V extends string>({ options, value, defaultValue = [], onChange, name, label, className, ...rest }: ChipsProps<V>) {
+  const [inner, setInner] = useState(defaultValue);
+  const current = value ?? inner;
+  const toggle = (picked: V) => {
+    const next = options.map((o) => o.value).filter((v) => (v === picked ? !current.includes(v) : current.includes(v)));
+    setInner(next);
+    onChange?.(next);
+  };
+  return (
+    <div role="group" aria-label={label} className={cx('ps-chips', className)} {...rest}>
+      {options.map((option) => (
+        <label key={option.value} className="ps-option ps-btn ps-chip">
+          <input type="checkbox" name={name} value={option.value} checked={current.includes(option.value)} disabled={option.disabled} onChange={() => toggle(option.value)} />
+          <span>{option.label}</span>
+          {option.hint !== undefined && <>{' '}<small className="ps-hint">{option.hint}</small></>}
         </label>
       ))}
     </div>
@@ -297,6 +344,126 @@ export function Tabs({ tabs, label, value, defaultValue, onChange, className, ..
           {tab.id === current && tab.content}
         </div>
       ))}
+    </div>
+  );
+}
+
+/* ---------- Disclosure ---------- */
+
+export interface AccordionItem { title: ReactNode; content: ReactNode; open?: boolean }
+export interface AccordionProps extends HTMLAttributes<HTMLDivElement> {
+  items: AccordionItem[];
+  /** Opening one closes the others. */
+  single?: boolean;
+}
+/** Sections that open in place. An open one keeps its button down. */
+export function Accordion({ items, single, className, ...rest }: AccordionProps) {
+  const group = useId();
+  return (
+    <div className={cx('ps-accordion', className)} {...rest}>
+      {items.map((item, i) => (
+        <details key={i} name={single ? group : undefined} open={item.open}>
+          <summary className="ps-btn ps-block"><span>{item.title}</span><IconDown /></summary>
+          <div>{item.content}</div>
+        </details>
+      ))}
+    </div>
+  );
+}
+
+export interface MenuItem {
+  label: ReactNode;
+  icon?: ReactNode;
+  hint?: ReactNode;
+  onSelect: () => void;
+  disabled?: boolean;
+}
+export interface MenuProps {
+  /** The button's text. */
+  label?: ReactNode;
+  items: MenuItem[];
+  icon?: ReactNode;
+  tone?: Tone;
+  /** Needed when the button has no text. */
+  'aria-label'?: string;
+  className?: string;
+}
+/** A button that opens a list of actions. It stays down while the list is open. */
+export function Menu({ label, items, icon, tone, className, 'aria-label': ariaLabel }: MenuProps) {
+  const [open, setOpen] = useState(false);
+  const [place, setPlace] = useState<{ side: 'top' | 'bottom'; align: 'start' | 'end' }>({ side: 'bottom', align: 'start' });
+  const id = useId();
+  const root = useRef<HTMLDivElement>(null);
+  const list = useRef<HTMLDivElement>(null);
+  const entry = useRef<'first' | 'last'>('first');
+  const typed = useRef({ text: '', at: 0 });
+  const enabled = () => [...(list.current?.querySelectorAll<HTMLElement>('[role="menuitem"]:not([aria-disabled])') ?? [])];
+  const close = (refocus = true) => {
+    setOpen(false);
+    if (refocus) root.current?.querySelector<HTMLElement>('[aria-haspopup]')?.focus();
+  };
+  useEffect(() => {
+    if (!open || !root.current || !list.current) return;
+    const button = root.current.getBoundingClientRect();
+    const box = list.current.getBoundingClientRect();
+    setPlace({
+      side: button.bottom + box.height + 12 > window.innerHeight && button.top > box.height + 12 ? 'top' : 'bottom',
+      align: button.left + box.width + 12 > document.documentElement.clientWidth && button.right > box.width ? 'end' : 'start',
+    });
+    const all = enabled();
+    all[entry.current === 'first' ? 0 : all.length - 1]?.focus();
+    const outside = (event: PointerEvent) => {
+      if (event.target instanceof Node && !root.current?.contains(event.target)) setOpen(false);
+    };
+    document.addEventListener('pointerdown', outside);
+    return () => document.removeEventListener('pointerdown', outside);
+  }, [open]);
+  const onKeyDown = (event: KeyboardEvent) => {
+    const all = enabled();
+    const at = all.indexOf(document.activeElement as HTMLElement);
+    const go = { ArrowDown: at + 1, ArrowUp: at - 1, Home: 0, End: all.length - 1 }[event.key];
+    if (go !== undefined && all.length) {
+      event.preventDefault();
+      all[(go + all.length) % all.length]!.focus();
+    } else if (event.key === 'Escape') {
+      event.preventDefault();
+      event.stopPropagation();
+      close();
+    } else if (event.key === 'Tab') {
+      setOpen(false);
+    } else if (event.key.length === 1 && event.key !== ' ' && !event.metaKey && !event.ctrlKey && !event.altKey) {
+      const now = Date.now();
+      typed.current = { text: (now - typed.current.at < 600 ? typed.current.text : '') + event.key.toLowerCase(), at: now };
+      const from = typed.current.text.length > 1 ? at : at + 1;
+      [...all.slice(from), ...all.slice(0, from)].find((el) => el.textContent?.trim().toLowerCase().startsWith(typed.current.text))?.focus();
+    }
+  };
+  return (
+    <div ref={root} className={cx('ps-menu', className)}>
+      <Button
+        tone={tone} icon={icon} aria-label={ariaLabel} aria-haspopup="menu" aria-expanded={open} aria-controls={open ? id : undefined}
+        onClick={() => { entry.current = 'first'; setOpen(!open); }}
+        onKeyDown={(event) => {
+          if (event.key !== 'ArrowDown' && event.key !== 'ArrowUp') return;
+          event.preventDefault();
+          entry.current = event.key === 'ArrowDown' ? 'first' : 'last';
+          setOpen(true);
+        }}
+      >
+        {label}
+      </Button>
+      {open && (
+        <div ref={list} id={id} role="menu" aria-label={ariaLabel ?? (typeof label === 'string' ? label : undefined)} className="ps-menu-list" data-side={place.side} data-align={place.align} onKeyDown={onKeyDown}>
+          {items.map((item, i) => (
+            <Button
+              key={i} role="menuitem" tabIndex={-1} icon={item.icon} hint={item.hint} block aria-disabled={item.disabled || undefined}
+              onClick={() => { if (item.disabled) return; close(); item.onSelect(); }}
+            >
+              {item.label}
+            </Button>
+          ))}
+        </div>
+      )}
     </div>
   );
 }
@@ -477,6 +644,27 @@ export function Table({ className, ...rest }: ComponentPropsWithoutRef<'table'>)
   return <table className={cx('ps-table', className)} {...rest} />;
 }
 
+export interface CalloutProps extends Omit<HTMLAttributes<HTMLDivElement>, 'title'> {
+  title: ReactNode;
+  /** `hot` for something that needs attention, `done` for good news. */
+  tone?: 'note' | 'done' | 'hot';
+}
+/** A message in the page. It is only read, so it stays flat. */
+export function Callout({ title, tone = 'note', children, className, ...rest }: CalloutProps) {
+  const Icon = { note: IconInfo, done: IconCheck, hot: IconAlert }[tone];
+  return (
+    <div className={cx('ps-callout', className)} data-tone={tone} {...rest}>
+      <Icon /><strong>{title}</strong>{children && <div>{children}</div>}
+    </div>
+  );
+}
+
+export interface SkeletonProps extends HTMLAttributes<HTMLSpanElement> { width?: number | string; height?: number | string }
+/** Holds the place of something still loading. Hidden from screen readers. */
+export function Skeleton({ width, height, className, style, ...rest }: SkeletonProps) {
+  return <span aria-hidden="true" className={cx('ps-skeleton', className)} style={{ width, height, ...style }} {...rest} />;
+}
+
 /** Names an icon button on hover and focus. Escape closes it. */
 export function Tooltip({ text, children, className }: { text: string; children: ReactNode; className?: string }) {
   return <span className={cx('ps-tip', className)}>{children}<span role="tooltip">{text}</span></span>;
@@ -493,8 +681,10 @@ export interface DialogProps extends Omit<HTMLAttributes<HTMLDialogElement>, 'ti
   actions?: ReactNode;
   /** Set to `false` when the question must be answered. */
   dismissible?: boolean;
+  /** Rise from the bottom edge on phones. */
+  sheet?: boolean;
 }
-export function Dialog({ open, onClose, title, actions, dismissible = true, children, className, ...rest }: DialogProps) {
+export function Dialog({ open, onClose, title, actions, dismissible = true, sheet, children, className, ...rest }: DialogProps) {
   const ref = useRef<HTMLDialogElement>(null);
   const id = useId();
   useEffect(() => {
@@ -506,7 +696,7 @@ export function Dialog({ open, onClose, title, actions, dismissible = true, chil
   const close = useCallback(() => { if (dismissible) onClose(); }, [dismissible, onClose]);
   return (
     <dialog
-      ref={ref} className={cx('ps-dialog', className)} aria-labelledby={`${id}-title`} aria-describedby={children ? `${id}-body` : undefined}
+      ref={ref} className={cx('ps-dialog', sheet && 'ps-sheet', className)} aria-labelledby={`${id}-title`} aria-describedby={children ? `${id}-body` : undefined}
       onCancel={(event) => { event.preventDefault(); close(); }}
       onPointerDown={(event) => {
         if (event.target !== event.currentTarget) return;

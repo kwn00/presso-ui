@@ -3,7 +3,9 @@ import userEvent from '@testing-library/user-event';
 import { StrictMode, useState } from 'react';
 import { renderToString } from 'react-dom/server';
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { Button, Calendar, Checkbox, Choice, Dialog, Input, Presso, Progress, Slider, Stepper, Switch, Tabs, toast } from '@presso-ui/react';
+import {
+  Accordion, Button, Calendar, Checkbox, Chips, Choice, Dialog, Input, Menu, Presso, Progress, Slider, Stepper, Switch, Tabs, blendScript, readBlend, saveBlend, toast,
+} from '@presso-ui/react';
 
 const user = userEvent.setup();
 const wait = (ms: number) => act(() => new Promise((done) => setTimeout(done, ms)));
@@ -14,6 +16,26 @@ describe('Presso', () => {
     const root = screen.getByTestId('root');
     expect(root).toHaveAttribute('data-ps-theme', 'roast');
     expect(root).toHaveAttribute('data-ps-density', 'compact');
+  });
+  it('leaves out what you leave out, so a blend on <html> reaches through', () => {
+    render(<Presso press="click" data-testid="root" />);
+    expect(screen.getByTestId('root')).toHaveAttribute('data-ps-press', 'click');
+    expect(screen.getByTestId('root')).not.toHaveAttribute('data-ps-theme');
+  });
+  it('remembers a blend and restores it before paint', () => {
+    saveBlend({ theme: 'matcha', density: 'compact' });
+    expect(readBlend()).toEqual({ theme: 'matcha', density: 'compact' });
+    const html = document.documentElement;
+    html.removeAttribute('data-ps-theme');
+    new Function(blendScript)();
+    expect(html).toHaveAttribute('data-ps-theme', 'matcha');
+    expect(html, 'a part that was not saved is left alone').not.toHaveAttribute('data-ps-press');
+    localStorage.setItem('presso-blend', '{"theme":"x\\" onload=1"}');
+    html.removeAttribute('data-ps-theme');
+    new Function(blendScript)();
+    expect(html).not.toHaveAttribute('data-ps-theme');
+    localStorage.clear();
+    html.removeAttribute('data-ps-density');
   });
   it('renders on a server', () => {
     expect(renderToString(<Presso locale="ko"><Switch aria-label="알림" /><Button onHold={() => {}}>삭제</Button></Presso>)).toContain('켬');
@@ -28,6 +50,20 @@ describe('Button', () => {
     expect(onClick).not.toHaveBeenCalled();
     expect(screen.getByRole('button')).toHaveAttribute('aria-busy', 'true');
     expect(screen.getByRole('button')).toBeEnabled();
+  });
+  it('draws a link as a button', () => {
+    render(<Button asChild tone="accent" hint="→" className="mine"><a href="/docs" className="yours">Docs</a></Button>);
+    const link = screen.getByRole('link', { name: 'Docs →' });
+    expect(link).toHaveClass('ps-btn', 'ps-accent', 'mine', 'yours');
+    expect(link).toHaveAttribute('href', '/docs');
+    expect(screen.queryByRole('button')).toBeNull();
+  });
+  it('warns about an icon button without a name', () => {
+    const warn = vi.spyOn(console, 'warn').mockImplementation(() => {});
+    render(<Button icon={<svg />} />);
+    render(<Button icon={<svg />} aria-label="Search" />);
+    expect(warn).toHaveBeenCalledTimes(1);
+    warn.mockRestore();
   });
   it('does not submit a form unless asked', () => {
     render(<Button>Go</Button>);
@@ -95,6 +131,69 @@ describe('fields', () => {
     await user.click(screen.getByText('Free'));
     expect(onChange).toHaveBeenCalledExactlyOnceWith('b');
     expect(screen.getByRole('radio', { name: 'Free' })).toBeChecked();
+  });
+});
+
+describe('Chips', () => {
+  it('picks any number, and reports them in the order shown', async () => {
+    const onChange = vi.fn();
+    render(<Chips label="Milk" options={[{ value: 'oat', label: 'Oat' }, { value: 'soy', label: 'Soy' }]} defaultValue={['soy']} onChange={onChange} />);
+    await user.click(screen.getByText('Oat'));
+    expect(onChange).toHaveBeenLastCalledWith(['oat', 'soy']);
+    await user.click(screen.getByText('Soy'));
+    expect(onChange).toHaveBeenLastCalledWith(['oat']);
+  });
+});
+
+describe('Accordion', () => {
+  it('shares a name when only one may be open', () => {
+    const { container } = render(<Accordion single items={[{ title: 'A', content: '1' }, { title: 'B', content: '2' }]} />);
+    const names = [...container.querySelectorAll('details')].map((el) => el.getAttribute('name'));
+    expect(names[0]).toBeTruthy();
+    expect(new Set(names).size).toBe(1);
+  });
+});
+
+describe('Menu', () => {
+  const setup = () => {
+    const pick = vi.fn();
+    render(<><Menu label="More" items={[{ label: 'Edit', onSelect: () => pick('edit') }, { label: 'Lock', onSelect: () => pick('lock'), disabled: true }, { label: 'Share', onSelect: () => pick('share') }]} /><p>outside</p></>);
+    return { pick, button: screen.getByRole('button', { name: 'More' }) };
+  };
+  it('opens on its first item, skips disabled ones, and gives focus back', async () => {
+    const { pick, button } = setup();
+    await user.click(button);
+    expect(button).toHaveAttribute('aria-expanded', 'true');
+    expect(screen.getByRole('menuitem', { name: 'Edit' })).toHaveFocus();
+    await user.keyboard('{ArrowDown}');
+    expect(screen.getByRole('menuitem', { name: 'Share' })).toHaveFocus();
+    await user.keyboard('{Enter}');
+    expect(pick).toHaveBeenCalledExactlyOnceWith('share');
+    expect(screen.queryByRole('menu')).toBeNull();
+    expect(button).toHaveFocus();
+  });
+  it('closes on Escape and on a press outside', async () => {
+    const { button } = setup();
+    await user.click(button);
+    await user.keyboard('{Escape}');
+    expect(screen.queryByRole('menu')).toBeNull();
+    await user.click(button);
+    await user.click(screen.getByText('outside'));
+    expect(screen.queryByRole('menu')).toBeNull();
+  });
+  it('finds an item by its first letter, and opens upwards from the last', async () => {
+    const { button } = setup();
+    button.focus();
+    await user.keyboard('{ArrowUp}');
+    expect(screen.getByRole('menuitem', { name: 'Share' })).toHaveFocus();
+    await user.keyboard('e');
+    expect(screen.getByRole('menuitem', { name: 'Edit' })).toHaveFocus();
+  });
+  it('does nothing for a disabled item', async () => {
+    const { pick, button } = setup();
+    await user.click(button);
+    await user.click(screen.getByRole('menuitem', { name: 'Lock' }));
+    expect(pick).not.toHaveBeenCalled();
   });
 });
 
@@ -179,6 +278,11 @@ describe('Dialog', () => {
 
 describe('toast', () => {
   afterEach(() => document.querySelectorAll('.ps-toast').forEach((el) => el.remove()));
+  it('takes the theme it is called from', () => {
+    render(<Presso theme="roast" data-testid="root" />);
+    toast('hi');
+    expect(screen.getByTestId('root')).toContainElement(document.querySelector('.ps-toast'));
+  });
   it('replaces the last one and shows text as text', () => {
     toast('one');
     const close = toast('<b>two</b>');

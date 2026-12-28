@@ -10,6 +10,10 @@ export const markup = `
   <div class="ps-slider" style="--ps-value:40"><i></i><input type="range" value="40" aria-label="f"><output class="ps-cap" aria-hidden="true">40</output></div>
   <div class="ps-progress" role="progressbar" aria-label="g" aria-valuenow="50"><i data-on></i><i data-on></i><i></i><i></i></div>
   <div><span class="ps-tag" data-state="half">Half</span> <span class="ps-tag" data-state="hot">Hot</span></div>
+  <div class="ps-accordion"><details open><summary class="ps-btn ps-block"><span>Open</span><svg class="ps-icon" viewBox="0 0 20 20"><path d="M4 7.5l6 6 6-6"/></svg></summary><div>Inside</div></details></div>
+  <div class="ps-chips"><label class="ps-btn ps-option ps-chip"><input type="checkbox" checked><span>One</span></label><label class="ps-btn ps-option ps-chip"><input type="checkbox"><span>Two</span></label></div>
+  <div class="ps-callout" data-tone="hot"><svg class="ps-icon" viewBox="0 0 20 20"><path d="M10 3v8M10 16v.1"/></svg><strong>Look</strong><div>Here</div></div>
+  <span class="ps-skeleton" style="width:50%"></span> <a class="ps-link" href="#x">Link</a>
   <div class="ps-calendar-grid" style="width:320px"><button class="ps-day" aria-pressed="true">1</button><button class="ps-day">2</button></div>
 </div>`;
 

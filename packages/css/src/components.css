@@ -159,11 +159,17 @@ textarea.ps-input { min-height: calc(var(--ps-u) * 2.1); padding-block: calc(var
 .ps-dialog-title { margin: 0; padding: 0 10px; font-size: 24px; font-weight: 750; line-height: 1.25; letter-spacing: -0.035em; }
 .ps-dialog-body { padding: 6px 10px 22px; }
 
+/* A sheet on phones, a dialog everywhere else */
+@media (max-width: 600px) {
+  .ps-sheet { width: 100%; max-width: none; margin: auto 0 0; padding-bottom: calc(14px + env(safe-area-inset-bottom)); border-radius: calc(var(--ps-r) + 10px) calc(var(--ps-r) + 10px) 0 0; animation: ps-sheet 0.2s ease-out; }
+}
+
 /* Toast */
 .ps-toast {
-  position: fixed; left: 50%; bottom: 20px; z-index: 100; max-width: calc(100vw - 32px); width: max-content;
+  position: fixed; z-index: 100; max-width: calc(100vw - 32px); width: max-content;
   display: flex; align-items: center; gap: 14px; padding: 14px 20px; border-radius: var(--ps-r);
   background: var(--ps-solid); color: var(--ps-solid-ink); font: 650 var(--ps-text) / 1.4 var(--ps-font);
+  inset: auto auto 20px 50%; margin: 0; border: 0; overflow: visible;
   transform: translateX(-50%); animation: ps-toast 0.18s cubic-bezier(0.2, 1.3, 0.5, 1);
 }
 
@@ -182,3 +188,42 @@ textarea.ps-input { min-height: calc(var(--ps-u) * 2.1); padding-block: calc(var
 
 .ps-tabpanel { padding-top: 16px; }
 .ps-tabpanel[hidden] { display: none; }
+
+/* Accordion: an open section keeps its button down */
+.ps-accordion { display: grid; gap: var(--ps-gap); }
+.ps-accordion summary { list-style: none; justify-content: space-between; }
+.ps-accordion summary::-webkit-details-marker { display: none; }
+.ps-accordion details[open] > summary { --_t: var(--_h); --_c: var(--ps-solid); --_i: var(--ps-solid-ink); }
+.ps-accordion summary > .ps-icon { transition: transform 0.12s; }
+.ps-accordion details[open] > summary > .ps-icon { transform: scaleY(-1); }
+.ps-accordion details > div { padding: 12px calc(var(--ps-u) * 0.3) 18px; }
+
+/* Menu */
+.ps-menu { position: relative; display: inline-block; }
+.ps-menu > .ps-btn[aria-expanded="true"] { --_t: var(--_h); --_c: var(--ps-solid); --_i: var(--ps-solid-ink); }
+.ps-menu-list {
+  position: absolute; z-index: 60; top: calc(100% + var(--ps-gap)); left: 0; min-width: max(100%, 180px); width: max-content; max-width: calc(100vw - 32px);
+  display: grid; gap: var(--ps-gap); padding: var(--ps-gap) var(--ps-gap) calc(var(--ps-gap) + 1px);
+  border-radius: calc(var(--ps-r) + var(--ps-gap)); background: var(--ps-ground); box-shadow: 0 0 0 2px var(--ps-well-edge), 0 18px 30px -10px rgb(0 0 0 / 0.45);
+}
+.ps-menu-list[data-side="top"] { top: auto; bottom: calc(100% + var(--ps-gap)); }
+.ps-menu-list[data-align="end"] { left: auto; right: 0; }
+
+/* Chips: pick any number */
+.ps-chips { display: flex; flex-wrap: wrap; gap: var(--ps-gap); }
+.ps-chip { flex: none; height: max(44px, calc(var(--ps-u) * 0.8)); padding-inline: calc(var(--ps-u) * 0.27); }
+
+/* Callout: read, so flat. A rule above it is enough. */
+.ps-callout { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 2px 12px; padding: 14px 0; border-block: 2px solid var(--ps-ink); }
+.ps-callout > .ps-icon { margin-top: 0.12em; grid-row: 1 / 3; }
+.ps-callout > strong { font-weight: 700; }
+.ps-callout > :not(.ps-icon) { grid-column: 2; }
+.ps-callout[data-tone="hot"] { border-color: var(--ps-bad); }
+.ps-callout[data-tone="hot"] > .ps-icon, .ps-callout[data-tone="hot"] > strong { color: var(--ps-bad); }
+
+/* Skeleton: a well waiting for its value */
+.ps-skeleton { display: block; min-height: 1em; border-radius: calc(var(--ps-r) * 0.6); background: var(--ps-well); animation: ps-wait 1.4s ease-in-out infinite alternate; }
+
+/* Links inside text are read first, so they stay flat */
+.ps-link { color: inherit; font-weight: 600; text-decoration: underline; text-decoration-thickness: 2px; text-underline-offset: 3px; }
+@media (hover: hover) { .ps-link:hover { text-decoration-thickness: 4px; } }

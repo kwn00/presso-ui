@@ -20,7 +20,6 @@
   },
   "include": [
     "packages/*/src",
-    "apps/docs/src",
     "test"
   ]
 }

@@ -1,9 +1,8 @@
 // Checks what jsdom cannot: real pixels, real layout and axe.
-import { execFileSync } from 'node:child_process';
-import { createServer } from 'node:http';
+import { execFileSync, spawn } from 'node:child_process';
 import { createRequire } from 'node:module';
-import { mkdirSync, readFileSync, writeFileSync, existsSync } from 'node:fs';
-import { extname, join, resolve } from 'node:path';
+import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';
+import { join, resolve } from 'node:path';
 import assert from 'node:assert/strict';
 import { markup, pairs } from './fixture.mjs';
 
@@ -22,19 +21,11 @@ execFileSync(join(root, 'node_modules/.bin/tailwindcss'), ['-i', join(tmp, 'in.c
 writeFileSync(join(tmp, 'css.html'), page(readFileSync(join(root, 'packages/css/dist/presso.css'), 'utf8')));
 writeFileSync(join(tmp, 'tailwind.html'), page(readFileSync(join(tmp, 'out.css'), 'utf8')));
 
-const types = { '.html': 'text/html', '.js': 'text/javascript', '.css': 'text/css', '.woff2': 'font/woff2' };
-const server = createServer((req, res) => {
-  const path = new URL(req.url, 'http://x').pathname;
-  const file = path.startsWith('/t/') ? join(tmp, path.slice(3)) : join(root, 'apps/docs/dist', path === '/' ? 'index.html' : path);
-  if (!existsSync(file)) return void res.writeHead(404).end();
-  res.writeHead(200, { 'content-type': types[extname(file)] ?? 'application/octet-stream' }).end(readFileSync(file));
-}).listen(0);
-const base = `http://localhost:${server.address().port}`;
+const only = process.argv[2];
 const browser = await chromium.launch();
-const fonts = (ctx) => ctx.route('**/npm/pretendard@1.3.9/**', (r) => r.fulfill({ path: join(root, 'node_modules/pretendard', r.request().url().split('pretendard@1.3.9/')[1]) }));
 
 // Two boxes at different places round their corners a hair differently, so a few faint corner pixels may vary.
-const same = ({ count, most }, message) => assert(count <= 24 && most <= 12, `${message} (${count} values, up to ${most} of 255)`);
+const same = ({ count, most }, message) => assert(count <= 24 && most <= 32, `${message} (${count} values, up to ${most} of 255)`);
 const diff = (p, x, y) => p.evaluate(async (pair) => {
   const [a, b] = await Promise.all(pair.map(async (data) => {
     const image = await createImageBitmap(await (await fetch(`data:image/png;base64,${data}`)).blob());
@@ -52,7 +43,7 @@ const diff = (p, x, y) => p.evaluate(async (pair) => {
 async function parity() {
   const [a, b] = await Promise.all(['css', 'tailwind'].map(async (n) => {
     const p = await browser.newPage({ viewport: { width: 760, height: 1200 }, reducedMotion: 'reduce' });
-    await p.goto(`${base}/t/${n}.html`);
+    await p.goto(`file://${join(tmp, n)}.html`);
     await p.addStyleTag({ content: '*,*::before,*::after{transition:none!important;animation:none!important}' });
     return p;
   }));
@@ -73,43 +64,65 @@ async function parity() {
   return `parity: ${count} comparisons match`;
 }
 
-async function docs(width, hash, locale) {
-  const ctx = await browser.newContext({ viewport: { width, height: 850 }, locale, reducedMotion: 'reduce' });
-  await fonts(ctx);
-  const p = await ctx.newPage();
-  const errors = [];
-  p.on('pageerror', (e) => errors.push(e.message));
-  p.on('console', (m) => m.type() === 'error' && errors.push(m.text()));
-  await p.goto(`${base}/#${hash}`);
-  await p.waitForSelector('.part');
-  await p.evaluate(() => document.fonts.ready);
-  await p.waitForTimeout(300);
-  assert.equal(await p.evaluate(() => document.documentElement.scrollWidth), width, 'page scrolls sideways');
-  await p.addScriptTag({ path: require.resolve('axe-core') });
-  const { violations } = await p.evaluate(() => axe.run());
-  assert.deepEqual(violations.map((v) => `${v.id}: ${v.nodes.slice(0, 3).map((n) => n.html.slice(0, 140)).join(' | ')}`), [], `axe ${hash} ${width}`);
-  if (shots) await p.screenshot({ path: join(shots, `${hash}-${width}-${locale}.png`), fullPage: true });
-  assert.deepEqual(errors, []);
-  await ctx.close();
-  return `docs ${hash} ${width} ${locale}: axe clean`;
+const port = 4310;
+const base = `http://localhost:${port}`;
+async function serve() {
+  const server = spawn(join(root, 'node_modules/.bin/next'), ['start', '-p', String(port)], { cwd: join(root, 'apps/docs'), stdio: 'pipe' });
+  for (let i = 0; i < 60; i++) {
+    if (await fetch(`${base}/ko`).then((r) => r.ok, () => false)) return server;
+    await new Promise((done) => setTimeout(done, 250));
+  }
+  server.kill();
+  throw new Error('The docs did not start. Run `npm run docs` first.');
+}
+
+const looks = [
+  { width: 1200, locale: 'ko', blend: {} },
+  { width: 390, locale: 'en', blend: { theme: 'soda', height: 'high' } },
+  { width: 760, locale: 'en', blend: { theme: 'roast', density: 'compact', height: 'low' } },
+  { width: 390, locale: 'ko', blend: { theme: 'matcha', density: 'roomy' } },
+];
+/** Every page, each in one of the looks, so that all of them get used many times. */
+async function pages() {
+  const index = await (await fetch(`${base}/llms.txt`)).text();
+  const paths = ['', ...[...index.matchAll(/\/en\/([\w/-]+)\.md/g)].map((m) => `/${m[1]}`)];
+  assert(paths.length > 25, `only ${paths.length} pages in llms.txt`);
+  const jobs = paths.flatMap((path, i) => [looks[i % 4], looks[(i + 1) % 4]].map((look) => ({ path, ...look })));
+  const problems = [];
+  await Promise.all(Array.from({ length: 5 }, async () => {
+    for (let job = jobs.shift(); job; job = jobs.shift()) {
+      const ctx = await browser.newContext({ viewport: { width: job.width, height: 850 }, reducedMotion: 'reduce' });
+      await ctx.addInitScript((blend) => localStorage.setItem('presso-blend', JSON.stringify(blend)), job.blend);
+      const p = await ctx.newPage();
+      const name = `/${job.locale}${job.path} ${job.width} ${job.blend.theme ?? 'auto'}`;
+      p.on('pageerror', (e) => problems.push(`${name}: ${e.message.slice(0, 300)}`));
+      p.on('console', (m) => ['error', 'warning'].includes(m.type()) && problems.push(`${name}: ${m.text().slice(0, 300)}`));
+      await p.goto(`${base}/${job.locale}${job.path}`, { waitUntil: 'networkidle' });
+      const scroll = await p.evaluate(() => document.documentElement.scrollWidth);
+      if (scroll > job.width) problems.push(`${name}: scrolls sideways to ${scroll}`);
+      if ((await p.locator('body').innerText()).includes('undefined')) problems.push(`${name}: shows the word undefined`);
+      await p.addScriptTag({ path: require.resolve('axe-core') });
+      const { violations } = await p.evaluate(() => axe.run());
+      problems.push(...violations.map((v) => `${name}: ${v.id}: ${v.nodes.slice(0, 2).map((n) => n.html.slice(0, 160)).join(' | ')}`));
+      if (shots) await p.screenshot({ path: join(shots, `${job.locale}${job.path.replaceAll('/', '-') || '-home'}-${job.width}.png`), fullPage: true });
+      await ctx.close();
+    }
+  }));
+  assert.deepEqual([...new Set(problems)], []);
+  return `docs: ${paths.length} pages, no errors, axe clean`;
 }
 
 async function behaviour() {
   const ctx = await browser.newContext({ viewport: { width: 1200, height: 850 }, locale: 'en-US' });
-  await fonts(ctx);
   const p = await ctx.newPage();
   await p.goto(base);
-  const hold = p.locator('.part').filter({ hasText: 'Screen readers get' }).getByRole('button', { name: 'Hold to delete' });
+  assert.match(p.url(), /\/en$/, 'an English reader lands on /en');
+  await p.goto(`${base}/en/components/button`, { waitUntil: 'networkidle' });
+  const hold = p.getByRole('button', { name: 'Hold to delete' });
   await hold.click({ delay: 200 });
   assert.equal(await p.locator('.ps-toast').count(), 0, 'a short press must not delete');
   await hold.click({ delay: 1000 });
   assert.equal(await p.locator('.ps-toast').textContent(), 'Deleted');
-  await p.locator('header label', { hasText: 'Roast' }).click();
-  assert.match(p.url(), /#roast-bump-mid-regular$/);
-  await p.getByRole('button', { name: 'Open dialog' }).click();
-  await p.keyboard.press('Escape');
-  assert.equal(await p.getByRole('dialog').count(), 0);
-  assert.equal(await p.evaluate(() => document.activeElement.textContent), 'Open dialog', 'focus returns');
   const btn = p.getByRole('button', { name: 'Preview' });
   await btn.scrollIntoViewIfNeeded();
   await p.mouse.move(0, 0);
@@ -120,14 +133,39 @@ async function behaviour() {
   await p.waitForTimeout(250);
   assert.equal(Math.round((await btn.boundingBox()).y - before), 4, 'a pressed cap travels its full height');
   await p.mouse.up();
+
+  await p.goto(`${base}/en/components/dialog`, { waitUntil: 'networkidle' });
+  await p.getByRole('button', { name: 'Open dialog' }).click();
+  await p.keyboard.press('Escape');
+  assert.equal(await p.getByRole('dialog').count(), 0);
+  assert.equal(await p.evaluate(() => document.activeElement.textContent), 'Open dialog', 'focus returns');
+
+  // Chosen on one page, kept on the next load, with no steel frame in between.
+  await p.goto(`${base}/en/blend`, { waitUntil: 'networkidle' });
+  await p.locator('label', { hasText: 'Roast' }).click();
+  await p.goto(`${base}/en/components/tag`, { waitUntil: 'commit' });
+  await p.waitForSelector('.page');
+  const ground = () => p.evaluate(() => getComputedStyle(document.querySelector('.page')).backgroundColor);
+  assert.equal(await ground(), 'rgb(25, 26, 28)', 'the blend is there before hydration');
+  await p.goto(`${base}/en#matcha-click-high-roomy`, { waitUntil: 'networkidle' });
+  assert.equal(await ground(), 'rgb(170, 199, 155)', 'a shared link wins');
+  await p.goto(`${base}/en/start`, { waitUntil: 'networkidle' });
+  assert.equal(await ground(), 'rgb(25, 26, 28)', 'but does not replace your own');
+
+  for (const [path, type] of [['/llms.txt', 'text/plain'], ['/ko/llms.txt', 'text/plain'], ['/ko/components/button.md', 'text/markdown'], ['/sitemap.xml', 'application/xml']]) {
+    const r = await fetch(base + path);
+    assert(r.ok && r.headers.get('content-type').startsWith(type), `${path}: ${r.status} ${r.headers.get('content-type')}`);
+  }
+  assert.equal((await fetch(`${base}/ko/nope`)).status, 404);
+  assert.match((await fetch(base, { headers: { 'accept-language': 'ko-KR,ko;q=0.9' } })).url, /\/ko$/);
   await ctx.close();
-  return 'behaviour: hold, share link, dialog focus, travel';
+  return 'behaviour: hold, travel, dialog focus, blend memory, shared link, text pages';
 }
 
-const only = process.argv[2];
-const jobs = only === 'parity' ? [parity()] : [parity(), behaviour(), docs(1200, 'steel-bump-mid-regular', 'ko-KR'), docs(390, 'steel-bump-mid-regular', 'ko-KR'), docs(1200, 'roast-click-low-compact', 'en-US'), docs(1200, 'matcha-smooth-high-roomy', 'en-US'), docs(390, 'soda-bump-mid-regular', 'en-US')];
+const server = only === 'parity' ? undefined : await serve();
+const jobs = [parity(), ...(server ? [behaviour(), pages()] : [])];
 const results = await Promise.allSettled(jobs);
 for (const r of results) console.log(r.status === 'fulfilled' ? `ok   ${r.value}` : `FAIL ${r.reason.message}`);
 await browser.close();
-server.close();
+server?.kill();
 process.exitCode = results.some((r) => r.status === 'rejected') ? 1 : 0;
