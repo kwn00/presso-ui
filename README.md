@@ -1,4 +1,4 @@
-# Presso · 프레소
+# Presso
 
 **UI worth pressing.** A design system for React. Style it with plain CSS or Tailwind CSS.
 

@@ -30,7 +30,7 @@ export function Shell({ lang, nav, repo, children }: { lang: Lang; nav: NavSecti
     <Presso locale={lang} sound={sound} className={`page ${lang}`}>
       <a className="skip ps-btn ps-solid" href="#main">{t('본문으로 가기', 'Skip to content')}</a>
       <header className="top w">
-        <Link className="mark" href={`/${lang}`}>{t('프레소', 'Presso')}</Link>
+        <Link className="mark" href={`/${lang}`}>Presso</Link>
         <nav aria-label={t('주요 메뉴', 'Main')}>
           {nav.map((s) => <Link key={s.id} href={`/${lang}/${s.first}`} lang="en" aria-current={s === section ? 'true' : undefined}>{s.name}</Link>)}
           <a href={repo}>GitHub</a>

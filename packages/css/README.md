@@ -2,7 +2,7 @@
 
 The styles of Presso as one CSS file. Use it with `@presso-ui/react`.
 
-프레소의 스타일이 담긴 CSS 파일이에요. `@presso-ui/react`와 함께 쓰세요.
+Presso의 스타일이 담긴 CSS 파일이에요. `@presso-ui/react`와 함께 쓰세요.
 
 ```sh
 npm i @presso-ui/css

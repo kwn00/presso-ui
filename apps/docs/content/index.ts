@@ -129,7 +129,7 @@ export function indexText(lang: Lang): string {
     react: t('설치, 스타일링, 컴포넌트의 코드와 속성.', 'Installation, styling, and the code and props of each component.'),
     ai: t('스킬과 AI용 문서.', 'The skill, and docs for models.'),
   };
-  return `# ${t('프레소', 'Presso')}
+  return `# Presso
 
 > ${t('React용 디자인시스템. 스타일은 CSS나 Tailwind CSS로 입힌다. 누를 수 있는 건 솟고, 값을 담는 건 파이고, 읽는 건 평평하다. 되돌릴 수 없는 일은 꾹 눌러야 한다.', 'A design system for React, styled with plain CSS or Tailwind CSS. What can be pressed is raised, what holds a value is sunken, what is read is flat, and what cannot be undone has to be held.')}
 

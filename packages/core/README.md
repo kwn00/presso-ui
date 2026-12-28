@@ -2,7 +2,7 @@
 
 Presso behaviour for the browser, without a framework.
 
-프레임워크 없이 쓰는 프레소의 브라우저 동작이에요.
+프레임워크 없이 쓰는 Presso의 브라우저 동작이에요.
 
 ```sh
 npm i @presso-ui/core

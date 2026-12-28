@@ -2,7 +2,7 @@
 
 Presso components for React 18 and up.
 
-React 18부터 쓸 수 있는 프레소 컴포넌트예요.
+React 18부터 쓸 수 있는 Presso 컴포넌트예요.
 
 ```sh
 npm i @presso-ui/react @presso-ui/css

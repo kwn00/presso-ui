@@ -15,7 +15,7 @@ export default async function Home({ params }: { params: Promise<{ lang: Lang }>
   return (
     <>
       <section className="head">
-        <div><h1>{t('프레소', 'Presso')}</h1><p>{t('누를 수 있는 건 솟아 있고, 누르면 들어갑니다. 손이 먼저 아는 React 디자인시스템이에요.', 'If you can press it, it is raised, and it goes down when you do. A design system for React that your hands understand first.')}</p></div>
+        <div><h1>Presso</h1><p>{t('누를 수 있는 건 솟아 있고, 누르면 들어갑니다. 손이 먼저 아는 React 디자인시스템이에요.', 'If you can press it, it is raised, and it goes down when you do. A design system for React that your hands understand first.')}</p></div>
         <BlendPanel lang={lang} />
       </section>
       <section className="sec"><h2>{t('규칙 네 가지', 'Four rules')}</h2><RuleSamples lang={lang} /></section>
@@ -27,7 +27,7 @@ export default async function Home({ params }: { params: Promise<{ lang: Lang }>
         </div>
       </section>
       <section className="sec"><h2>{t('AI와 함께 만들기', 'Build it with AI')}</h2>
-        <p>{t('Claude Code, Cursor, Codex가 프레소의 규칙과 최신 문서를 읽고 만들어요.', 'Claude Code, Cursor and Codex read the rules and the latest docs before they build.')}</p>
+        <p>{t('Claude Code, Cursor, Codex가 Presso의 규칙과 최신 문서를 읽고 만들어요.', 'Claude Code, Cursor and Codex read the rules and the latest docs before they build.')}</p>
         <div className="ai"><Code lang={lang} code="npx skills add kwn00/presso-ui" /></div>
       </section>
       <section className="sec"><h2>{t('보통 화면에 얹으면', 'On everyday screens')}</h2><p>{t('화면 속 이름과 금액은 예시예요.', 'Names and amounts are made up.')}</p><Screens lang={lang} /></section>

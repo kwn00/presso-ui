@@ -15,10 +15,10 @@ export const generateStaticParams = () => langs.map((lang) => ({ lang }));
 
 export async function generateMetadata({ params }: { params: Promise<{ lang: string }> }): Promise<Metadata> {
   const ko = (await params).lang === 'ko';
-  const title = ko ? '프레소 Presso: 누르고 싶은 화면을 위한 디자인시스템' : 'Presso: UI worth pressing';
+  const title = ko ? 'Presso: 누르고 싶은 화면을 위한 디자인시스템' : 'Presso: UI worth pressing';
   const description = ko ? 'React용 디자인시스템이에요. 스타일은 CSS와 Tailwind CSS 중에서 골라요.' : 'A tactile design system for React, styled with plain CSS or Tailwind CSS.';
   return {
-    metadataBase: new URL(site), title: { default: title, template: ko ? '%s | 프레소' : '%s | Presso' }, description,
+    metadataBase: new URL(site), title: { default: title, template: '%s | Presso' }, description,
     openGraph: { title, description, siteName: 'Presso', locale: ko ? 'ko_KR' : 'en_US', type: 'website', images: ['/og.png'] },
     twitter: { card: 'summary_large_image' },
   };

@@ -36,11 +36,13 @@ describe('samples', () => {
 describe('pages', () => {
   it.each(langs)('have text for models in %s', (lang) => {
     const index = indexText(lang);
+    expect(index).not.toContain('프레소');
     for (const page of pages) {
       expect(index).toContain(`/${lang}/${page.path}.md`);
       const text = pageText(page, lang);
       expect(text).not.toMatch(/[«»]|undefined|\[object/);
       if (lang === 'en') expect(text).not.toMatch(/[가-힣]/);
+      expect(text, 'the name is written in English in both languages').not.toContain('프레소');
     }
   });
   it('link only to pages that exist', () => {

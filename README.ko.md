@@ -1,10 +1,10 @@
-# 프레소 · Presso
+# Presso
 
 **누르고 싶은 화면.** React용 디자인시스템이에요. 스타일은 CSS와 Tailwind CSS 중에서 골라요.
 
 [문서](https://presso-ui.vercel.app/ko) · [English](./README.md)
 
-![프레소](./apps/docs/public/og.png)
+![Presso](./apps/docs/public/og.png)
 
 누를 수 있는 건 솟아 있고, 누르면 들어갑니다.
 
@@ -45,7 +45,7 @@ npm i @presso-ui/react @presso-ui/tailwind   # Tailwind CSS v4로 쓸 때
 npx skills add kwn00/presso-ui
 ```
 
-Claude Code, Cursor, Codex가 프레소를 제대로 쓰게 돼요. 문서는 [llms.txt](https://presso-ui.vercel.app/ko/llms.txt)로도 볼 수 있어요.
+Claude Code, Cursor, Codex가 Presso를 제대로 쓰게 돼요. 문서는 [llms.txt](https://presso-ui.vercel.app/ko/llms.txt)로도 볼 수 있어요.
 
 ## 블렌드
 

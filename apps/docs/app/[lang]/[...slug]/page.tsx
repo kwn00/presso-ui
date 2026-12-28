@@ -16,7 +16,7 @@ export async function generateMetadata({ params }: Params): Promise<Metadata> {
   const { lang, slug } = await params;
   const page = findPage(slug);
   if (!page) return {};
-  const title = `${say(page.name, lang)} | ${lang === 'ko' ? '프레소' : 'Presso'}`;
+  const title = `${say(page.name, lang)} | Presso`;
   return {
     openGraph: { title, description: say(page.about, lang), siteName: 'Presso', type: 'article', images: ['/og.png'] },
     title: page.component?.view === 'react' ? `${say(page.name, lang)} (React)` : say(page.name, lang), description: say(page.about, lang),

@@ -2,7 +2,7 @@
 
 The styles of Presso for Tailwind CSS v4, with its colours and surfaces as utilities. Use it in place of `@presso-ui/css`.
 
-Tailwind CSS v4용 프레소 스타일이에요. 색과 면을 유틸리티로 쓸 수 있어요. `@presso-ui/css` 대신 쓰세요.
+Tailwind CSS v4용 Presso 스타일이에요. 색과 면을 유틸리티로 쓸 수 있어요. `@presso-ui/css` 대신 쓰세요.
 
 ```sh
 npm i @presso-ui/react @presso-ui/tailwind

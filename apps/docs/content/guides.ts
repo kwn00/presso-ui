@@ -77,7 +77,7 @@ export const guides: Guide[] = [
   },
   {
     id: 'react/install', section: 'react', group: start, name: 'Installation',
-    about: ['React 프로젝트에 프레소를 설치해요. React 18부터 쓸 수 있어요.', 'Adds Presso to a React project. React 18 and up.'],
+    about: ['React 프로젝트에 Presso를 설치해요. React 18부터 쓸 수 있어요.', 'Adds Presso to a React project. React 18 and up.'],
     blocks: [
       { h: ['패키지 설치하기', 'Install the packages'] },
       { code: 'npm i @presso-ui/react @presso-ui/css' },
@@ -119,7 +119,7 @@ import { Button, toast } from '@presso-ui/react'
 export default function Page() {
   return <Button tone="accent" onClick={() => toast('«저장했어요|Saved»')}>«저장|Save»</Button>
 }` },
-      { p: ['AI 도구로 만들고 있다면 [스킬](ai)을 설치하고 “프레소 설치해 줘”라고 부탁해도 돼요.', 'If you build with an AI tool, install the [skill](ai) and ask it to set up Presso.'] },
+      { p: ['AI 도구로 만들고 있다면 [스킬](ai)을 설치하고 “Presso 설치해 줘”라고 부탁해도 돼요.', 'If you build with an AI tool, install the [skill](ai) and ask it to set up Presso.'] },
       { h: ['알아 두기', 'Good to know'] },
       { list: [
         ['**글꼴:** 함께 설치되지 않아요. 기기에 Pretendard가 없으면 기본 글꼴로 보이니, [Fonts](react/fonts)를 보고 넣어 주세요.', '**Font:** it is not installed along with the packages. Without Pretendard on the device you get the system font, so add it as [Fonts](react/fonts) says.'],
@@ -213,7 +213,7 @@ export function ThemeChoice() {
   },
   {
     id: 'react/fonts', section: 'react', group: styling, name: 'Fonts',
-    about: ['프레소는 글꼴 이름만 적어 두고, 파일은 내려받지 않아요.', 'Presso names a font but does not download it.'],
+    about: ['Presso는 글꼴 이름만 적어 두고, 파일은 내려받지 않아요.', 'Presso names a font but does not download it.'],
     blocks: [
       { p: ['설치된 Pretendard가 있으면 그걸 쓰고, 없으면 기기의 기본 글꼴로 보여요. 어느 기기에서나 같은 모습으로 보이게 하려면 Pretendard를 함께 설치하세요.', 'It uses Pretendard when the device has it, and the system font when it does not. To look the same everywhere, install Pretendard too.'] },
       { code: 'npm i pretendard' },
@@ -228,7 +228,7 @@ import '@presso-ui/css'` },
   },
   {
     id: 'react/tailwind', section: 'react', group: styling, name: 'Tailwind CSS',
-    about: ['Tailwind CSS로 만드는 프로젝트에서 프레소를 써요. v4가 필요해요.', 'Uses Presso in a project built with Tailwind CSS. Needs v4.'],
+    about: ['Tailwind CSS로 만드는 프로젝트에서 Presso를 써요. v4가 필요해요.', 'Uses Presso in a project built with Tailwind CSS. Needs v4.'],
     blocks: [
       { h: ['설정하기', 'Set it up'] },
       { p: ['`@presso-ui/css` 자리에 `@presso-ui/tailwind`를 넣으면 돼요. 같은 스타일이 들어 있으니 둘을 함께 불러오지 마세요.', 'Use `@presso-ui/tailwind` in place of `@presso-ui/css`. It holds the same styles, so do not load both.'] },
@@ -253,7 +253,7 @@ import '@presso-ui/css'` },
       ] } },
       { p: ['색 이름은 `bg-`, `text-`, `border-`처럼 색을 받는 유틸리티에 모두 붙일 수 있어요.', 'Colour names work with any utility that takes a colour, such as `bg-`, `text-` and `border-`.'] },
       { h: ['없는 컴포넌트는 직접 만들기', 'Making what is missing'] },
-      { p: ['`cap`은 솟은 면, `well`은 파인 면이에요. 누르는 움직임까지 들어 있어서, 프레소에 없는 컴포넌트도 같은 규칙으로 만들 수 있어요. 먼저 [Components](components/button)에 비슷한 것이 있는지 확인하세요.', '`cap` is a raised surface and `well` a sunken one. The press motion comes with them, so anything Presso lacks can follow the same rules. Check the [components](components/button) first.'] },
+      { p: ['`cap`은 솟은 면, `well`은 파인 면이에요. 누르는 움직임까지 들어 있어서, Presso에 없는 컴포넌트도 같은 규칙으로 만들 수 있어요. 먼저 [Components](components/button)에 비슷한 것이 있는지 확인하세요.', '`cap` is a raised surface and `well` a sunken one. The press motion comes with them, so anything Presso lacks can follow the same rules. Check the [components](components/button) first.'] },
       { code: `<button className="cap grid h-key place-items-center px-4 font-semibold">«좋아요 12|12 likes»</button>
 <button className="cap cap-accent h-key px-4 font-semibold">«구독하기|Subscribe»</button>
 <div className="well h-key px-4">«여기에 놓으세요|Drop it here»</div>` },
@@ -262,12 +262,12 @@ import '@presso-ui/css'` },
   },
   {
     id: 'react/layers', section: 'react', group: styling, name: 'Cascade layers',
-    about: ['내가 쓴 CSS가 프레소의 스타일을 이기게 해요.', 'Lets the CSS you write win over Presso.'],
+    about: ['내가 쓴 CSS가 Presso의 스타일을 이기게 해요.', 'Lets the CSS you write win over Presso.'],
     blocks: [
       { p: ['`@presso-ui/css`의 규칙은 모두 `@layer presso` 안에 있어요. 레이어 밖에 쓴 규칙은 늘 레이어 안의 규칙을 이기니까, 내 CSS는 따로 할 일 없이 먹혀요.', 'Everything in `@presso-ui/css` sits in `@layer presso`. Rules outside a layer always beat rules inside one, so your CSS wins with nothing to set up.'] },
       { code: `.my-button { border-radius: 99px; }` },
       { h: ['초기화 CSS는 앞 레이어에', 'Put resets in an earlier layer'] },
-      { p: ['같은 이유로 초기화 CSS도 프레소를 이겨요. `* { margin: 0 }` 같은 규칙이 버튼의 옆면 자리를 지우지 않도록 앞선 레이어에 넣어 주세요. 이 파일은 **`@presso-ui/css`보다 먼저** 불러와야 해요. 레이어의 순서는 처음 나온 순서로 정해지거든요.', 'For the same reason a reset beats Presso too. Put rules like `* { margin: 0 }` in an earlier layer, or they remove the room for a button’s side. Load this file **before `@presso-ui/css`**, because layers are ordered by when they first appear.'] },
+      { p: ['같은 이유로 초기화 CSS도 Presso를 이겨요. `* { margin: 0 }` 같은 규칙이 버튼의 옆면 자리를 지우지 않도록 앞선 레이어에 넣어 주세요. 이 파일은 **`@presso-ui/css`보다 먼저** 불러와야 해요. 레이어의 순서는 처음 나온 순서로 정해지거든요.', 'For the same reason a reset beats Presso too. Put rules like `* { margin: 0 }` in an earlier layer, or they remove the room for a button’s side. Load this file **before `@presso-ui/css`**, because layers are ordered by when they first appear.'] },
       { code: `@layer reset, presso;
 
 @layer reset {
@@ -279,16 +279,16 @@ import '@presso-ui/css'` },
   },
   {
     id: 'ai', section: 'ai', group: 'AI', name: ['AI와 함께 쓰기', 'Using it with AI'],
-    about: ['Claude Code, Cursor, Codex 같은 도구가 프레소를 제대로 쓰게 해요.', 'Helps Claude Code, Cursor, Codex and others use Presso well.'],
+    about: ['Claude Code, Cursor, Codex 같은 도구가 Presso를 제대로 쓰게 해요.', 'Helps Claude Code, Cursor, Codex and others use Presso well.'],
     blocks: [
       { h: ['스킬', 'Skill'] },
       { p: ['프로젝트에서 한 번 실행하면, 쓰고 있는 도구에 맞는 자리에 설치돼요.', 'Run this once in your project. It installs to the right place for the tools you use.'] },
       { code: 'npx skills add kwn00/presso-ui' },
       { p: ['설치한 뒤에는 평소처럼 부탁하세요.', 'Then ask as you normally would.'] },
       { list: [
-        ['“프레소 설치해 줘”', '“Set up Presso”'],
-        ['“프레소로 주문 목록 화면을 만들어 줘”', '“Build an order list with Presso”'],
-        ['“이 화면이 프레소 규칙에 맞는지 봐 줘”', '“Does this screen follow the Presso rules?”'],
+        ['“Presso 설치해 줘”', '“Set up Presso”'],
+        ['“Presso로 주문 목록 화면을 만들어 줘”', '“Build an order list with Presso”'],
+        ['“이 화면이 Presso 규칙에 맞는지 봐 줘”', '“Does this screen follow the Presso rules?”'],
       ] },
       { p: ['스킬은 이 사이트의 최신 문서를 읽고 답해요. 최신 버전으로 바꾸려면 `npx skills update`, 지우려면 `npx skills remove presso-ui`를 쓰세요.', 'The skill reads the latest docs on this site. Use `npx skills update` to update it and `npx skills remove presso-ui` to take it out.'] },
       { h: ['AI가 읽는 문서', 'Docs for models'] },

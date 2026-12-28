@@ -16,8 +16,7 @@ h1,h2,h3,p,ul{margin:0}ul{padding:0;list-style:none}
 .head{display:grid;grid-template-columns:minmax(0,5fr) minmax(0,7fr);gap:32px clamp(24px,5vw,80px);padding-block:clamp(20px,4vw,56px) clamp(36px,5vw,64px);align-items:end}
 /* Sized by its own column, not by the window. The word is about three times as wide as its letters are tall. */
 .head>div:first-child{container-type:inline-size}
-.head h1{font-size:min(164px,30cqi);white-space:nowrap;line-height:.88;letter-spacing:-.075em;font-weight:850;margin-left:-.04em}
-.en .head h1{letter-spacing:-.065em}
+.head h1{font-size:min(164px,30cqi);white-space:nowrap;line-height:.88;letter-spacing:-.065em;font-weight:850;margin-left:-.04em}
 .head p{font-size:clamp(18px,1.8vw,21px);margin-top:24px;max-width:24em}
 .blend{display:grid;gap:13px}.blend>div{display:grid;grid-template-columns:4.6em minmax(0,1fr);gap:10px;align-items:center}
 .blend b{font-weight:650;margin-bottom:var(--ps-h)}.blend .ps-row>.ps-btn{flex:1 1 0;padding-inline:clamp(8px,1vw,14px)}
