@@ -1,8 +1,12 @@
 // Every sample in the docs has to compile, and every page has to hold together.
 import { mkdirSync, writeFileSync } from 'node:fs';
 import { join, resolve } from 'node:path';
+import * as React from 'react';
+import { renderToStaticMarkup } from 'react-dom/server';
+import * as presso from '@presso-ui/react';
 import ts from 'typescript';
 import { describe, expect, it } from 'vitest';
+import { Demo } from '../apps/docs/components/demo';
 import { components, guides, indexText, pages, pageText, propRows } from '../apps/docs/content';
 import { moved } from '../apps/docs/content/moved';
 import { langs, pick } from '../apps/docs/content/types';
@@ -31,6 +35,29 @@ describe('samples', () => {
     const problems = ts.getPreEmitDiagnostics(program).map((d) => `${d.file?.fileName.split('/').pop()}: ${ts.flattenDiagnosticMessageText(d.messageText, ' ')}`);
     expect(problems).toEqual([]);
   }, 60_000);
+});
+
+/** Why a demo may show something other than its sample. Everything else has to match. */
+const apart: Record<string, string> = {
+  busy: 'starts out ready to be pressed',
+  toast: 'the sample is only a call',
+};
+
+describe('demos', () => {
+  const nothing = () => {};
+  const given = { saving: true, bold: true, open: true, milks: [{ value: 'cow', label: 'Whole' }, { value: 'oat', label: 'Oat', hint: '+$0.50' }, { value: 'soy', label: 'Soy' }], ...Object.fromEntries(['save', 'remove', 'toggle', 'rename', 'duplicate', 'archive', 'close', 'leave', 'pick', 'setDate', 'undo'].map((name) => [name, nothing])) };
+  const scope = { React, ...presso, ...given };
+  const draw = (code: string) => {
+    const { outputText } = ts.transpileModule(`const Sample = () => <>${code}</>;`, { compilerOptions: { jsx: ts.JsxEmit.React, target: ts.ScriptTarget.ES2022 } });
+    return renderToStaticMarkup(React.createElement(new Function(...Object.keys(scope), `${outputText} return Sample;`)(...Object.values(scope)) as React.FC));
+  };
+  /** Without what differs from one place to another: generated ids, where a link goes, and what the state happens to be. */
+  const plain = (html: string) => html.replace(/ (id|for|name|href|style|aria-(controls|labelledby|describedby))="[^"]*"/g, '').replace(/ (open|checked)=""/g, '');
+  it.each(samples.filter(({ example }) => !apart[example.id]))('$at shows what its sample says', ({ example }) => {
+    const demo = plain(renderToStaticMarkup(React.createElement(Demo, { id: example.id, lang: 'en' })));
+    // A demo may add a button that opens it, or stand in a frame.
+    expect(demo).toContain(plain(draw(pick(example.react, 'en'))));
+  });
 });
 
 describe('pages', () => {

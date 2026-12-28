@@ -66,7 +66,8 @@ export const importsFor = (code: string) => [...new Set([...code.matchAll(/<([A-
 const cell = (text: string) => text.replace(/\|/g, '\\|').replace(/\n/g, ' ');
 const table = (head: string[], rows: string[][]) => [head, head.map(() => '---'), ...rows].map((row) => `| ${row.map(cell).join(' | ')} |`).join('\n');
 const fence = (code: string, lang: string) => `\`\`\`${lang}\n${code}\n\`\`\``;
-const guess = (code: string) => (/^npm |^npx /.test(code) ? 'sh' : /^(@import|@layer|:root|\.)/.test(code) ? 'css' : /^<(html|script|link)/.test(code) && !/=\{/.test(code) ? 'html' : 'tsx');
+/** The language of a sample, for colours and for the fences of the plain text. */
+export const guess = (code: string) => (/^npm |^npx /.test(code) ? 'sh' : /^(@import|@layer|:root|\.)/.test(code) ? 'css' : /^<(html|script|link)/.test(code) && !/=\{/.test(code) ? 'html' : 'tsx');
 /** Links in the content are written from the language root: `[theming](react/theming)`. */
 const absolute = (text: string, lang: Lang) => text.replace(/\]\((?!https?:)([^)]+)\)/g, (_, to: string) => `](${site}${to.startsWith('/') ? to : `/${lang}/${to}.md`})`);
 

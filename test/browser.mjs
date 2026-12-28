@@ -8,7 +8,14 @@ import { build } from 'esbuild';
 import { markup, pairs } from './fixture.mjs';
 
 const require = createRequire(import.meta.url);
-const { chromium } = require('playwright');
+const playwright = require('playwright');
+/** `BROWSER=webkit` runs everything in Safari's engine but the pixels, real touch and high contrast, which only Chromium offers here. */
+const engine = process.env.BROWSER ?? 'chromium';
+const chrome = engine === 'chromium';
+const phone = { hasTouch: true, ...(engine === 'firefox' ? {} : { isMobile: true }) };
+/** Headless Chromium hides scrollbars, but a Mac with a mouse shows them, and they take up room. */
+const launch = (options = {}) => playwright[engine].launch(options);
+const launchWithScrollbars = () => launch(chrome ? { ignoreDefaultArgs: ['--hide-scrollbars'] } : {});
 const root = resolve(import.meta.dirname, '..');
 const tmp = join(root, 'node_modules/.cache/presso');
 const shots = process.env.SHOTS;
@@ -23,7 +30,7 @@ writeFileSync(join(tmp, 'css.html'), page(readFileSync(join(root, 'packages/css/
 writeFileSync(join(tmp, 'tailwind.html'), page(readFileSync(join(tmp, 'out.css'), 'utf8')));
 
 const only = process.argv[2]; // `styles` skips the docs
-const browser = await chromium.launch();
+const browser = await launch();
 
 // Two boxes at different places round their corners a hair differently, so a few faint corner pixels may vary.
 const same = ({ count, most }, message) => assert(count <= 24 && most <= 32, `${message} (${count} values, up to ${most} of 255)`);
@@ -137,19 +144,21 @@ async function states() {
     }
 
     // Big enough for a finger, at any density.
-    p = await open('<div data-ps-density="compact"><button class="ps-btn">x</button><button class="ps-btn ps-low">x</button><button class="ps-btn ps-low ps-square">x</button><div class="ps-calendar-grid"><button class="ps-day">1</button></div></div>', { hasTouch: true, isMobile: true });
+    p = await open('<div data-ps-density="compact"><button class="ps-btn">x</button><button class="ps-btn ps-low">x</button><button class="ps-btn ps-low ps-square">x</button><div class="ps-calendar-grid"><button class="ps-day">1</button></div></div>', phone);
     for (const [i, height] of (await p.locator('button').evaluateAll((all) => all.map((el) => el.offsetHeight))).entries()) assert(height >= 44, `${sheet}: button ${i} is ${height}px on touch`);
 
-    // Without backgrounds and shadows, there are still edges, and a choice still shows.
-    p = await open('<button class="ps-btn">x</button><button class="ps-btn" aria-pressed="true">x</button><input class="ps-input" aria-label="a"><label class="ps-check"><input type="checkbox"><i></i></label>', { forcedColors: 'active' });
-    const edges = await p.locator('.ps-btn, .ps-input, .ps-check > i').evaluateAll((all) => all.map((el) => getComputedStyle(el).borderTopWidth));
-    assert.deepEqual(edges, ['1px', '1px', '1px', '1px'], `${sheet}: no edges in high contrast`);
-    const [plain, chosen] = await p.locator('.ps-btn').evaluateAll((all) => all.map((el) => getComputedStyle(el).backgroundColor));
-    assert.notEqual(plain, chosen, `${sheet}: a choice does not show in high contrast`);
+    if (chrome) {
+      // Without backgrounds and shadows, there are still edges, and a choice still shows.
+      p = await open('<button class="ps-btn">x</button><button class="ps-btn" aria-pressed="true">x</button><input class="ps-input" aria-label="a"><label class="ps-check"><input type="checkbox"><i></i></label>', { forcedColors: 'active' });
+      const edges = await p.locator('.ps-btn, .ps-input, .ps-check > i').evaluateAll((all) => all.map((el) => getComputedStyle(el).borderTopWidth));
+      assert.deepEqual(edges, ['1px', '1px', '1px', '1px'], `${sheet}: no edges in high contrast`);
+      const [plain, chosen] = await p.locator('.ps-btn').evaluateAll((all) => all.map((el) => getComputedStyle(el).backgroundColor));
+      assert.notEqual(plain, chosen, `${sheet}: a choice does not show in high contrast`);
 
-    const both = await open('<button class="ps-btn" aria-pressed="true" disabled>x</button><button class="ps-btn" disabled>x</button>', { forcedColors: 'active' });
-    const [down, off] = await both.locator('.ps-btn').evaluateAll((all) => all.map((el) => getComputedStyle(el).backgroundColor));
-    assert.equal(down, off, `${sheet}: grey text on a highlight cannot be read`);
+      const both = await open('<button class="ps-btn" aria-pressed="true" disabled>x</button><button class="ps-btn" disabled>x</button>', { forcedColors: 'active' });
+      const [down, off] = await both.locator('.ps-btn').evaluateAll((all) => all.map((el) => getComputedStyle(el).backgroundColor));
+      assert.equal(down, off, `${sheet}: grey text on a highlight cannot be read`);
+    }
 
     // Buttons share a row, and keep their line where there is room.
     const lines = (p, at = 'button') => p.locator(at).evaluateAll((all) => all.map((el) => Math.round(el.offsetHeight / 27)));
@@ -170,17 +179,19 @@ async function states() {
     p = await open('<input class="ps-input" type="date" aria-label="a" style="width:300px"><input class="ps-input" type="file" aria-label="b" disabled>');
     const flat = await p.locator('[type=file]').evaluate((el) => getComputedStyle(el, '::file-selector-button').backgroundColor);
     assert.equal(flat, 'rgba(0, 0, 0, 0)', `${sheet}: the button of a disabled file field looks raised`);
-    await p.addStyleTag({ content: '[type=date]::-webkit-calendar-picker-indicator{background:#f00;opacity:1}' });
-    const shot = (await p.locator('[type=date]').screenshot()).toString('base64');
-    const last = await p.evaluate(async (data) => {
-      const image = Object.assign(new Image(), { src: `data:image/png;base64,${data}` });
-      await image.decode();
-      const c = Object.assign(document.createElement('canvas'), { width: image.width, height: 1 }).getContext('2d');
-      c.drawImage(image, 0, -Math.round(image.height / 2));
-      const row = c.getImageData(0, 0, image.width, 1).data;
-      return Array.from({ length: image.width }, (_, x) => x).findLast((x) => row[x * 4] > 240 && row[x * 4 + 1] < 20) ?? 0;
-    }, shot);
-    assert(last > 260, `${sheet}: the picker of a date sits at ${last} of 300`);
+    if (chrome) {
+      await p.addStyleTag({ content: '[type=date]::-webkit-calendar-picker-indicator{background:#f00;opacity:1}' });
+      const shot = (await p.locator('[type=date]').screenshot()).toString('base64');
+      const last = await p.evaluate(async (data) => {
+        const image = Object.assign(new Image(), { src: `data:image/png;base64,${data}` });
+        await image.decode();
+        const c = Object.assign(document.createElement('canvas'), { width: image.width, height: 1 }).getContext('2d');
+        c.drawImage(image, 0, -Math.round(image.height / 2));
+        const row = c.getImageData(0, 0, image.width, 1).data;
+        return Array.from({ length: image.width }, (_, x) => x).findLast((x) => row[x * 4] > 240 && row[x * 4 + 1] < 20) ?? 0;
+      }, shot);
+      assert(last > 260, `${sheet}: the picker of a date sits at ${last} of 300`);
+    }
 
     // A theme on <html> reaches the bottom of the page.
     p = await open('x');
@@ -188,7 +199,7 @@ async function states() {
     assert.deepEqual(await p.evaluate(() => [getComputedStyle(document.documentElement).backgroundColor, getComputedStyle(document.body).margin]), ['rgb(25, 26, 28)', '0px']);
     for (const ctx of browser.contexts()) if (ctx.pages().includes(p)) await ctx.close();
   }
-  return 'states: hover, hidden, 320px, slider, touch size, high contrast, rows, whole page';
+  return `states: hover, hidden, 320px, slider, touch size, rows, whole page${chrome ? ', high contrast' : ''}`;
 }
 
 /** Dialogs, toasts and holds in React, where the browser itself takes part. */
@@ -196,8 +207,7 @@ async function react() {
   await build({ entryPoints: [join(root, 'test/screens.tsx')], bundle: true, outfile: join(tmp, 'app.js'), jsx: 'automatic', define: { 'process.env.NODE_ENV': '"development"' }, logLevel: 'error' });
   const html = `<!doctype html><html lang="en" data-ps-theme="steel"><title>t</title><style>${readFileSync(join(root, 'packages/css/dist/presso.css'), 'utf8')}</style><body><div id="root"></div><script src="app.js"></script>`;
   writeFileSync(join(tmp, 'app.html'), html);
-  // With scrollbars that take up room, as a Mac with a mouse has.
-  const browser = await chromium.launch({ ignoreDefaultArgs: ['--hide-scrollbars'] });
+  const browser = await launchWithScrollbars();
   const ctx = await browser.newContext({ viewport: { width: 700, height: 600 } });
   ctx.setDefaultTimeout(5000);
   const open = async (name) => {
@@ -426,11 +436,11 @@ async function react() {
         assert.equal(await tip.isVisible(), false, `${name}: Escape hides the tooltip on ${how}`);
       }
     })(),
-    (async () => {
-      const phone = await browser.newContext({ viewport: { width: 390, height: 600 }, hasTouch: true, isMobile: true });
-      const p = await phone.newPage();
+    ...(chrome ? [(async () => {
+      const ctx = await browser.newContext({ viewport: { width: 390, height: 600 }, ...phone });
+      const p = await ctx.newPage();
       await p.goto(`file://${join(tmp, 'app.html')}#holds`);
-      const cdp = await phone.newCDPSession(p);
+      const cdp = await ctx.newCDPSession(p);
       const finger = async (moves) => {
         await cdp.send('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: [{ x: 190, y: 400 }] });
         for (const [dx, dy] of moves) {
@@ -446,7 +456,7 @@ async function react() {
       await p.evaluate(() => scrollTo(0, 0));
       await finger(Array.from({ length: 65 }, (_, i) => [i % 2 ? 6 : 0, i % 3 ? 6 : 0]));
       assert.equal(await log(p), 'hold', 'a shaky finger still holds');
-    })(),
+    })()] : []),
     (async () => {
       const p = await open('slider');
       const box = await p.locator('output').boundingBox();
@@ -456,7 +466,7 @@ async function react() {
   ]);
   await browser.close();
   assert.deepEqual(results.flatMap((r) => (r.status === 'rejected' ? [r.reason.message.split('\n')[0]] : [])), []);
-  return 'react: still page, long dialog, loading behind a dialog, refusing to close, toast over two dialogs, menus and tooltips anywhere, hold and swipe, wide thumb';
+  return `react: still page, long dialog, loading behind a dialog, refusing to close, toast over two dialogs, menus and tooltips anywhere, vanishing hold, wide thumb${chrome ? ', swipe' : ''}`;
 }
 
 const port = 4310;
@@ -504,8 +514,7 @@ function layout() {
 }
 
 async function pages() {
-  // Headless browsers hide scrollbars, but a Mac with a mouse shows them, and they take up room.
-  const browser = await chromium.launch({ ignoreDefaultArgs: ['--hide-scrollbars'] });
+  const browser = await launchWithScrollbars();
   const index = await (await fetch(`${base}/llms.txt`)).text();
   const paths = ['', ...[...index.matchAll(/\/en\/([\w/-]+)\.md/g)].map((m) => `/${m[1]}`)];
   assert(paths.length > 50, `only ${paths.length} pages in llms.txt`);
@@ -544,7 +553,7 @@ async function pages() {
 
 /** What a finger does. */
 async function touch() {
-  const ctx = await browser.newContext({ viewport: { width: 390, height: 800 }, hasTouch: true, isMobile: true });
+  const ctx = await browser.newContext({ viewport: { width: 390, height: 800 }, ...phone });
   const p = await ctx.newPage();
   const cdp = await ctx.newCDPSession(p);
   const finger = (type, x, y) => cdp.send('Input.dispatchTouchEvent', { type, touchPoints: type === 'touchEnd' ? [] : [{ x, y }] });
@@ -657,9 +666,9 @@ async function behaviour() {
 }
 
 const server = only === 'styles' ? undefined : await serve();
-const jobs = [parity(), axes(), states(), react(), ...(server ? [behaviour(), form(), touch(), pages()] : [])];
+const jobs = [...(chrome ? [parity()] : []), axes(), states(), react(), ...(server ? [behaviour(), form(), ...(chrome ? [touch()] : []), pages()] : [])];
 const results = await Promise.allSettled(jobs);
-for (const r of results) console.log(r.status === 'fulfilled' ? `ok   ${r.value}` : `FAIL ${r.reason.message}`);
+for (const r of results) console.log(r.status === 'fulfilled' ? `ok   ${chrome ? '' : `${engine}: `}${r.value}` : `FAIL ${r.reason.message}`);
 await browser.close();
 server?.kill();
 process.exitCode = results.some((r) => r.status === 'rejected') ? 1 : 0;

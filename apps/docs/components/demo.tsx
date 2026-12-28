@@ -31,7 +31,7 @@ function Upload({ t }: { t: T }) {
     setUp(0);
     timer.current = setInterval(() => { n += 2; setUp(n); if (n >= 100) clearInterval(timer.current); }, 40);
   };
-  return <Stack style={{ gap: 12 }}><Progress label={t('올리는 중', 'Uploading')} value={up} /><Button hint={`${up}%`} onClick={run}>{t('다시 올리기', 'Upload again')}</Button></Stack>;
+  return <Stack style={{ gap: 12 }}><p>{t('사진 올리는 중', 'Uploading your photo')}, {up}%</p><Progress label={t('올리는 중', 'Uploading')} value={up} /><Button onClick={run}>{t('다시 올리기', 'Upload again')}</Button></Stack>;
 }
 function Agree({ t }: { t: T }) {
   const [on, setOn] = useState(false);
@@ -66,7 +66,7 @@ export function Demo({ id, lang }: { id: string; lang: Lang }) {
     'checkbox-error': () => <Agree t={t} />,
     switch: () => <div className="line"><Switch aria-label={t('댓글 알림', 'Comment alerts')} defaultChecked /><Switch aria-label={t('광고 소식', 'Offers')} /></div>,
     tabs: () => <Tabs label={t('주문', 'Orders')} tabs={[{ id: 'all', label: t('전체', 'All'), content: t('주문 12건', '12 orders') }, { id: 'done', label: t('완료', 'Done'), content: t('완료 8건', '8 done') }]} />,
-    calendar: () => <Dates />,
+    calendar: () => <Calendar min={new Date()} />,
     input: () => <Code t={t} />,
     textarea: () => <Textarea label={t('메모', 'Note')} help={t('나만 볼 수 있어요', 'Only you can see this')} />,
     select: () => <Select label={t('반복', 'Repeat')}><option>{t('매일 아침', 'Every morning')}</option><option>{t('매주 월요일', 'Every Monday')}</option></Select>,
@@ -86,11 +86,4 @@ export function Demo({ id, lang }: { id: string; lang: Lang }) {
   const demo = demos[id];
   if (!demo) throw new Error(`No demo called ${id}`);
   return demo();
-}
-
-/** The month depends on the reader's clock, so it is drawn only in the browser. */
-function Dates() {
-  const [today, setToday] = useState<Date>();
-  useEffect(() => setToday(new Date()), []);
-  return today ? <Calendar min={today} /> : <Skeleton height={330} />;
 }

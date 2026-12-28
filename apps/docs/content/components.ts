@@ -325,7 +325,9 @@ toast('«저장했어요|Saved»', { action: { label: '«되돌리기|Undo»', o
     about: ['얼마나 됐는지 보여 줘요. 누를 수 없으니 솟지 않고, 파인 칸이 채워져요.', 'Shows how far along something is. It cannot be pressed, so wells fill up instead.'],
     examples: [{
       id: 'progress',
-      react: `<Progress label="«올리는 중|Uploading»" value={58} />`,
+      text: ['칸만으로는 정확히 몇인지 알기 어려워요. 숫자를 옆에 적어 주세요.', 'Cells alone do not tell the exact number, so write it beside them.'],
+      react: `<p>«사진 올리는 중|Uploading your photo», 58%</p>
+<Progress label="«올리는 중|Uploading»" value={58} />`,
     }],
     use: [['남은 양을 알 수 있을 때', 'When you know how much is left'], ['몇 퍼센트인지 숫자로도 적기', 'Writing the percentage beside it as well']],
     avoid: [['얼마나 걸릴지 모를 때. 하는 중인 버튼이나 Skeleton을 쓰세요', 'When you do not know. Use a busy button or Skeleton']],

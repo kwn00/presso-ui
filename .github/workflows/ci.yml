@@ -28,10 +28,16 @@ jobs:
       - run: npm run docs
       - run: npm run check
       - run: npm test
-      - run: npx playwright install --with-deps chromium
+      - run: npx playwright install --with-deps chromium webkit
       - run: npm run test:browser
         env:
           SHOTS: ${{ runner.temp }}/shots
+      # Safari's engine. It runs even if Chromium found something, to see both at once.
+      - if: success() || failure()
+        run: npm run test:browser
+        env:
+          BROWSER: webkit
+          SHOTS: ${{ runner.temp }}/shots/webkit
       - if: failure()
         uses: actions/upload-artifact@v7
         with:
