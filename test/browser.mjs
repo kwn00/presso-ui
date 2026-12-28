@@ -215,6 +215,29 @@ async function until(read, want, message) {
   assert.equal(got, want, message);
 }
 
+/** Playwright now and then misses that a window of Firefox has its new size, and waits for ever. Another change wakes it up. */
+async function resize(p, width, height) {
+  const done = p.setViewportSize({ width, height });
+  let timer;
+  const late = new Promise((then) => { timer = setTimeout(then, 10_000, true); });
+  if (await Promise.race([done, late]) === true) {
+    await p.setViewportSize({ width: width + 1, height });
+    await p.setViewportSize({ width, height });
+  }
+  clearTimeout(timer);
+  await done;
+}
+
+/** What each part is busy with, to name it when a browser stops answering. */
+const doing = { react: new Set(), pages: new Set() };
+async function limited(part) {
+  let timer;
+  const late = new Promise((_, fail) => {
+    timer = setTimeout(() => fail(new Error(`${part.name} got no answer for four minutes: ${[...(doing[part.name] ?? [])].join(' / ')}`)), 240_000);
+  });
+  return Promise.race([part(), late]).finally(() => clearTimeout(timer));
+}
+
 /** Dialogs, toasts and holds in React, where the browser itself takes part. */
 async function react() {
   await build({ entryPoints: [join(root, 'test/screens.tsx')], bundle: true, outfile: join(tmp, 'app.js'), jsx: 'automatic', define: { 'process.env.NODE_ENV': '"development"' }, logLevel: 'error' });
@@ -224,6 +247,7 @@ async function react() {
   let at;
   const open = async (name) => {
     at = name;
+    doing.react.add(name);
     const ctx = await browser.newContext({ viewport: { width: 700, height: 600 } });
     ctx.setDefaultTimeout(5000);
     const p = await ctx.newPage();
@@ -339,7 +363,7 @@ async function react() {
         const [field, top] = await form.evaluate(() => [document.activeElement.getBoundingClientRect().bottom, document.querySelector('.ps-dialog-actions').getBoundingClientRect().top]);
         assert(field <= top, `field ${i} is behind the buttons`);
       }
-      await form.setViewportSize({ width: 320, height: 200 });
+      await resize(form, 320, 200);
       await until(async () => (await bar(form)).position, 'static', 'buttons that fill the window do not stick');
       const edge = await open('edge');
       const [who, hidden] = await edge.evaluate(() => [document.activeElement.textContent, document.querySelector('.ps-dialog input').getBoundingClientRect().bottom > document.querySelector('.ps-dialog-actions').getBoundingClientRect().top]);
@@ -481,7 +505,7 @@ async function react() {
     },
   ];
   const problems = [];
-  const run = (screen) => screen().catch((error) => problems.push(`${chrome ? '' : `${at}: `}${error.message.split('\n')[0]}${error.actual === undefined ? '' : ` (${JSON.stringify(error.actual)})`}`));
+  const run = (screen) => screen().then(() => doing.react.clear()).catch((error) => problems.push(`${chrome ? '' : `${at}: `}${error.message.split('\n')[0]}${error.actual === undefined ? '' : ` (${JSON.stringify(error.actual)})`}`));
   // Other engines give the focus to one window at a time.
   if (chrome) await Promise.all(screens.map(run));
   else for (const screen of screens) await run(screen);
@@ -547,11 +571,12 @@ async function pages() {
       await ctx.addInitScript((blend) => localStorage.setItem('presso-blend', JSON.stringify(blend)), job.blend);
       const p = await ctx.newPage();
       const name = `/${job.locale}${job.path} ${job.width} ${job.blend.theme ?? 'auto'}`;
+      doing.pages.add(name);
       p.on('pageerror', (e) => problems.push(`${name}: ${e.message.slice(0, 300)}`));
       p.on('console', (m) => ['error', 'warning'].includes(m.type()) && !m.text().includes('downloadable font') && problems.push(`${name}: ${m.text().slice(0, 300)}`));
       await p.goto(`${base}/${job.locale}${job.path}`, { waitUntil: 'networkidle' });
       for (const width of [320, 1440, 1920, job.width]) {
-        await p.setViewportSize({ width, height: 850 });
+        await resize(p, width, 850);
         const at = `/${job.locale}${job.path} ${width}`;
         const { scroll, broken, bars, cut } = await p.evaluate(layout);
         if (scroll > width) problems.push(`${at}: scrolls sideways to ${scroll}`);
@@ -565,6 +590,7 @@ async function pages() {
       problems.push(...violations.map((v) => `${name}: ${v.id}: ${v.nodes.slice(0, 2).map((n) => n.html.slice(0, 160)).join(' | ')}`));
       if (shots) await p.screenshot({ path: join(shots, `${job.locale}${job.path.replaceAll('/', '-') || '-home'}-${job.width}.png`), fullPage: true });
       await ctx.close();
+      doing.pages.delete(name);
     }
   }));
   await browser.close();
@@ -687,9 +713,9 @@ async function behaviour() {
 }
 
 const server = only === 'styles' ? undefined : await serve();
-const jobs = [...(chrome ? [parity()] : []), axes(), states(), react(), ...(server ? [behaviour(), form(), ...(chrome ? [touch()] : []), pages()] : [])];
-const results = await Promise.allSettled(jobs);
+const parts = [...(chrome ? [parity] : []), axes, states, react, ...(server ? [behaviour, form, ...(chrome ? [touch] : []), pages] : [])];
+const results = await Promise.allSettled(parts.map(limited));
 for (const r of results) console.log(r.status === 'fulfilled' ? `ok   ${chrome ? '' : `${engine}: `}${r.value}` : `FAIL ${r.reason.message}`);
-await browser.close();
 server?.kill();
-process.exitCode = results.some((r) => r.status === 'rejected') ? 1 : 0;
+// A browser that is stuck would not close either.
+process.exit(results.some((r) => r.status === 'rejected') ? 1 : 0);
