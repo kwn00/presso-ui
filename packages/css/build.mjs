@@ -31,6 +31,7 @@ const tokens = [
   axis('density', px(densities), 'regular'),
   // A finger needs 44px, whatever the density.
   '@media (pointer:coarse){[data-ps-density="compact"]{--ps-u:46px}}',
+  '@media (prefers-reduced-motion:reduce){:root,[data-ps-press]{--ps-speed:0.01ms;--ps-press-time:0.01ms}}',
 ].join('\n');
 
 const blocks = [...read('primitives.css').matchAll(/^@block ([\w-]+) \{\n([\s\S]*?)^\}/gm)].map(([, name, body]) => ({ name, body }));
@@ -41,7 +42,7 @@ const names = {
   well: '.ps-well,.ps-input',
 };
 const classes = blocks.map((b) => `${names[b.name]}{\n${b.body}}`).join('\n');
-const reduce = '@media (prefers-reduced-motion:reduce){:root,[data-ps-press]{--ps-speed:0.01ms;--ps-press-time:0.01ms}.ps-toast,.ps-sheet,.ps-skeleton{animation:none}.ps-spin{animation-duration:2.4s}}';
+const reduce = '@media (prefers-reduced-motion:reduce){.ps-toast,.ps-sheet,.ps-skeleton{animation:none}.ps-spin{animation-duration:2.4s}}';
 const components = `${classes}\n${read('components.css')}\n${reduce}`;
 const motion = `${pressFrames}\n${read('motion.css')}`;
 
@@ -55,5 +56,7 @@ const banner = '/*! Presso | MIT */\n';
 const all = banner + minify(`@layer presso{\n${tokens}\n${components}\n}\n${motion}`);
 out('presso.css', all);
 out('base.css', banner + minify(`@layer presso{\n${tokens}\n}`));
+// TypeScript 6 and later check side-effect imports too, so the stylesheets need types.
+out('css.d.ts', 'export {};\n');
 out('source.json', JSON.stringify({ tokens, components, motion, blocks, colors: Object.keys(themeVars.steel).filter((k) => k.startsWith('--ps-')) }));
 console.log(`@presso-ui/css ${(all.length / 1024).toFixed(1)} kB`);

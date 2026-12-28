@@ -1,5 +1,6 @@
-import { contrast, themes, type ThemeColors } from '@presso-ui/tokens';
-import type { Lang } from '../content/types';
+import { contrast, themes } from '@presso-ui/tokens';
+import { surfaces } from '../content';
+import { say, type Lang } from '../content/types';
 import { BlendPanel } from './blend';
 import { RuleSamples } from './samples';
 
@@ -16,14 +17,11 @@ const Heights = ({ lang }: { lang: Lang }) => {
 const Colors = ({ lang }: { lang: Lang }) => {
   const t = (ko: string, en: string) => (lang === 'ko' ? ko : en);
   const names: Record<string, string> = { steel: t('스틸', 'Steel'), roast: t('로스트', 'Roast'), matcha: t('말차', 'Matcha'), soda: t('소다', 'Soda') };
-  const surfaces: [string, keyof ThemeColors, keyof ThemeColors][] = [
-    [t('바탕', 'Ground'), 'ground', 'ink'], [t('솟음', 'Cap'), 'cap', 'capInk'], [t('낮음', 'Low'), 'low', 'ink'], [t('파임', 'Well'), 'well', 'ink'], [t('고정', 'Solid'), 'solid', 'solidInk'], [t('강조', 'Accent'), 'accent', 'accentInk'],
-  ];
   return Object.entries(themes).map(([id, theme]) => (
     <div className="theme" key={id}>
       <h2>{names[id]} <code>{id}</code></h2>
       <div className="tok" style={{ background: theme.ground }}>
-        {surfaces.map(([label, bg, ink]) => <div key={bg} style={{ background: theme[bg], color: theme[ink] }}>{label}<small>{theme[bg]}<br />{contrast(theme[bg], theme[ink]).toFixed(1)}:1</small></div>)}
+        {surfaces.map(({ name, on, text }) => <div key={on} style={{ background: theme[on], color: theme[text] }}>{say(name, lang)}<small>{theme[on]}<br />{contrast(theme[on], theme[text]).toFixed(1)}:1</small></div>)}
       </div>
     </div>
   ));

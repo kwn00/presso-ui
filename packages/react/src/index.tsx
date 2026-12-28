@@ -1,7 +1,7 @@
 import {
-  Children, cloneElement, createContext, forwardRef, isValidElement, useCallback, useContext, useEffect, useId, useMemo, useRef, useState,
-  type ButtonHTMLAttributes, type ComponentPropsWithoutRef, type CSSProperties, type HTMLAttributes,
-  type InputHTMLAttributes, type KeyboardEvent, type ReactElement, type ReactNode, type SelectHTMLAttributes, type TextareaHTMLAttributes,
+  Children, cloneElement, createContext, forwardRef, isValidElement, useCallback, useContext, useEffect, useId, useLayoutEffect, useMemo, useRef, useState, useSyncExternalStore, version,
+  type ButtonHTMLAttributes, type ComponentPropsWithoutRef, type CSSProperties, type ForwardedRef, type HTMLAttributes, type InputHTMLAttributes, type KeyboardEvent, type MutableRefObject,
+  type PointerEvent as ReactPointerEvent, type MouseEvent as ReactMouseEvent, type ReactElement, type ReactNode, type Ref, type SelectHTMLAttributes, type SyntheticEvent, type TextareaHTMLAttributes,
 } from 'react';
 import { HOLD_EVENT, setSound, startPresso } from '@presso-ui/core';
 import { themeToVars, type Blend, type ThemeColors } from '@presso-ui/tokens';
@@ -14,22 +14,87 @@ export * from './icons';
 export type { Locale };
 
 const cx = (...names: (string | false | null | undefined)[]) => names.filter(Boolean).join(' ');
-const useIsomorphicId = (id?: string) => {
+const useAnyId = (id?: string) => {
   const auto = useId();
   return id ?? auto;
 };
+/** React 18 warns about layout effects on a server, where they do nothing. */
+const useBrowserLayoutEffect = typeof document === 'undefined' ? useEffect : useLayoutEffect;
+const never = () => () => {};
+/** False on a server and while its HTML is being taken over, true from then on. */
+const useHydrated = () => useSyncExternalStore(never, () => true, () => false);
+
+type AnyRef<T> = Ref<T> | ForwardedRef<T> | undefined;
+/** One ref that fills ours and the caller's. It changes only when theirs does, as a ref on a plain element would. */
+function useRefs<T>(own: MutableRefObject<T | null>, ref: AnyRef<T>, other?: AnyRef<T>) {
+  return useCallback((el: T | null): void | (() => void) => {
+    own.current = el;
+    const refs = [ref, other];
+    const done = refs.map((one) => {
+      if (typeof one === 'function') return one(el) as unknown;
+      if (one) (one as MutableRefObject<T | null>).current = el;
+    });
+    // React 19 lets a ref return its own cleanup. React 18 warns when one is returned, so only pass on theirs.
+    if (!done.some((one) => typeof one === 'function')) return;
+    return () => {
+      own.current = null;
+      refs.forEach((one, i) => {
+        const clean = done[i];
+        if (typeof clean === 'function') clean();
+        else if (typeof one === 'function') one(null);
+        else if (one) (one as MutableRefObject<T | null>).current = null;
+      });
+    };
+  }, [own, ref, other]);
+}
+
+/** A value that the parent may hold. `null` means nothing is chosen, and so does taking the value away. */
+function useChosen<T>(value: T | null | undefined, first: T | undefined) {
+  const [inner, setInner] = useState(first);
+  const [last, setLast] = useState(value);
+  if (last !== value) {
+    setLast(value);
+    if (value === undefined) setInner(undefined);
+  }
+  return [value === undefined ? inner : value ?? undefined, setInner] as const;
+}
+
+/** Runs when the form around an element is reset, as native fields do by themselves. */
+function useReset(el: { current: Element | null }, reset: () => void) {
+  const latest = useRef(reset);
+  latest.current = reset;
+  useEffect(() => {
+    const onReset = (event: Event) => {
+      const mine = el.current instanceof HTMLInputElement ? el.current.form : el.current?.closest('form');
+      if (!mine || event.target !== mine) return;
+      // The event comes before the reset, and can still be cancelled.
+      queueMicrotask(() => { if (!event.defaultPrevented) latest.current(); });
+    };
+    document.addEventListener('reset', onReset);
+    return () => document.removeEventListener('reset', onReset);
+  }, [el]);
+}
 
 /* ---------- Provider ---------- */
 
-const LocaleContext = createContext<Locale>('en');
-const useWords = () => words[useContext(LocaleContext)];
+const LocaleContext = createContext<Locale | undefined>(undefined);
+const useLocale = () => useContext(LocaleContext) ?? 'en';
+const useWords = () => words[useLocale()];
 
-export interface PressoProps extends Omit<HTMLAttributes<HTMLDivElement>, 'color'>, Partial<Omit<Blend, 'theme'>> {
+let loud = 0;
+
+export interface PressoProps extends Omit<HTMLAttributes<HTMLDivElement>, 'color'> {
   /** A built-in theme, `auto` to follow the system, or your own colours. */
   theme?: Blend['theme'] | ThemeColors;
-  /** Language of built-in words such as On and Off. */
+  /** How a press moves and sounds. */
+  press?: Blend['press'];
+  /** How far caps are raised, and how round they are. */
+  height?: Blend['height'];
+  /** Size, gap and text. */
+  density?: Blend['density'];
+  /** Language of built-in words such as On and Off. English unless set here or further out. */
   locale?: Locale;
-  /** Press sounds. Off by default. */
+  /** Press sounds. Off unless you turn them on. */
   sound?: boolean;
 }
 
@@ -38,16 +103,19 @@ export interface PressoProps extends Omit<HTMLAttributes<HTMLDivElement>, 'color
  * inherited, so a blend set on `<html>` reaches through.
  */
 export const Presso = forwardRef<HTMLDivElement, PressoProps>(function Presso(
-  { theme, press, height, density, locale = 'en', sound = false, className, style, children, ...rest }, ref,
+  { theme, press, height, density, locale, sound, className, style, children, ...rest }, ref,
 ) {
+  const outer = useContext(LocaleContext);
   useEffect(() => startPresso(), []);
   useEffect(() => {
-    setSound(sound);
-    return () => setSound(false);
+    // Only a root that asks for sound touches the switch, and it stays on while any of them do.
+    if (!sound) return;
+    if (loud++ === 0) setSound(true);
+    return () => { if (--loud === 0) setSound(false); };
   }, [sound]);
   const custom = typeof theme === 'object' ? themeToVars(theme) : undefined;
   return (
-    <LocaleContext.Provider value={locale}>
+    <LocaleContext.Provider value={locale ?? outer}>
       <div
         ref={ref} lang={locale} className={cx('ps', className)} style={{ ...cssVars(custom), ...style }}
         data-ps-theme={custom ? undefined : (theme as string | undefined)} data-ps-press={press} data-ps-height={height} data-ps-density={density} {...rest}
@@ -86,12 +154,15 @@ export interface ButtonProps extends ButtonHTMLAttributes<HTMLButtonElement> {
   onHold?: () => void;
   /** Milliseconds to hold. */
   holdTime?: number;
-  /** Draw the one child, such as a link, as this button. */
+  /** Draw the one child, such as a link, as this button. `pressed` has no meaning on a link. */
   asChild?: boolean;
 }
 
+type Handler = (event: SyntheticEvent) => void;
+type ChildProps = { className?: string; style?: CSSProperties; children?: ReactNode; ref?: AnyRef<HTMLElement> } & Record<string, unknown>;
+
 export const Button = forwardRef<HTMLButtonElement, ButtonProps>(function Button(
-  { tone = 'plain', icon, hint, busy, pressed, block, wide, onHold, holdTime, asChild, className, children, onClick, type = 'button', ...rest }, ref,
+  { tone = 'plain', icon, hint, busy, pressed, block, wide, onHold, holdTime, asChild, className, children, onClick, type = 'button', disabled, ...rest }, ref,
 ) {
   const t = useWords();
   const own = useRef<HTMLButtonElement | null>(null);
@@ -109,13 +180,22 @@ export const Button = forwardRef<HTMLButtonElement, ButtonProps>(function Button
       stop();
     };
   }, [holds]);
-  const child = asChild && isValidElement<{ className?: string; children?: ReactNode }>(children) ? Children.only(children) : undefined;
+  const child = asChild && isValidElement<ChildProps>(children) ? Children.only(children) : undefined;
+  // A ref is an ordinary prop from React 19, and reading it the other way warns in both.
+  const childRef = child && (parseInt(version) >= 19 ? child.props.ref : (child as unknown as { ref?: AnyRef<HTMLElement> }).ref);
+  const merged = useRefs(own, ref, childRef as AnyRef<HTMLButtonElement>);
   const text = child ? child.props.children : children;
   const square = text === undefined || text === null;
-  if (process.env.NODE_ENV !== 'production' && square && !rest['aria-label'] && !rest['aria-labelledby']) {
+  if (process.env.NODE_ENV !== 'production' && square && !rest['aria-label'] && !rest['aria-labelledby'] && !child?.props['aria-label'] && !child?.props['aria-labelledby']) {
     console.warn('Presso: a Button without text needs an aria-label.');
   }
-  const names = cx('ps-btn', toneClass[tone], holds && 'ps-hold', square && 'ps-square', block && 'ps-block', wide && 'ps-wide', className);
+  const shared = {
+    ref: merged,
+    className: cx('ps-btn', toneClass[tone], holds && 'ps-hold', square && 'ps-square', block && 'ps-block', wide && 'ps-wide', className, child?.props.className),
+    'aria-busy': busy || undefined,
+    'data-ps-hold-time': holdTime,
+    'data-ps-confirm': holds ? t.confirm : undefined,
+  };
   const inside = (
     <>
       {busy ? <IconSpinner /> : icon}
@@ -123,16 +203,27 @@ export const Button = forwardRef<HTMLButtonElement, ButtonProps>(function Button
       {hint !== undefined && !busy && <>{' '}<small className="ps-hint">{hint}</small></>}
     </>
   );
-  if (child) return cloneElement(child, { ...rest, ref, className: cx(names, child.props.className) } as object, inside);
+  if (child) {
+    const off = busy || disabled;
+    const given: Record<string, unknown> = { ...rest };
+    for (const [name, theirs] of Object.entries(child.props)) {
+      const ours = given[name];
+      if (/^on[A-Z]/.test(name) && typeof theirs === 'function' && typeof ours === 'function') {
+        given[name] = (event: SyntheticEvent) => { (theirs as Handler)(event); (ours as Handler)(event); };
+      } else if (name in given) delete given[name];
+    }
+    return cloneElement(child, {
+      ...given, ...shared, style: { ...rest.style, ...child.props.style }, 'aria-disabled': disabled || child.props['aria-disabled'] || undefined,
+      onClick: (event: SyntheticEvent) => {
+        if (off) return event.preventDefault();
+        (child.props.onClick as Handler | undefined)?.(event);
+        if (!holds) (onClick as Handler | undefined)?.(event);
+      },
+    } as object, inside);
+  }
   return (
     <button
-      ref={(el) => {
-        own.current = el;
-        if (typeof ref === 'function') ref(el);
-        else if (ref) ref.current = el;
-      }}
-      type={type} aria-pressed={pressed} aria-busy={busy || undefined} className={names}
-      data-ps-hold-time={holdTime} data-ps-confirm={holds ? t.confirm : undefined}
+      type={type} aria-pressed={pressed} disabled={disabled} {...shared}
       onClick={(event) => {
         if (busy) event.preventDefault();
         else if (!holds) onClick?.(event);
@@ -162,37 +253,43 @@ interface FieldProps {
   error?: ReactNode;
 }
 
-function useField(id: string | undefined, { label, help, error }: FieldProps, described?: string) {
-  const fieldId = useIsomorphicId(id);
+function useField(props: FieldProps & { id?: string; 'aria-describedby'?: string; 'aria-invalid'?: InputHTMLAttributes<HTMLInputElement>['aria-invalid'] }) {
+  const { label, help, error } = props;
+  const fieldId = useAnyId(props.id);
   const note = error ? `${fieldId}-error` : help ? `${fieldId}-help` : undefined;
+  // Decided by which props are there, not by their value. An error that appears later must not rebuild the field.
+  const wraps = 'label' in props || 'help' in props || 'error' in props;
   return {
-    control: { id: fieldId, 'aria-invalid': error ? true : undefined, 'aria-describedby': cx(described, note) || undefined } as const,
+    control: { id: fieldId, 'aria-invalid': error ? true : props['aria-invalid'], 'aria-describedby': cx(props['aria-describedby'], note) || undefined } as const,
     wrap: (control: ReactElement) =>
-      label || help || error ? (
+      wraps ? (
         <div className="ps-field">
           {label && <label className="ps-label" htmlFor={fieldId}>{label}</label>}
           {control}
-          {error ? <div className="ps-error" id={note}><IconAlert />{<span>{error}</span>}</div> : help ? <div className="ps-help" id={note}>{help}</div> : null}
+          {error ? <div className="ps-error" id={note}><IconAlert /><span>{error}</span></div> : help ? <div className="ps-help" id={note}>{help}</div> : null}
         </div>
       ) : control,
   };
 }
 
 export interface InputProps extends InputHTMLAttributes<HTMLInputElement>, FieldProps {}
-export const Input = forwardRef<HTMLInputElement, InputProps>(function Input({ label, help, error, id, className, ...rest }, ref) {
-  const field = useField(id, { label, help, error }, rest['aria-describedby']);
+export const Input = forwardRef<HTMLInputElement, InputProps>(function Input(props, ref) {
+  const { label, help, error, className, ...rest } = props;
+  const field = useField(props);
   return field.wrap(<input ref={ref} {...rest} {...field.control} className={cx('ps-input', className)} />);
 });
 
 export interface TextareaProps extends TextareaHTMLAttributes<HTMLTextAreaElement>, FieldProps {}
-export const Textarea = forwardRef<HTMLTextAreaElement, TextareaProps>(function Textarea({ label, help, error, id, className, ...rest }, ref) {
-  const field = useField(id, { label, help, error }, rest['aria-describedby']);
+export const Textarea = forwardRef<HTMLTextAreaElement, TextareaProps>(function Textarea(props, ref) {
+  const { label, help, error, className, ...rest } = props;
+  const field = useField(props);
   return field.wrap(<textarea ref={ref} {...rest} {...field.control} className={cx('ps-input', className)} />);
 });
 
 export interface SelectProps extends SelectHTMLAttributes<HTMLSelectElement>, FieldProps {}
-export const Select = forwardRef<HTMLSelectElement, SelectProps>(function Select({ label, help, error, id, className, children, ...rest }, ref) {
-  const field = useField(id, { label, help, error }, rest['aria-describedby']);
+export const Select = forwardRef<HTMLSelectElement, SelectProps>(function Select(props, ref) {
+  const { label, help, error, className, children, ...rest } = props;
+  const field = useField(props);
   return field.wrap(
     <span className="ps-select"><select ref={ref} {...rest} {...field.control} className={cx('ps-btn', className)}>{children}</select><IconDown /></span>,
   );
@@ -203,21 +300,16 @@ export const Select = forwardRef<HTMLSelectElement, SelectProps>(function Select
 type NativeCheck = Omit<InputHTMLAttributes<HTMLInputElement>, 'type'>;
 
 export interface CheckboxProps extends NativeCheck { indeterminate?: boolean }
-export const Checkbox = forwardRef<HTMLInputElement, CheckboxProps>(function Checkbox({ children, indeterminate = false, className, style, ...rest }, ref) {
+export const Checkbox = forwardRef<HTMLInputElement, CheckboxProps>(function Checkbox({ children, indeterminate = false, className, style, onChange, ...rest }, ref) {
   const own = useRef<HTMLInputElement | null>(null);
-  useEffect(() => {
-    if (own.current) own.current.indeterminate = indeterminate;
-  }, [indeterminate, rest.checked]);
+  const latest = useRef(indeterminate);
+  latest.current = indeterminate;
+  const show = () => { if (own.current) own.current.indeterminate = latest.current; };
+  useEffect(show);
   return (
     <label className={cx('ps-check', className)} style={style}>
-      <input
-        ref={(el) => {
-          own.current = el;
-          if (typeof ref === 'function') ref(el);
-          else if (ref) ref.current = el;
-        }}
-        type="checkbox" {...rest}
-      />
+      {/* A press clears the mark in the browser, whatever the parent decides. */}
+      <input ref={useRefs(own, ref)} type="checkbox" onChange={(event) => { onChange?.(event); setTimeout(show); }} {...rest} />
       <i />{children !== undefined && <span>{children}</span>}
     </label>
   );
@@ -241,8 +333,9 @@ export const Switch = forwardRef<HTMLInputElement, SwitchProps>(function Switch(
 
 export interface Option<V extends string = string> { value: V; label: ReactNode; hint?: ReactNode; disabled?: boolean }
 export interface ChoiceProps<V extends string> extends Omit<HTMLAttributes<HTMLDivElement>, 'onChange' | 'defaultValue'> {
-  options: Option<V>[];
-  value?: V;
+  options: readonly Option<V>[];
+  /** `null` when nothing is chosen. */
+  value?: V | null;
   defaultValue?: V;
   onChange?: (value: V) => void;
   name?: string;
@@ -252,15 +345,16 @@ export interface ChoiceProps<V extends string> extends Omit<HTMLAttributes<HTMLD
 }
 /** Pick exactly one. The chosen cap stays down. */
 export function Choice<V extends string>({ options, value, defaultValue, onChange, name, label, direction = 'row', className, ...rest }: ChoiceProps<V>) {
-  const [inner, setInner] = useState(defaultValue);
-  const current = value ?? inner;
-  const group = useIsomorphicId(name);
+  const [current, setInner] = useChosen(value, defaultValue);
+  const group = useAnyId(name);
+  const root = useRef<HTMLDivElement>(null);
+  useReset(root, () => setInner(defaultValue));
   return (
-    <div role="radiogroup" aria-label={label} className={cx(direction === 'row' ? 'ps-row' : 'ps-stack', className)} {...rest}>
+    <div ref={root} role="radiogroup" aria-label={label} className={cx(direction === 'row' ? 'ps-row' : 'ps-stack', className)} {...rest}>
       {options.map((option) => (
         <label key={option.value} className="ps-option ps-btn">
           <input
-            type="radio" name={group} value={option.value} checked={current === option.value} disabled={option.disabled}
+            type="radio" name={group} form={name ? undefined : ''} value={option.value} checked={current === option.value} disabled={option.disabled}
             onChange={() => { setInner(option.value); onChange?.(option.value); }}
           />
           <span>{option.label}</span>
@@ -272,9 +366,9 @@ export function Choice<V extends string>({ options, value, defaultValue, onChang
 }
 
 export interface ChipsProps<V extends string> extends Omit<HTMLAttributes<HTMLDivElement>, 'onChange' | 'defaultValue'> {
-  options: Option<V>[];
-  value?: V[];
-  defaultValue?: V[];
+  options: readonly Option<V>[];
+  value?: readonly V[];
+  defaultValue?: readonly V[];
   onChange?: (value: V[]) => void;
   name?: string;
   /** Name of the group, read by screen readers. */
@@ -282,15 +376,19 @@ export interface ChipsProps<V extends string> extends Omit<HTMLAttributes<HTMLDi
 }
 /** Pick any number. Chosen chips stay down. */
 export function Chips<V extends string>({ options, value, defaultValue = [], onChange, name, label, className, ...rest }: ChipsProps<V>) {
-  const [inner, setInner] = useState(defaultValue);
+  const [inner, setInner] = useState<readonly V[]>(defaultValue);
   const current = value ?? inner;
+  const root = useRef<HTMLDivElement>(null);
+  useReset(root, () => setInner(defaultValue));
   const toggle = (picked: V) => {
-    const next = options.map((o) => o.value).filter((v) => (v === picked ? !current.includes(v) : current.includes(v)));
+    const shown = options.map((o) => o.value);
+    // Chosen values that are filtered out of sight stay chosen.
+    const next = [...current.filter((v) => !shown.includes(v)), ...shown.filter((v) => (v === picked ? !current.includes(v) : current.includes(v)))];
     setInner(next);
     onChange?.(next);
   };
   return (
-    <div role="group" aria-label={label} className={cx('ps-chips', className)} {...rest}>
+    <div ref={root} role="group" aria-label={label} className={cx('ps-chips', className)} {...rest}>
       {options.map((option) => (
         <label key={option.value} className="ps-option ps-btn ps-chip">
           <input type="checkbox" name={name} value={option.value} checked={current.includes(option.value)} disabled={option.disabled} onChange={() => toggle(option.value)} />
@@ -312,12 +410,15 @@ export interface TabsProps extends Omit<HTMLAttributes<HTMLDivElement>, 'onChang
   onChange?: (id: string) => void;
 }
 export function Tabs({ tabs, label, value, defaultValue, onChange, className, ...rest }: TabsProps) {
-  const [inner, setInner] = useState(defaultValue ?? tabs.find((tab) => !tab.disabled)?.id);
-  const current = value ?? inner;
+  const [inner, setInner] = useState(defaultValue);
+  const wanted = value ?? inner;
+  // Tabs may arrive late, and the open one may go away.
+  const current = tabs.some((tab) => tab.id === wanted) ? wanted : tabs.find((tab) => !tab.disabled)?.id;
   const base = useId();
   const list = useRef<HTMLDivElement>(null);
-  const pick = (id: string) => { setInner(id); onChange?.(id); };
+  const pick = (id: string) => { setInner(id); if (id !== current) onChange?.(id); };
   const move = (event: KeyboardEvent) => {
+    if (event.altKey || event.ctrlKey || event.metaKey) return;
     const open = tabs.filter((tab) => !tab.disabled);
     const at = open.findIndex((tab) => tab.id === current);
     const next = { ArrowRight: at + 1, ArrowLeft: at - 1, Home: 0, End: open.length - 1 }[event.key];
@@ -325,22 +426,22 @@ export function Tabs({ tabs, label, value, defaultValue, onChange, className, ..
     event.preventDefault();
     const tab = open[(next + open.length) % open.length]!;
     pick(tab.id);
-    list.current?.querySelector<HTMLElement>(`[data-tab="${CSS.escape(tab.id)}"]`)?.focus();
+    list.current?.querySelectorAll<HTMLElement>('[role="tab"]')[tabs.indexOf(tab)]?.focus();
   };
   return (
     <div className={cx('ps-tabs', className)} {...rest}>
       <div ref={list} role="tablist" aria-label={label} className="ps-row" onKeyDown={move}>
-        {tabs.map((tab) => (
+        {tabs.map((tab, i) => (
           <button
-            key={tab.id} type="button" role="tab" className="ps-btn" data-tab={tab.id} id={`${base}-${tab.id}`} aria-controls={`${base}-${tab.id}-panel`}
+            key={tab.id} type="button" role="tab" className="ps-btn" id={`${base}-${i}`} aria-controls={`${base}-${i}-panel`}
             aria-selected={tab.id === current} tabIndex={tab.id === current ? 0 : -1} disabled={tab.disabled} onClick={() => pick(tab.id)}
           >
             {tab.label}
           </button>
         ))}
       </div>
-      {tabs.map((tab) => (
-        <div key={tab.id} role="tabpanel" className="ps-tabpanel" id={`${base}-${tab.id}-panel`} aria-labelledby={`${base}-${tab.id}`} hidden={tab.id !== current} tabIndex={0}>
+      {tabs.map((tab, i) => (
+        <div key={tab.id} role="tabpanel" className="ps-tabpanel" id={`${base}-${i}-panel`} aria-labelledby={`${base}-${i}`} hidden={tab.id !== current} tabIndex={0}>
           {tab.id === current && tab.content}
         </div>
       ))}
@@ -350,7 +451,13 @@ export function Tabs({ tabs, label, value, defaultValue, onChange, className, ..
 
 /* ---------- Disclosure ---------- */
 
-export interface AccordionItem { title: ReactNode; content: ReactNode; open?: boolean }
+export interface AccordionItem {
+  title: ReactNode;
+  content: ReactNode;
+  open?: boolean;
+  /** Keeps a section open when others are added or moved. */
+  id?: string;
+}
 export interface AccordionProps extends HTMLAttributes<HTMLDivElement> {
   items: AccordionItem[];
   /** Opening one closes the others. */
@@ -362,7 +469,7 @@ export function Accordion({ items, single, className, ...rest }: AccordionProps)
   return (
     <div className={cx('ps-accordion', className)} {...rest}>
       {items.map((item, i) => (
-        <details key={i} name={single ? group : undefined} open={item.open}>
+        <details key={item.id ?? i} name={single ? group : undefined} open={item.open}>
           <summary className="ps-btn ps-block"><span>{item.title}</span><IconDown /></summary>
           <div>{item.content}</div>
         </details>
@@ -378,7 +485,7 @@ export interface MenuItem {
   onSelect: () => void;
   disabled?: boolean;
 }
-export interface MenuProps {
+export interface MenuProps extends Omit<HTMLAttributes<HTMLDivElement>, 'aria-label'> {
   /** The button's text. */
   label?: ReactNode;
   items: MenuItem[];
@@ -386,12 +493,11 @@ export interface MenuProps {
   tone?: Tone;
   /** Needed when the button has no text. */
   'aria-label'?: string;
-  className?: string;
 }
 /** A button that opens a list of actions. It stays down while the list is open. */
-export function Menu({ label, items, icon, tone, className, 'aria-label': ariaLabel }: MenuProps) {
+export function Menu({ label, items, icon, tone, className, 'aria-label': ariaLabel, ...rest }: MenuProps) {
   const [open, setOpen] = useState(false);
-  const [place, setPlace] = useState<{ side: 'top' | 'bottom'; align: 'start' | 'end' }>({ side: 'bottom', align: 'start' });
+  const [place, setPlace] = useState<{ side: 'top' | 'bottom'; align: 'start' | 'end'; free?: boolean }>({ side: 'bottom', align: 'start' });
   const id = useId();
   const root = useRef<HTMLDivElement>(null);
   const list = useRef<HTMLDivElement>(null);
@@ -406,12 +512,18 @@ export function Menu({ label, items, icon, tone, className, 'aria-label': ariaLa
     if (!open || !root.current || !list.current) return;
     const button = root.current.getBoundingClientRect();
     const box = list.current.getBoundingClientRect();
+    // Inside a dialog that fits its content, the list may hang out over the edge.
+    const dialog = root.current.closest('dialog');
+    list.current.style.display = 'none';
+    const free = dialog !== null && dialog.scrollHeight <= dialog.clientHeight;
+    list.current.style.display = '';
     setPlace({
+      free,
       side: button.bottom + box.height + 12 > window.innerHeight && button.top > box.height + 12 ? 'top' : 'bottom',
       align: button.left + box.width + 12 > document.documentElement.clientWidth && button.right > box.width ? 'end' : 'start',
     });
     const all = enabled();
-    all[entry.current === 'first' ? 0 : all.length - 1]?.focus();
+    (all[entry.current === 'first' ? 0 : all.length - 1] ?? list.current).focus();
     const outside = (event: PointerEvent) => {
       if (event.target instanceof Node && !root.current?.contains(event.target)) setOpen(false);
     };
@@ -422,7 +534,9 @@ export function Menu({ label, items, icon, tone, className, 'aria-label': ariaLa
     const all = enabled();
     const at = all.indexOf(document.activeElement as HTMLElement);
     const go = { ArrowDown: at + 1, ArrowUp: at - 1, Home: 0, End: all.length - 1 }[event.key];
-    if (go !== undefined && all.length) {
+    // The key that opened the menu may still be down.
+    if (event.repeat && (event.key === 'Enter' || event.key === ' ')) event.preventDefault();
+    else if (go !== undefined && all.length) {
       event.preventDefault();
       all[(go + all.length) % all.length]!.focus();
     } else if (event.key === 'Escape') {
@@ -439,7 +553,7 @@ export function Menu({ label, items, icon, tone, className, 'aria-label': ariaLa
     }
   };
   return (
-    <div ref={root} className={cx('ps-menu', className)}>
+    <div ref={root} className={cx('ps-menu', className)} {...rest}>
       <Button
         tone={tone} icon={icon} aria-label={ariaLabel} aria-haspopup="menu" aria-expanded={open} aria-controls={open ? id : undefined}
         onClick={() => { entry.current = 'first'; setOpen(!open); }}
@@ -453,7 +567,7 @@ export function Menu({ label, items, icon, tone, className, 'aria-label': ariaLa
         {label}
       </Button>
       {open && (
-        <div ref={list} id={id} role="menu" aria-label={ariaLabel ?? (typeof label === 'string' ? label : undefined)} className="ps-menu-list" data-side={place.side} data-align={place.align} onKeyDown={onKeyDown}>
+        <div ref={list} id={id} role="menu" tabIndex={-1} aria-label={ariaLabel ?? (typeof label === 'string' ? label : undefined)} className="ps-menu-list" data-side={place.side} data-align={place.align} data-ps-free={place.free ? '' : undefined} onKeyDown={onKeyDown}>
           {items.map((item, i) => (
             <Button
               key={i} role="menuitem" tabIndex={-1} icon={item.icon} hint={item.hint} block aria-disabled={item.disabled || undefined}
@@ -480,13 +594,17 @@ export interface SliderProps extends Omit<InputHTMLAttributes<HTMLInputElement>,
   format?: (value: number) => string;
 }
 export const Slider = forwardRef<HTMLInputElement, SliderProps>(function Slider({ value, defaultValue, onChange, min = 0, max = 100, format = String, className, style, ...rest }, ref) {
-  const [inner, setInner] = useState(defaultValue ?? min);
-  const current = value ?? inner;
+  const first = defaultValue ?? min;
+  const [inner, setInner] = useState(first);
+  // The browser keeps the thumb on the track, so the drawing has to as well.
+  const current = Math.min(max, Math.max(min, value ?? inner));
+  const own = useRef<HTMLInputElement | null>(null);
+  useReset(own, () => setInner(first));
   return (
     <div className={cx('ps-slider', className)} data-ps-controlled="" style={{ '--ps-value': current, '--ps-min': min, '--ps-max': max, ...style } as CSSProperties}>
       <i />
       <input
-        ref={ref} type="range" min={min} max={max} value={current} aria-valuetext={format(current)}
+        ref={useRefs(own, ref)} type="range" min={min} max={max} value={current} aria-valuetext={format(current)}
         onChange={(event) => { const next = event.target.valueAsNumber; setInner(next); onChange?.(next); }} {...rest}
       />
       <output className="ps-cap" aria-hidden="true">{format(current)}</output>
@@ -494,7 +612,7 @@ export const Slider = forwardRef<HTMLInputElement, SliderProps>(function Slider(
   );
 });
 
-export interface StepperProps {
+export interface StepperProps extends Omit<HTMLAttributes<HTMLDivElement>, 'onChange' | 'defaultValue'> {
   /** Name of the number, read by screen readers. */
   label: string;
   value?: number;
@@ -504,35 +622,50 @@ export interface StepperProps {
   max?: number;
   step?: number;
   disabled?: boolean;
-  className?: string;
+  /** Name used in a form. */
+  name?: string;
 }
-export function Stepper({ label, value, defaultValue = 0, onChange, min = 0, max = 99, step = 1, disabled, className }: StepperProps) {
+const decimals = (n: number) => {
+  const [digits, exponent = '0'] = String(n).split('e');
+  return Math.max(0, (digits!.split('.')[1]?.length ?? 0) - Number(exponent));
+};
+export function Stepper({ label, value, defaultValue = 0, onChange, min = 0, max = 99, step = 1, disabled, name, className, ...rest }: StepperProps) {
   const t = useWords();
-  const [inner, setInner] = useState(defaultValue);
+  const first = Math.min(max, Math.max(min, defaultValue));
+  const [inner, setInner] = useState(first);
   const [draft, setDraft] = useState<string>();
   const current = value ?? inner;
+  const root = useRef<HTMLDivElement>(null);
+  useReset(root, () => { setInner(first); setDraft(undefined); });
   const set = (next: number) => {
     const fixed = Math.min(max, Math.max(min, next));
     setInner(fixed);
     if (fixed !== current) onChange?.(fixed);
   };
+  const typed = draft !== undefined && draft.trim() !== '' && Number.isFinite(Number(draft)) ? Number(draft) : undefined;
   const commit = () => {
-    if (draft !== undefined && draft.trim() !== '' && Number.isFinite(Number(draft))) set(Number(draft));
+    if (typed !== undefined) set(typed);
     setDraft(undefined);
   };
+  /** One step up or down from what is in the box, without the dust of binary fractions. */
+  const nudge = (by: 1 | -1) => {
+    const from = typed ?? current;
+    setDraft(undefined);
+    set(Number((from + by * step).toFixed(Math.min(100, Math.max(decimals(step), decimals(from))))));
+  };
   return (
-    <div role="group" aria-label={label} className={cx('ps-stepper', className)}>
-      <Button icon={<IconMinus />} aria-label={t.less} disabled={disabled || current <= min} onClick={() => set(current - step)} />
+    <div ref={root} role="group" aria-label={label} className={cx('ps-stepper', className)} {...rest}>
+      <Button icon={<IconMinus />} aria-label={t.less} disabled={disabled || current <= min} onClick={() => nudge(-1)} />
       <input
-        className="ps-input" role="spinbutton" inputMode="numeric" aria-label={label} aria-valuenow={current} aria-valuemin={min} aria-valuemax={max}
+        className="ps-input" role="spinbutton" name={name} inputMode={decimals(step) ? 'decimal' : 'numeric'} aria-label={label} aria-valuenow={current} aria-valuemin={min} aria-valuemax={max}
         disabled={disabled} value={draft ?? current} onChange={(event) => setDraft(event.target.value)} onBlur={commit}
         onKeyDown={(event) => {
           if (event.key === 'Enter') commit();
-          if (event.key === 'ArrowUp') { event.preventDefault(); set(current + step); }
-          if (event.key === 'ArrowDown') { event.preventDefault(); set(current - step); }
+          if (event.key === 'ArrowUp') { event.preventDefault(); nudge(1); }
+          if (event.key === 'ArrowDown') { event.preventDefault(); nudge(-1); }
         }}
       />
-      <Button icon={<IconPlus />} aria-label={t.more} disabled={disabled || current >= max} onClick={() => set(current + step)} />
+      <Button icon={<IconPlus />} aria-label={t.more} disabled={disabled || current >= max} onClick={() => nudge(1)} />
     </div>
   );
 }
@@ -556,42 +689,60 @@ export function Progress({ label, value, segments = 12, className, ...rest }: Pr
 
 /* ---------- Calendar ---------- */
 
-export interface CalendarProps {
-  value?: Date;
+export interface CalendarProps extends Omit<HTMLAttributes<HTMLDivElement>, 'onChange' | 'defaultValue'> {
+  /** `null` when no day is chosen. */
+  value?: Date | null;
   defaultValue?: Date;
   onChange?: (date: Date) => void;
   min?: Date;
   max?: Date;
-  className?: string;
 }
 const dayKey = (d: Date) => d.getFullYear() * 10000 + d.getMonth() * 100 + d.getDate();
-export function Calendar({ value, defaultValue, onChange, min, max, className }: CalendarProps) {
-  const locale = useContext(LocaleContext);
+const monthOf = (d: Date) => new Date(d.getFullYear(), d.getMonth(), 1);
+/** Five weeks, like most months. Holds the place on a server, whose clock is not the reader's. */
+const PLACEHOLDER = new Date(2024, 8, 1);
+export function Calendar({ value, defaultValue, onChange, min, max, className, style, ...rest }: CalendarProps) {
+  const locale = useLocale();
   const t = words[locale];
-  const [inner, setInner] = useState(defaultValue);
-  const chosen = value ?? inner;
-  const [today, setToday] = useState<Date>();
-  useEffect(() => setToday(new Date()), []);
-  const [shown, setShown] = useState(() => { const d = chosen ?? new Date(); return new Date(d.getFullYear(), d.getMonth(), 1); });
-  const [cursor, setCursor] = useState(() => chosen?.getDate() ?? 1);
+  const hydrated = useHydrated();
+  const [chosen, setInner] = useChosen(value, defaultValue);
+  const [start] = useState(() => {
+    const today = new Date();
+    return chosen ?? (min && dayKey(today) < dayKey(min) ? min : max && dayKey(today) > dayKey(max) ? max : today);
+  });
+  const [page, setPage] = useState(() => monthOf(start));
+  const [cursor, setCursor] = useState(start.getDate());
+  // Follow a value that is set from outside, such as by a shortcut or a slow request.
+  const key = value ? dayKey(value) : undefined;
+  const [lastKey, setLastKey] = useState(key);
+  if (key !== lastKey) {
+    setLastKey(key);
+    if (value) {
+      setPage(monthOf(value));
+      setCursor(value.getDate());
+    }
+  }
   const grid = useRef<HTMLDivElement>(null);
   const refocus = useRef(false);
   useEffect(() => {
     if (!refocus.current) return;
     refocus.current = false;
     grid.current?.querySelector<HTMLElement>('[tabindex="0"]')?.focus();
-  }, [cursor, shown]);
+  }, [cursor, page]);
+  const shown = hydrated ? page : PLACEHOLDER;
   const [year, month] = [shown.getFullYear(), shown.getMonth()];
   const count = new Date(year, month + 1, 0).getDate();
+  const today = hydrated ? dayKey(new Date()) : undefined;
   const names = useMemo(() => {
     const short = new Intl.DateTimeFormat(locale, { weekday: 'short' });
     return Array.from({ length: 7 }, (_, i) => short.format(new Date(2024, 8, i + 1)));
   }, [locale]);
   const long = useMemo(() => new Intl.DateTimeFormat(locale, { weekday: 'long' }), [locale]);
   const title = new Intl.DateTimeFormat(locale, { year: 'numeric', month: 'long' }).format(shown);
-  const isOut = (d: Date) => (min !== undefined && dayKey(d) < dayKey(min)) || (max !== undefined && dayKey(d) > dayKey(max));
-  const active = Math.min(cursor, count);
+  const isOut = (d: Date) => hydrated && ((min !== undefined && dayKey(d) < dayKey(min)) || (max !== undefined && dayKey(d) > dayKey(max)));
+  const active = hydrated ? Math.min(cursor, count) : 1;
   const move = (event: KeyboardEvent) => {
+    if (event.altKey || event.ctrlKey || event.metaKey) return;
     const by = { ArrowLeft: -1, ArrowRight: 1, ArrowUp: -7, ArrowDown: 7 }[event.key];
     const months = { PageUp: -1, PageDown: 1 }[event.key];
     if (by === undefined && months === undefined) return;
@@ -601,25 +752,26 @@ export function Calendar({ value, defaultValue, onChange, min, max, className }:
       ? new Date(year, month, active + by)
       : new Date(year, month + months!, Math.min(active, new Date(year, month + months! + 1, 0).getDate()));
     setCursor(next.getDate());
-    setShown(new Date(next.getFullYear(), next.getMonth(), 1));
+    setPage(monthOf(next));
   };
   return (
-    <div className={cx('ps-calendar', className)}>
+    <div className={cx('ps-calendar', className)} style={hydrated ? style : { ...style, visibility: 'hidden' }} {...rest}>
       <div className="ps-calendar-head">
         <strong aria-live="polite">{title}</strong>
-        <Button tone="low" icon={<IconChevron style={{ transform: 'scaleX(-1)' }} />} aria-label={t.prevMonth} onClick={() => setShown(new Date(year, month - 1, 1))} />
-        <Button tone="low" icon={<IconChevron />} aria-label={t.nextMonth} onClick={() => setShown(new Date(year, month + 1, 1))} />
+        <Button tone="low" icon={<IconChevron style={{ transform: 'scaleX(-1)' }} />} aria-label={t.prevMonth} onClick={() => setPage(new Date(year, month - 1, 1))} />
+        <Button tone="low" icon={<IconChevron />} aria-label={t.nextMonth} onClick={() => setPage(new Date(year, month + 1, 1))} />
       </div>
       <div ref={grid} className="ps-calendar-grid" role="group" aria-label={title} onKeyDown={move}>
         {names.map((name) => <span key={name} aria-hidden="true">{name}</span>)}
         {Array.from({ length: count }, (_, i) => {
           const date = new Date(year, month, i + 1);
+          const picked = hydrated && chosen !== undefined && dayKey(chosen) === dayKey(date);
           return (
             <button
-              key={i} type="button" className="ps-day" aria-label={`${i + 1}, ${long.format(date)}, ${title}`} aria-pressed={chosen !== undefined && dayKey(chosen) === dayKey(date)}
-              aria-disabled={isOut(date) || undefined} data-today={today && dayKey(today) === dayKey(date) ? '' : undefined} tabIndex={i + 1 === active ? 0 : -1}
+              key={i} type="button" className="ps-day" aria-label={`${i + 1}, ${long.format(date)}, ${title}`} aria-pressed={picked}
+              aria-disabled={isOut(date) || undefined} data-today={today === dayKey(date) ? '' : undefined} tabIndex={i + 1 === active ? 0 : -1}
               style={i === 0 ? { gridColumnStart: date.getDay() + 1 } : undefined}
-              onClick={() => { setCursor(i + 1); if (isOut(date)) return; setInner(date); onChange?.(date); }}
+              onClick={() => { setCursor(i + 1); if (isOut(date) || picked) return; setInner(date); onChange?.(date); }}
             >
               {i + 1}
             </button>
@@ -665,14 +817,19 @@ export function Skeleton({ width, height, className, style, ...rest }: SkeletonP
   return <span aria-hidden="true" className={cx('ps-skeleton', className)} style={{ width, height, ...style }} {...rest} />;
 }
 
+export interface TooltipProps extends HTMLAttributes<HTMLSpanElement> {
+  text: string;
+  /** Which edge to line up with. Use `start` or `end` near the side of the screen. */
+  align?: 'start' | 'center' | 'end';
+}
 /** Names an icon button on hover and focus. Escape closes it. */
-export function Tooltip({ text, children, className }: { text: string; children: ReactNode; className?: string }) {
-  return <span className={cx('ps-tip', className)}>{children}<span role="tooltip">{text}</span></span>;
+export function Tooltip({ text, align = 'center', children, className, ...rest }: TooltipProps) {
+  return <span className={cx('ps-tip', className)} data-align={align === 'center' ? undefined : align} {...rest}>{children}<span role="tooltip">{text}</span></span>;
 }
 
 /* ---------- Dialog ---------- */
 
-export interface DialogProps extends Omit<HTMLAttributes<HTMLDialogElement>, 'title'> {
+export interface DialogProps extends Omit<ComponentPropsWithoutRef<'dialog'>, 'title' | 'open' | 'onClose'> {
   open: boolean;
   /** Called on Escape, and on a press outside. */
   onClose: () => void;
@@ -684,30 +841,69 @@ export interface DialogProps extends Omit<HTMLAttributes<HTMLDialogElement>, 'ti
   /** Rise from the bottom edge on phones. */
   sheet?: boolean;
 }
-export function Dialog({ open, onClose, title, actions, dismissible = true, sheet, children, className, ...rest }: DialogProps) {
-  const ref = useRef<HTMLDialogElement>(null);
+export const Dialog = forwardRef<HTMLDialogElement, DialogProps>(function Dialog(
+  { open, onClose, title, actions, dismissible = true, sheet, children, className, onCancel, onPointerDown, onClick, onKeyDown, ...rest }, ref,
+) {
+  const own = useRef<HTMLDialogElement | null>(null);
   const id = useId();
+  // Closing it, rather than only taking it away, gives focus back to where it was.
+  useBrowserLayoutEffect(() => {
+    const el = own.current;
+    return () => { if (el?.open) el.close(); };
+  }, []);
   useEffect(() => {
-    const el = ref.current;
+    const el = own.current;
     if (!el) return;
     if (open && !el.open) el.showModal();
     if (!open && el.open) el.close();
   }, [open]);
-  const close = useCallback(() => { if (dismissible) onClose(); }, [dismissible, onClose]);
+  const forced = useRef(false);
+  const outside = useRef(false);
+  const isOutside = (event: ReactPointerEvent | ReactMouseEvent) => {
+    if (event.target !== event.currentTarget) return false;
+    const box = event.currentTarget.getBoundingClientRect();
+    return event.clientX < box.left || event.clientX > box.right || event.clientY < box.top || event.clientY > box.bottom;
+  };
   return (
     <dialog
-      ref={ref} className={cx('ps-dialog', sheet && 'ps-sheet', className)} aria-labelledby={`${id}-title`} aria-describedby={children ? `${id}-body` : undefined}
-      onCancel={(event) => { event.preventDefault(); close(); }}
-      onPointerDown={(event) => {
-        if (event.target !== event.currentTarget) return;
-        const box = event.currentTarget.getBoundingClientRect();
-        if (event.clientX < box.left || event.clientX > box.right || event.clientY < box.top || event.clientY > box.bottom) close();
-      }}
+      ref={useRefs(own, ref)} className={cx('ps-dialog', sheet && 'ps-sheet', className)} aria-labelledby={`${id}-title`} aria-describedby={typeof children === 'string' ? `${id}-body` : undefined}
       {...rest}
+      {...(dismissible ? {} : { closedby: 'none' })}
+      onKeyDown={(event) => {
+        onKeyDown?.(event);
+        // Browsers let a page refuse Escape only a few times.
+        if (!dismissible && event.key === 'Escape' && (event.target as Element).closest('dialog') === event.currentTarget) event.preventDefault();
+      }}
+      onCancel={(event) => {
+        onCancel?.(event);
+        // Also sent by a file picker, or a dialog, inside this one.
+        if (event.target !== event.currentTarget) return;
+        forced.current = !event.cancelable;
+        event.preventDefault();
+        if (dismissible) onClose();
+      }}
+      onClose={(event) => {
+        const el = event.currentTarget;
+        if (event.target !== el || !open || el.open) return;
+        // The browser closed it by itself.
+        if (forced.current && !dismissible) el.showModal();
+        else onClose();
+        forced.current = false;
+      }}
+      onPointerDown={(event) => {
+        onPointerDown?.(event);
+        outside.current = isOutside(event);
+      }}
+      onClick={(event) => {
+        onClick?.(event);
+        // Not on the way down: the rest of that press would land on whatever is underneath.
+        if (outside.current && isOutside(event) && dismissible) onClose();
+        outside.current = false;
+      }}
     >
       <h2 className="ps-dialog-title" id={`${id}-title`}>{title}</h2>
       {children && <div className="ps-dialog-body" id={`${id}-body`}>{children}</div>}
       {actions && <div className="ps-row">{actions}</div>}
     </dialog>
   );
-}
+});

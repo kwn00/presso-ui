@@ -31,6 +31,8 @@ Two separate questions. Look at the `package.json` nearest to the files you will
 | Tailwind CSS v4 | `@presso-ui/tailwind` |
 | Anything else | `@presso-ui/css` |
 
+On Tailwind CSS v3, use `@presso-ui/css` and load `@layer reset { @tailwind base; }` before it. Its base styles otherwise strip the surface from buttons.
+
 With React the components are the same whichever styling you use. Do not rebuild a component from utilities or `ps-*` classes when `@presso-ui/react` has it. The `cap` and `well` utilities are for things Presso does not have.
 
 Check the installed version in `node_modules/@presso-ui/*/package.json`. If the docs mention something the installed version lacks, say so and offer to update. Do not imitate it by hand.
@@ -41,7 +43,7 @@ Check the installed version in `node_modules/@presso-ui/*/package.json`. If the 
 2. For every component you will use, read two pages: the one under **Components** for when to use it and when not to, and the one under **React** for its code and props. Without React, read **HTML** instead of the second.
 3. For first-time setup read the installation page under **React**, and the Tailwind CSS page if the project uses it. For themes, dark mode or remembering a choice read theming.
 
-Take addresses from the index instead of guessing them. If the site cannot be reached, use the types in `node_modules/@presso-ui/react/dist/index.d.ts` and the classes in `node_modules/@presso-ui/css/dist/presso.css`, and tell the user that you could not read the docs.
+Take addresses from the index instead of guessing them. If the site cannot be reached, use what is installed: the types in `node_modules/@presso-ui/react/dist/index.d.ts`, and the classes in `dist/presso.css` of `@presso-ui/css` or `@presso-ui/tailwind`, and tell the user that you could not read the docs.
 
 ## 3. Apply the rules
 

@@ -16,7 +16,9 @@ export async function generateMetadata({ params }: Params): Promise<Metadata> {
   const { lang, slug } = await params;
   const page = findPage(slug);
   if (!page) return {};
+  const title = `${say(page.name, lang)} | ${lang === 'ko' ? '프레소' : 'Presso'}`;
   return {
+    openGraph: { title, description: say(page.about, lang), siteName: 'Presso', type: 'article', images: ['/og.png'] },
     title: page.component?.view === 'react' ? `${say(page.name, lang)} (React)` : say(page.name, lang), description: say(page.about, lang),
     alternates: { canonical: `/${lang}/${page.path}`, languages: { ko: `/ko/${page.path}`, en: `/en/${page.path}` }, types: { 'text/markdown': `/${lang}/${page.path}.md` } },
   };
@@ -28,6 +30,7 @@ function GuideBlock({ block, lang }: { block: Block; lang: Lang }) {
   if ('code' in block) return <Code lang={lang} code={pick(block.code, lang)} />;
   if ('list' in block) return <ul className="list">{block.list.map((item, i) => <li key={i}><Inline lang={lang} text={say(item, lang)} /></li>)}</ul>;
   if ('widget' in block) return <Widget name={block.widget} lang={lang} />;
+  if ('props' in block) return <PropTable name={block.props} lang={lang} />;
   if ('markup' in block) return (
     <>{components.map((doc) => (
       <section key={doc.id} id={doc.id}>
@@ -40,6 +43,18 @@ function GuideBlock({ block, lang }: { block: Block; lang: Lang }) {
     <div className="scroll" tabIndex={0} role="group" aria-label={lang === 'ko' ? '표' : 'Table'}><table className="ps-table">
       <thead><tr>{block.table.head.map((head, i) => <th key={i}>{say(head, lang)}</th>)}</tr></thead>
       <tbody>{block.table.rows.map((row, i) => <tr key={i}>{row.map((cell, j) => <td key={j}><Inline lang={lang} text={say(cell, lang)} /></td>)}</tr>)}</tbody>
+    </table></div>
+  );
+}
+
+function PropTable({ name, lang }: { name: string; lang: Lang }) {
+  const t = (ko: string, en: string) => (lang === 'ko' ? ko : en);
+  return (
+    <div className="scroll" tabIndex={0} role="group" aria-label={name}><table className="ps-table props">
+      <thead><tr><th>{t('이름', 'Name')}</th><th>{t('설명', 'Description')}</th><th>{t('기본값', 'Default')}</th></tr></thead>
+      <tbody>{propRows(name, lang).map((row) => (
+        <tr key={row.name}><td><code>{row.name}</code>{row.required && <small>{t('필수', 'required')}</small>}</td><td><Inline lang={lang} text={row.doc} /><code className="type">{row.type}</code></td><td>{row.default && <code>{row.default}</code>}</td></tr>
+      ))}</tbody>
     </table></div>
   );
 }
@@ -94,12 +109,7 @@ function ReactComponent({ doc, lang }: { doc: ComponentDoc; lang: Lang }) {
       {doc.react && <><h2>{t('알아 두기', 'Good to know')}</h2><ul className="list">{doc.react.map((item, i) => <li key={i}><Inline lang={lang} text={say(item, lang)} /></li>)}</ul></>}
       {doc.props.map((name) => (
         <section key={name}><h2 className="mono">{name}</h2>
-          <div className="scroll" tabIndex={0} role="group" aria-label={name}><table className="ps-table props">
-            <thead><tr><th>{t('이름', 'Name')}</th><th>{t('설명', 'Description')}</th><th>{t('기본값', 'Default')}</th></tr></thead>
-            <tbody>{propRows(name, lang).map((row) => (
-              <tr key={row.name}><td><code>{row.name}</code>{row.required && <small>{t('필수', 'required')}</small>}</td><td><Inline lang={lang} text={row.doc} /><code className="type">{row.type}</code></td><td>{row.default && <code>{row.default}</code>}</td></tr>
-            ))}</tbody>
-          </table></div>
+          <PropTable name={name} lang={lang} />
         </section>
       ))}
     </>

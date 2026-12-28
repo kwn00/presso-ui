@@ -36,7 +36,9 @@ export type Block =
   | { list: Words[] }
   | { table: { head: Words[]; rows: (string | Words)[][] } }
   | { widget: 'blend' | 'rules' | 'heights' | 'colors' }
-  | { markup: true };
+  | { markup: true }
+  /** The prop table of an interface in packages/react. */
+  | { props: string };
 
 export interface Guide {
   id: string;

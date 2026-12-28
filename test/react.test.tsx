@@ -1,10 +1,11 @@
 import { act, fireEvent, render, screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
-import { StrictMode, useState } from 'react';
+import { StrictMode, createRef, useState } from 'react';
 import { renderToString } from 'react-dom/server';
+import { hydrateRoot } from 'react-dom/client';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import {
-  Accordion, Button, Calendar, Checkbox, Chips, Choice, Dialog, Input, Menu, Presso, Progress, Slider, Stepper, Switch, Tabs, blendScript, readBlend, saveBlend, toast,
+  Accordion, Button, Calendar, Checkbox, Chips, Choice, Dialog, Input, Menu, Presso, Progress, Slider, Stepper, Switch, Tabs, blendScript, readBlend, saveBlend, toast, type InputProps,
 } from '@presso-ui/react';
 
 const user = userEvent.setup();
@@ -37,6 +38,30 @@ describe('Presso', () => {
     localStorage.clear();
     html.removeAttribute('data-ps-density');
   });
+  it('keeps the parts saved earlier, and ignores junk in storage', () => {
+    saveBlend({ theme: 'roast' });
+    saveBlend({ density: 'compact', theme: undefined });
+    expect(readBlend()).toEqual({ theme: 'roast', density: 'compact' });
+    localStorage.setItem('presso-blend', '{"theme":5,"on load":"x","press":"click"}');
+    expect(readBlend()).toEqual({ press: 'click' });
+    localStorage.clear();
+    for (const part of ['theme', 'density']) document.documentElement.removeAttribute(`data-ps-${part}`);
+  });
+  it('leaves no globals behind', () => {
+    localStorage.setItem('presso-blend', '{"press":"click"}');
+    const script = document.createElement('script');
+    script.textContent = blendScript;
+    document.head.append(script);
+    expect(window).not.toHaveProperty('b');
+    expect(window).not.toHaveProperty('k');
+    localStorage.clear();
+    script.remove();
+  });
+  it('passes the language on to a nested root', () => {
+    render(<Presso locale="ko"><Presso density="compact" data-testid="inner"><Switch aria-label="알림" /></Presso></Presso>);
+    expect(screen.getByText('켬')).toBeInTheDocument();
+    expect(screen.getByTestId('inner')).not.toHaveAttribute('lang');
+  });
   it('renders on a server', () => {
     expect(renderToString(<Presso locale="ko"><Switch aria-label="알림" /><Button onHold={() => {}}>삭제</Button></Presso>)).toContain('켬');
   });
@@ -57,6 +82,39 @@ describe('Button', () => {
     expect(link).toHaveClass('ps-btn', 'ps-accent', 'mine', 'yours');
     expect(link).toHaveAttribute('href', '/docs');
     expect(screen.queryByRole('button')).toBeNull();
+  });
+  it('merges with the link it draws', async () => {
+    const log: string[] = [];
+    const [mine, theirs] = [createRef<HTMLButtonElement>(), createRef<HTMLAnchorElement>()];
+    const { rerender } = render(<Button ref={mine} asChild style={{ color: 'red', margin: 1 }} onClick={() => log.push('button')}><a ref={theirs} href="#x" style={{ margin: 2 }} onClick={() => log.push('link')}>Go</a></Button>);
+    const link = screen.getByRole('link');
+    expect(mine.current).toBe(link);
+    expect(theirs.current).toBe(link);
+    expect(link).toHaveStyle({ color: 'rgb(255, 0, 0)', margin: '2px' });
+    await user.click(link);
+    expect(log).toEqual(['link', 'button']);
+    for (const off of [{ busy: true }, { disabled: true }]) {
+      rerender(<Button asChild {...off} onClick={() => log.push('button')}><a href="#x" onClick={() => log.push('link')}>Go</a></Button>);
+      expect(fireEvent.click(screen.getByRole('link')), 'does not navigate').toBe(false);
+    }
+    expect(log).toHaveLength(2);
+    expect(screen.getByRole('link')).toHaveAttribute('aria-disabled', 'true');
+  });
+  it('holds on a link too', async () => {
+    const onHold = vi.fn();
+    render(<Button asChild onHold={onHold} holdTime={60}><a href="#x">Go</a></Button>);
+    fireEvent.pointerDown(screen.getByRole('link'), { button: 0 });
+    await wait(200);
+    expect(onHold).toHaveBeenCalledTimes(1);
+  });
+  it('treats a ref as a plain button does', () => {
+    const log: string[] = [];
+    const ref = (el: HTMLButtonElement | null) => { log.push(el ? 'in' : 'null'); return () => { log.push('clean'); }; };
+    const { rerender, unmount } = render(<Button ref={ref}>a</Button>);
+    rerender(<Button ref={ref}>b</Button>);
+    expect(log).toEqual(['in']);
+    unmount();
+    expect(log).toEqual(['in', 'clean']);
   });
   it('warns about an icon button without a name', () => {
     const warn = vi.spyOn(console, 'warn').mockImplementation(() => {});
@@ -95,6 +153,57 @@ describe('Hold', () => {
     await wait(200);
     expect(onHold).toHaveBeenCalledTimes(1);
   });
+  it.each([
+    ['is turned off', (el: HTMLElement) => el.setAttribute('aria-disabled', 'true')],
+    ['is taken away', (el: HTMLElement) => el.remove()],
+    ['is left by the pointer', () => fireEvent.pointerMove(document.body, { clientX: 500, clientY: 500 })],
+  ])('stops when the button %s', async (_, change) => {
+    const onHold = vi.fn();
+    render(<div><Button onHold={onHold} holdTime={150}>Delete</Button></div>);
+    const button = screen.getByRole('button');
+    fireEvent.pointerDown(button, { button: 0 });
+    await wait(40);
+    change(button);
+    await wait(250);
+    expect(onHold).not.toHaveBeenCalled();
+    fireEvent.pointerUp(document.body);
+  });
+  it('is not fooled by a wrapper that stops events', async () => {
+    const onHold = vi.fn();
+    render(<div onPointerDown={(e) => e.stopPropagation()} onPointerUp={(e) => e.stopPropagation()}><Button onHold={onHold} holdTime={150}>Delete</Button></div>);
+    fireEvent.pointerDown(screen.getByRole('button'), { button: 0 });
+    fireEvent.pointerUp(screen.getByRole('button'));
+    await wait(250);
+    expect(onHold).not.toHaveBeenCalled();
+    fireEvent.pointerDown(screen.getByRole('button'), { button: 0 });
+    await wait(300);
+    expect(onHold).toHaveBeenCalledTimes(1);
+    fireEvent.pointerUp(screen.getByRole('button'));
+  });
+  it('does not let the same key press go on to the next button', async () => {
+    render(<><Button onHold={() => screen.getByText('Next').focus()} holdTime={60}>Delete</Button><Button>Next</Button></>);
+    fireEvent.keyDown(screen.getByRole('button', { name: 'Delete' }), { key: 'Enter' });
+    await wait(200);
+    expect(fireEvent.keyDown(screen.getByRole('button', { name: 'Next' }), { key: 'Enter', repeat: true }), 'prevented').toBe(false);
+    fireEvent.keyUp(document.body, { key: 'Enter' });
+    expect(fireEvent.keyDown(screen.getByRole('button', { name: 'Next' }), { key: 'Enter' })).toBe(true);
+    fireEvent.keyUp(document.body, { key: 'Enter' });
+  });
+  it('hears assistive technology, which sends a whole press at once', async () => {
+    const onHold = vi.fn();
+    render(<Button onHold={onHold}>Delete</Button>);
+    const act2 = () => {
+      const button = screen.getByRole('button');
+      fireEvent.pointerDown(button, { button: 0, pointerType: 'mouse', pressure: 0 });
+      fireEvent.pointerUp(button, { button: 0, pointerType: 'mouse', pressure: 0 });
+      fireEvent.click(button);
+    };
+    act2();
+    await wait(80);
+    expect(screen.getByRole('status')).toHaveTextContent('Press again to confirm');
+    act2();
+    expect(onHold).toHaveBeenCalledTimes(1);
+  });
   it('asks a screen reader to click twice', async () => {
     const onHold = vi.fn();
     render(<Presso locale="ko"><Button onHold={onHold}>삭제</Button></Presso>);
@@ -114,6 +223,18 @@ describe('fields', () => {
     const input = screen.getByLabelText('Code');
     expect(input).toBeInvalid();
     expect(input).toHaveAccessibleDescription('Use a zero');
+  });
+  it('keeps what was typed when the first error appears', async () => {
+    const show = (props: InputProps) => <Input aria-label="Email" {...props} />;
+    const { rerender } = render(show({ error: undefined }));
+    await user.type(screen.getByRole('textbox'), 'hello');
+    rerender(show({ error: 'Wrong' }));
+    expect(screen.getByRole('textbox')).toHaveValue('hello');
+    expect(screen.getByRole('textbox')).toHaveFocus();
+  });
+  it('respects an aria-invalid of your own', () => {
+    render(<Input aria-label="a" aria-invalid="true" />);
+    expect(screen.getByRole('textbox')).toBeInvalid();
   });
   it('checks and unchecks', async () => {
     render(<Checkbox>I agree</Checkbox>);
@@ -142,6 +263,56 @@ describe('Chips', () => {
     expect(onChange).toHaveBeenLastCalledWith(['oat', 'soy']);
     await user.click(screen.getByText('Soy'));
     expect(onChange).toHaveBeenLastCalledWith(['oat']);
+  });
+});
+
+describe('forms', () => {
+  it('reset together', async () => {
+    const onChange = vi.fn();
+    const { container } = render(
+      <form>
+        <Choice label="Milk" name="m" defaultValue="a" options={[{ value: 'a', label: 'Cow' }, { value: 'b', label: 'Oat' }]} onChange={onChange} />
+        <Chips label="Tastes" name="t" defaultValue={['x']} options={[{ value: 'x', label: 'Nutty' }, { value: 'y', label: 'Fruity' }]} />
+        <Slider aria-label="Heat" name="h" defaultValue={20} />
+        <Stepper label="Cups" name="c" defaultValue={2} />
+      </form>,
+    );
+    const form = container.querySelector('form')!;
+    const read = () => new URLSearchParams(new FormData(form) as never).toString();
+    const first = read();
+    expect(first).toBe('m=a&t=x&h=20&c=2');
+    await user.click(screen.getByText('Oat'));
+    await user.click(screen.getByText('Fruity'));
+    fireEvent.change(screen.getByRole('slider'), { target: { value: '70' } });
+    await user.click(screen.getByRole('button', { name: 'Increase' }));
+    expect(read()).toBe('m=b&t=x&t=y&h=70&c=3');
+    act(() => form.reset());
+    await wait(10);
+    expect(read()).toBe(first);
+    await user.click(screen.getByText('Oat'));
+    expect(onChange).toHaveBeenCalledTimes(2);
+  });
+  it('are not given names nobody asked for', () => {
+    const { container } = render(<form><Choice label="Milk" defaultValue="a" options={[{ value: 'a', label: 'Cow' }]} /></form>);
+    expect([...new FormData(container.querySelector('form')!)]).toEqual([]);
+  });
+});
+
+describe('a value held by the parent', () => {
+  it('can be cleared', () => {
+    const options = [{ value: 'a', label: 'A' }] as const;
+    const { rerender } = render(<Choice label="x" options={options} value="a" />);
+    expect(screen.getByRole('radio')).toBeChecked();
+    rerender(<Choice label="x" options={options} value={undefined} />);
+    expect(screen.getByRole('radio')).not.toBeChecked();
+    rerender(<Choice label="x" options={options} value={null} />);
+    expect(screen.getByRole('radio')).not.toBeChecked();
+  });
+  it('keeps chips that are filtered out of sight', async () => {
+    const onChange = vi.fn();
+    render(<Chips label="x" options={[{ value: 'b', label: 'B' }]} value={['a']} onChange={onChange} />);
+    await user.click(screen.getByText('B'));
+    expect(onChange).toHaveBeenCalledExactlyOnceWith(['a', 'b']);
   });
 });
 
@@ -209,7 +380,34 @@ describe('Tabs', () => {
   });
 });
 
+describe('Tabs that come and go', () => {
+  it('always shows one', () => {
+    const { rerender } = render(<Tabs label="x" tabs={[]} />);
+    rerender(<Tabs label="x" tabs={[{ id: 'a', label: 'A', content: 'one' }, { id: 'b', label: 'B', content: 'two' }]} />);
+    expect(screen.getByRole('tab', { name: 'A' })).toHaveAttribute('aria-selected', 'true');
+    rerender(<Tabs label="x" tabs={[{ id: 'b', label: 'B', content: 'two' }]} />);
+    expect(screen.getByRole('tabpanel')).toHaveTextContent('two');
+    expect(screen.getByRole('tab')).toHaveAttribute('tabindex', '0');
+  });
+});
+
 describe('numbers', () => {
+  it('steps in clean decimals, from what is in the box', async () => {
+    const onChange = vi.fn();
+    render(<Stepper label="Weight" defaultValue={0.1} step={0.1} min={0.1} max={9} onChange={onChange} />);
+    const box = screen.getByRole('spinbutton');
+    await user.click(screen.getByRole('button', { name: 'Increase' }));
+    await user.click(screen.getByRole('button', { name: 'Increase' }));
+    expect(onChange).toHaveBeenLastCalledWith(0.3);
+    await user.clear(box);
+    await user.type(box, '5{ArrowUp}');
+    expect(box).toHaveValue('5.1');
+    expect(onChange).toHaveBeenCalledTimes(3);
+  });
+  it('starts inside its own limits', () => {
+    render(<Stepper label="Cups" min={1} />);
+    expect(screen.getByRole('spinbutton')).toHaveValue('1');
+  });
   it('stops at the ends', async () => {
     const onChange = vi.fn();
     render(<Stepper label="Cups" defaultValue={2} max={3} onChange={onChange} />);
@@ -247,6 +445,35 @@ describe('Calendar', () => {
     await user.keyboard('{PageDown}');
     expect(screen.getByRole('button', { name: /^28, .*February 2026$/ })).toHaveFocus();
   });
+  it('follows a value from outside, and can be cleared', () => {
+    const { rerender } = render(<Calendar value={new Date(2026, 0, 5)} />);
+    rerender(<Calendar value={new Date(2026, 4, 20)} />);
+    expect(screen.getByRole('button', { name: /^20, .*May 2026$/, pressed: true })).toBeInTheDocument();
+    rerender(<Calendar value={undefined} />);
+    expect(screen.queryByRole('button', { pressed: true })).toBeNull();
+  });
+  it('opens where a day can be picked', () => {
+    render(<Calendar min={new Date(2099, 2, 3)} />);
+    expect(screen.getByRole('group')).toHaveAccessibleName('March 2099');
+  });
+  it('takes over server HTML drawn on another day', async () => {
+    const error = vi.spyOn(console, 'error').mockImplementation(() => {});
+    vi.useFakeTimers({ toFake: ['Date'], now: new Date(2026, 11, 31, 23) });
+    const box = document.createElement('div');
+    box.innerHTML = renderToString(<Calendar min={new Date()} />);
+    document.body.append(box);
+    vi.setSystemTime(new Date(2027, 0, 1, 9));
+    const problems: unknown[] = [];
+    const root = hydrateRoot(box, <Calendar min={new Date()} />, { onRecoverableError: (e) => problems.push(e) });
+    await wait(50);
+    expect(problems).toEqual([]);
+    expect(error.mock.calls.map((c) => c.join(' ').slice(0, 600))).toEqual([]);
+    expect(box).toHaveTextContent('January 2027');
+    act(() => root.unmount());
+    box.remove();
+    vi.useRealTimers();
+    error.mockRestore();
+  });
   it('blocks days outside the range', async () => {
     const onChange = vi.fn();
     render(<Calendar defaultValue={new Date(2026, 0, 15)} min={new Date(2026, 0, 10, 18)} onChange={onChange} />);
@@ -276,7 +503,56 @@ describe('Dialog', () => {
   });
 });
 
+describe('Dialog, closed by something else', () => {
+  it('does not mistake a file picker for itself', () => {
+    const onClose = vi.fn();
+    render(<Dialog open onClose={onClose} title="Upload"><input type="file" aria-label="File" /></Dialog>);
+    fireEvent(screen.getByLabelText('File'), new Event('cancel', { bubbles: true, cancelable: true }));
+    expect(onClose).not.toHaveBeenCalled();
+  });
+  it('tells the parent when the browser closes it', () => {
+    const onClose = vi.fn();
+    render(<Dialog open dismissible={false} onClose={onClose} title="Answer" />);
+    const dialog = screen.getByRole<HTMLDialogElement>('dialog');
+    dialog.open = false;
+    fireEvent(dialog, new Event('close'));
+    expect(onClose).toHaveBeenCalledTimes(1);
+  });
+  it('comes back when it was forced shut without an answer', () => {
+    const onClose = vi.fn();
+    render(<Dialog open dismissible={false} onClose={onClose} title="Answer" />);
+    const dialog = screen.getByRole<HTMLDialogElement>('dialog');
+    fireEvent(dialog, new Event('cancel', { cancelable: false }));
+    dialog.open = false;
+    fireEvent(dialog, new Event('close'));
+    expect(onClose).not.toHaveBeenCalled();
+    expect(dialog.open).toBe(true);
+  });
+  it('takes a ref and still opens', () => {
+    const ref = createRef<HTMLDialogElement>();
+    render(<Dialog ref={ref} open onClose={() => {}} title="Hi" />);
+    expect(ref.current?.open).toBe(true);
+  });
+});
+
 describe('toast', () => {
+  it('stays while its button has focus, then gives focus back', async () => {
+    const undo = vi.fn();
+    render(<button>Before</button>);
+    screen.getByText('Before').focus();
+    toast('Deleted', { duration: 60, action: { label: 'Undo', onClick: undo } });
+    act(() => screen.getByText('Undo').focus());
+    await wait(150);
+    expect(screen.getByText('Undo')).toBeInTheDocument();
+    await user.keyboard('{Enter}');
+    expect(undo).toHaveBeenCalledTimes(1);
+    expect(screen.getByText('Before')).toHaveFocus();
+  });
+  it('can stay for good', async () => {
+    toast('Offline', { duration: Infinity });
+    await wait(30);
+    expect(screen.getByRole('status')).toBeInTheDocument();
+  });
   afterEach(() => document.querySelectorAll('.ps-toast').forEach((el) => el.remove()));
   it('takes the theme it is called from', () => {
     render(<Presso theme="roast" data-testid="root" />);

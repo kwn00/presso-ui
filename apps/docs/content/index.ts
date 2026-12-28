@@ -2,6 +2,7 @@ import props from '../generated/props.json';
 import { components } from './components';
 import { guides } from './guides';
 import { propWords } from './props';
+import { themes, contrast, type ThemeColors } from '@presso-ui/tokens';
 import { pick, say, type Block, type ComponentDoc, type Guide, type Lang, type Words } from './types';
 
 export { components, guides };
@@ -75,6 +76,20 @@ function markupText(lang: Lang) {
   return byGroup.map((doc) => [`### ${say(doc.name, lang)}`, ...doc.examples.flatMap((e) => [e.title && doc.examples.length > 1 ? say(e.title, lang) : '', fence(pick(e.html, lang), /^import/.test(e.html) ? 'js' : 'html')])].filter(Boolean).join('\n\n')).join('\n\n');
 }
 
+function propsText(name: string, lang: Lang) {
+  const t = (ko: string, en: string) => (lang === 'ko' ? ko : en);
+  return table([t('이름', 'Name'), t('타입', 'Type'), t('기본값', 'Default'), t('설명', 'Description')],
+    propRows(name, lang).map((r) => [`\`${r.name}\`${r.required ? t(' (필수)', ' (required)') : ''}`, `\`${r.type}\``, r.default ? `\`${r.default}\`` : '', r.doc]));
+}
+
+/** Each surface and the text that goes on it. */
+export const surfaces: { on: keyof ThemeColors; text: keyof ThemeColors; name: Words }[] = [
+  { on: 'ground', text: 'ink', name: ['바탕', 'Ground'] }, { on: 'cap', text: 'capInk', name: ['솟음', 'Cap'] }, { on: 'low', text: 'ink', name: ['낮음', 'Low'] },
+  { on: 'well', text: 'ink', name: ['파임', 'Well'] }, { on: 'solid', text: 'solidInk', name: ['고정', 'Solid'] }, { on: 'accent', text: 'accentInk', name: ['강조', 'Accent'] },
+];
+const colorsText = (lang: Lang) => table([lang === 'ko' ? '테마' : 'Theme', ...surfaces.map((s) => `\`${s.on}\``)],
+  Object.entries(themes).map(([id, theme]) => [`\`${id}\``, ...surfaces.map((s) => `${theme[s.on]}, ${contrast(theme[s.on], theme[s.text]).toFixed(1)}:1`)]));
+
 function blockText(block: Block, lang: Lang): string {
   if ('h' in block) return `## ${say(block.h, lang)}`;
   if ('p' in block) return absolute(say(block.p, lang), lang);
@@ -82,6 +97,8 @@ function blockText(block: Block, lang: Lang): string {
   if ('list' in block) return block.list.map((item) => `- ${absolute(say(item, lang), lang)}`).join('\n');
   if ('table' in block) return table(block.table.head.map((h) => say(h, lang)), block.table.rows.map((row) => row.map((c) => absolute(say(c, lang), lang))));
   if ('markup' in block) return markupText(lang);
+  if ('props' in block) return `### ${block.props}\n\n${propsText(block.props, lang)}`;
+  if (block.widget === 'colors') return colorsText(lang);
   return '';
 }
 
@@ -105,10 +122,7 @@ export function pageText(page: Page, lang: Lang): string {
         parts.push(fence(pick(e.react, lang), 'tsx'));
       }
       if (doc.react) parts.push(`## ${t('알아 두기', 'Good to know')}`, list(doc.react));
-      for (const name of doc.props) {
-        parts.push(`## ${name}`, table([t('이름', 'Name'), t('타입', 'Type'), t('기본값', 'Default'), t('설명', 'Description')],
-          propRows(name, lang).map((r) => [`\`${r.name}\`${r.required ? t(' (필수)', ' (required)') : ''}`, `\`${r.type}\``, r.default ? `\`${r.default}\`` : '', r.doc])));
-      }
+      for (const name of doc.props) parts.push(`## ${name}`, propsText(name, lang));
     }
   }
   return `${parts.filter(Boolean).join('\n\n')}\n`;

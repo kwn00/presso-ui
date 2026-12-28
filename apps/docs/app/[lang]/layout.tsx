@@ -2,6 +2,7 @@ import type { Metadata } from 'next';
 import { notFound } from 'next/navigation';
 import type { ReactNode } from 'react';
 import { blendScript } from '@presso-ui/core';
+import { densities, heights, presses, themes } from '@presso-ui/tokens';
 import 'pretendard/dist/web/variable/pretendardvariable-dynamic-subset.css';
 import '@presso-ui/css';
 import '../docs.css';
@@ -24,7 +25,8 @@ export async function generateMetadata({ params }: { params: Promise<{ lang: str
 }
 
 // A shared link such as /ko#roast-click-low-compact wins over the remembered blend, but does not replace it.
-const sharedScript = `var h=location.hash.slice(1).split('-');if(h.length===4&&h.every(function(x){return/^[a-z]+$/.test(x)}))['theme','press','height','density'].forEach(function(k,i){document.documentElement.setAttribute('data-ps-'+k,h[i])})`;
+const known = JSON.stringify([['theme', ['auto', ...Object.keys(themes)]], ['press', Object.keys(presses)], ['height', Object.keys(heights)], ['density', Object.keys(densities)]]);
+const sharedScript = `(function(a){var h=location.hash.slice(1).split('-');if(h.length===4&&a.every(function(x,i){return x[1].indexOf(h[i])>-1}))a.forEach(function(x,i){document.documentElement.setAttribute('data-ps-'+x[0],h[i])})})(${known})`;
 
 export default async function Layout({ children, params }: { children: ReactNode; params: Promise<{ lang: string }> }) {
   const { lang: param } = await params;

@@ -33,7 +33,7 @@ export const guides: Guide[] = [
         ['`theme`', '`auto` `steel` `roast` `matcha` `soda`', ['색. `auto`는 기기 설정에 따라 `steel`이나 `roast`가 돼요', 'Colour. `auto` follows the device: `steel` or `roast`']],
         ['`press`', '`smooth` `bump` `click`', ['내려가는 움직임과 소리', 'How it goes down, and the sound']],
         ['`height`', '`low` `mid` `high`', ['솟은 높이와 모서리의 둥글기', 'How far it is raised, and how round']],
-        ['`density`', '`compact` `regular` `roomy`', ['크기, 간격, 글자', 'Size, gap and text']],
+        ['`density`', '`compact` `regular` `roomy`', ['크기, 간격, 글자. 손가락으로 쓰는 기기에서는 44px보다 작아지지 않아요', 'Size, gap and text. Never below 44px on touch screens']],
       ] } },
       { h: ['소리는 꺼진 채로', 'Sound starts off'] },
       { p: ['누르는 소리는 사용자가 직접 켰을 때만 나요. 소리로만 알 수 있는 정보를 두지 마세요.', 'Presses make a sound only after someone turns it on. Never put information in the sound alone.'] },
@@ -82,28 +82,30 @@ export const guides: Guide[] = [
       { code: 'npm i @presso-ui/react @presso-ui/css' },
       { p: ['컴포넌트는 `@presso-ui/react`에, 스타일은 `@presso-ui/css`에 있어요. Tailwind CSS로 만드는 프로젝트라면 [Tailwind CSS](react/tailwind)를 보세요.', 'Components are in `@presso-ui/react`, styles in `@presso-ui/css`. If your project uses Tailwind CSS, see [Tailwind CSS](react/tailwind).'] },
       { h: ['Next.js', 'Next.js'] },
-      { p: ['`app/layout.tsx`에서 스타일을 불러오고 전체를 `<Presso>`로 감싸세요. 컴포넌트에 `use client`가 들어 있어서 서버 컴포넌트에서도 바로 쓸 수 있어요.', 'Load the styles in `app/layout.tsx` and wrap everything in `<Presso>`. The components carry `use client`, so server components can use them directly.'] },
+      { p: ['`app/layout.tsx`에서 스타일을 불러오고, `<html>`에 테마를 적고, 전체를 `<Presso>`로 감싸세요. 테마를 `<html>`에 적어야 내용이 짧은 화면에서도 바탕이 끝까지 칠해져요.', 'In `app/layout.tsx`, load the styles, put the theme on `<html>` and wrap everything in `<Presso>`. With the theme on `<html>`, the ground reaches the bottom of the screen even when the content is short.'] },
       { code: `import '@presso-ui/css'
 import { Presso } from '@presso-ui/react'
 
 export default function RootLayout({ children }: { children: React.ReactNode }) {
   return (
-    <html lang="«ko|en»">
-      <body style={{ margin: 0 }}>
-        <Presso theme="auto" locale="«ko|en»">{children}</Presso>
+    <html lang="«ko|en»" data-ps-theme="auto">
+      <body>
+        <Presso locale="«ko|en»">{children}</Presso>
       </body>
     </html>
   )
 }` },
+      { p: ['컴포넌트에 `use client`가 들어 있어서 서버 컴포넌트에서도 바로 쓸 수 있어요.', 'The components carry `use client`, so server components can use them directly.'] },
       { h: ['Vite', 'Vite'] },
-      { p: ['`src/main.tsx`에서 똑같이 하면 돼요.', 'Do the same in `src/main.tsx`.'] },
+      { p: ['`index.html`의 `<html>`에 `data-ps-theme="auto"`를 적고, `src/main.tsx`에서 감싸세요. Vite가 만들어 준 `src/index.css`는 지우세요. 바탕색과 버튼 모양을 덮어써요.', 'Put `data-ps-theme="auto"` on `<html>` in `index.html`, then wrap the app in `src/main.tsx`. Remove the `src/index.css` that Vite made. It overrides the ground and the buttons.'] },
+      { code: `<html lang="«ko|en»" data-ps-theme="auto">` },
       { code: `import '@presso-ui/css'
 import { createRoot } from 'react-dom/client'
 import { Presso } from '@presso-ui/react'
 import App from './App'
 
 createRoot(document.getElementById('root')!).render(
-  <Presso theme="auto" locale="«ko|en»">
+  <Presso locale="«ko|en»">
     <App />
   </Presso>,
 )` },
@@ -119,21 +121,21 @@ createRoot(document.getElementById('root')!).render(
     about: ['블렌드를 고르고, 일부만 바꾸고, 내 색으로 만들어요.', 'Choose a blend, change part of it, and use your own colours.'],
     blocks: [
       { h: ['블렌드 고르기', 'Choosing a blend'] },
-      { code: `<Presso theme="roast" press="click" height="low" density="compact" locale="«ko|en»">
-  <App />
-</Presso>` },
+      { p: ['화면 전체의 블렌드는 `<html>`에 적어요.', 'The blend of the whole page goes on `<html>`.'] },
+      { code: `<html data-ps-theme="roast" data-ps-press="click" data-ps-height="low" data-ps-density="compact">` },
       { p: ['값마다 어떻게 달라지는지는 [블렌드](foundation/blend)에서 직접 바꿔 보세요.', 'Try every value yourself on the [blend](foundation/blend) page.'] },
       { h: ['일부만 바꾸기', 'Changing one part'] },
       { p: ['`<Presso>`를 겹쳐 쓰면 안쪽만 바뀌어요. 적지 않은 값은 바깥에서 물려받아요.', 'Nest `<Presso>` to change only what is inside. Anything you leave out is inherited.'] },
-      { code: `<Presso theme="steel">
-  <Page />
-  <Presso density="compact">
-    <OrderTable />
-  </Presso>
+      { code: `<Page />
+<Presso density="compact">
+  <OrderTable />
 </Presso>` },
+      { props: 'PressoProps' },
       { h: ['내 색으로 만들기', 'Using your own colours'] },
       { p: ['가까운 테마에서 시작해 필요한 색만 바꾸세요. `checkTheme`이 읽기 어려운 짝을 알려 줘요.', 'Start from the nearest theme and change what you need. `checkTheme` lists any pair that is hard to read.'] },
-      { code: `import { Presso, themes, checkTheme } from '@presso-ui/react'
+      { code: 'npm i @presso-ui/tokens' },
+      { code: `import { Presso } from '@presso-ui/react'
+import { themes, checkTheme } from '@presso-ui/tokens'
 
 const mine = {
   ...themes.steel,
@@ -144,10 +146,13 @@ const mine = {
 
 console.log(checkTheme(mine)) // «[]이면 통과|[] means it passes»
 
-<Presso theme={mine}>…</Presso>` },
+<Presso theme={mine} style={{ minHeight: '100dvh' }}>…</Presso>` },
+      { p: ['색은 `#ffb300`처럼 16진수로 적으세요. 다른 표기는 대비를 잴 수 없어서, `checkTheme`이 `NaN`으로 알려 줘요. 내 색은 `<html>`에 적을 수 없으니 높이를 직접 채워 주세요.', 'Write colours in hex, such as `#ffb300`. Contrast cannot be measured in any other form, and `checkTheme` reports it as `NaN`. Your own colours cannot go on `<html>`, so fill the height yourself.'] },
       { h: ['고른 블렌드 기억하기', 'Remembering a choice'] },
       { p: ['`saveBlend`로 저장하고 `<head>`에 `blendScript`를 넣으면, 다시 왔을 때 깜빡임 없이 고른 모습으로 열려요. 이때 `<Presso>`에는 값을 적지 마세요. `<html>`의 값을 물려받아야 하거든요.', 'Store it with `saveBlend` and put `blendScript` in `<head>`, and the next visit opens in that blend without a flash. Leave the values off `<Presso>`, so that it inherits from `<html>`.'] },
-      { code: `import { Presso, blendScript } from '@presso-ui/react'
+      { code: 'npm i @presso-ui/core' },
+      { code: `import { blendScript } from '@presso-ui/core'
+import { Presso } from '@presso-ui/react'
 
 <html lang="«ko|en»" data-ps-theme="auto" suppressHydrationWarning>
   <head>
@@ -220,13 +225,14 @@ import '@presso-ui/css'` },
       { p: ['`@presso-ui/css`의 규칙은 모두 `@layer presso` 안에 있어요. 레이어 밖에 쓴 규칙은 늘 레이어 안의 규칙을 이기니까, 내 CSS는 따로 할 일 없이 먹혀요.', 'Everything in `@presso-ui/css` sits in `@layer presso`. Rules outside a layer always beat rules inside one, so your CSS wins with nothing to set up.'] },
       { code: `.my-button { border-radius: 99px; }` },
       { h: ['초기화 CSS는 앞 레이어에', 'Put resets in an earlier layer'] },
-      { p: ['같은 이유로 초기화 CSS도 프레소를 이겨요. `* { margin: 0 }` 같은 규칙이 버튼의 옆면 자리를 지우지 않도록 앞선 레이어에 넣어 주세요.', 'For the same reason a reset beats Presso too. Put rules like `* { margin: 0 }` in an earlier layer, or they remove the room for a button’s side.'] },
+      { p: ['같은 이유로 초기화 CSS도 프레소를 이겨요. `* { margin: 0 }` 같은 규칙이 버튼의 옆면 자리를 지우지 않도록 앞선 레이어에 넣어 주세요. 이 파일은 **`@presso-ui/css`보다 먼저** 불러와야 해요. 레이어의 순서는 처음 나온 순서로 정해지거든요.', 'For the same reason a reset beats Presso too. Put rules like `* { margin: 0 }` in an earlier layer, or they remove the room for a button’s side. Load this file **before `@presso-ui/css`**, because layers are ordered by when they first appear.'] },
       { code: `@layer reset, presso;
 
 @layer reset {
   * { margin: 0; }
 }` },
-      { p: ['Tailwind CSS를 쓰면 순서가 이미 맞춰져 있어서 이 설정이 필요 없어요.', 'With Tailwind CSS the order is already right, and you can skip this.'] },
+      { p: ['Tailwind CSS를 v3로 쓰고 있다면 `@tailwind base`를 `@layer reset` 안에 넣어 주세요. 그러지 않으면 버튼의 바탕이 사라져요.', 'On Tailwind CSS v3, put `@tailwind base` inside `@layer reset`. Otherwise buttons lose their surface.'] },
+      { p: ['Tailwind CSS v4를 쓰면 순서가 이미 맞춰져 있어서 이 설정이 필요 없어요.', 'With Tailwind CSS v4 the order is already right, and you can skip this.'] },
     ],
   },
   {
@@ -235,11 +241,15 @@ import '@presso-ui/css'` },
     blocks: [
       { h: ['불러오기', 'Load it'] },
       { p: ['빌드 도구가 없어도 돼요. 파일 하나를 불러오고 `<body>`에 `ps`를 붙이세요.', 'No build tool needed. Load one file and put `ps` on `<body>`.'] },
-      { code: `<html lang="«ko|en»" data-ps-theme="auto" data-ps-press="bump" data-ps-height="mid" data-ps-density="regular">
+      { code: `<!doctype html>
+<html lang="«ko|en»" data-ps-theme="auto" data-ps-press="bump" data-ps-height="mid" data-ps-density="regular">
   <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>«내 페이지|My page»</title>
     <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@presso-ui/css@0.2/dist/presso.css">
   </head>
-  <body class="ps" style="margin:0">
+  <body class="ps">
     <button class="ps-btn ps-accent">«저장|Save»</button>
   </body>
 </html>` },
@@ -249,6 +259,7 @@ import '@presso-ui/css'` },
   import { startPresso, toast } from 'https://cdn.jsdelivr.net/npm/@presso-ui/core@0.2/dist/index.js'
   startPresso()
 </script>` },
+      { p: ['번들러가 있으면 `npm i @presso-ui/core`로 설치하고, 주소 대신 `@presso-ui/core`에서 불러오세요. 아래 예시도 마찬가지예요.', 'With a bundler, run `npm i @presso-ui/core` and import from `@presso-ui/core` instead of the address. The same goes for the samples below.'] },
       { h: ['부품별 마크업', 'Markup by component'] },
       { p: ['언제 쓰는지는 부품마다 있는 가이드를 보세요.', 'For when to use each one, see its guide.'] },
       { markup: true },
@@ -267,7 +278,7 @@ import '@presso-ui/css'` },
         ['“프레소로 주문 목록 화면을 만들어 줘”', '“Build an order list with Presso”'],
         ['“이 화면이 프레소 규칙에 맞는지 봐 줘”', '“Does this screen follow the Presso rules?”'],
       ] },
-      { p: ['스킬은 이 사이트의 최신 문서를 읽고 답해요. 고치려면 `npx skills update`, 지우려면 `npx skills remove presso-ui`를 쓰세요.', 'The skill reads the latest docs on this site. Use `npx skills update` to update it and `npx skills remove presso-ui` to take it out.'] },
+      { p: ['스킬은 이 사이트의 최신 문서를 읽고 답해요. 최신 버전으로 바꾸려면 `npx skills update`, 지우려면 `npx skills remove presso-ui`를 쓰세요.', 'The skill reads the latest docs on this site. Use `npx skills update` to update it and `npx skills remove presso-ui` to take it out.'] },
       { h: ['AI가 읽는 문서', 'Docs for models'] },
       { p: ['사람이 보는 문서와 같은 원본에서 나와요. 어떤 페이지든 주소 끝에 `.md`를 붙이면 글만 볼 수 있어요.', 'They come from the same source as these pages. Add `.md` to any address to get plain text.'] },
       { table: { head: [['주소', 'Address'], ['내용', 'What it holds']], rows: [
@@ -282,8 +293,23 @@ import '@presso-ui/css'` },
     about: ['버전마다 달라진 것을 적어요.', 'What is different in each version.'],
     blocks: [
       { h: ['0.2.1', '0.2.1'] },
+      { p: ['실제로 쓰면서 부딪힐 문제를 모아 고쳤어요.', 'Fixes for problems you would run into in real use.'] },
       { list: [
-        ['고침: `<html>`에 적은 `height="low"`, `press="smooth"`, `density="compact"`가 무시되고 기본값으로 나오던 문제를 고쳤어요.', 'Fixed: `height="low"`, `press="smooth"` and `density="compact"` were ignored when set on `<html>`, and the default showed instead.'],
+        ['`<html>`에 적은 `height="low"`, `press="smooth"`, `density="compact"`가 무시되지 않아요.', '`height="low"`, `press="smooth"` and `density="compact"` are no longer ignored on `<html>`.'],
+        ['최신 TypeScript에서 `import \'@presso-ui/css\'`가 오류를 내지 않아요.', '`import \'@presso-ui/css\'` type checks on current TypeScript.'],
+        ['꾹 누르기: 손가락을 버튼 밖으로 빼면 멈추고, 도중에 꺼지거나 사라진 버튼은 실행되지 않아요. 스크린 리더에서도 두 번 눌러 실행할 수 있어요.', 'Hold: sliding off the button stops it, and a button that is turned off or removed meanwhile does nothing. Screen readers can confirm with a second press.'],
+        ['긴 버튼 글자가 화면 밖으로 나가지 않고 줄을 바꿔요.', 'Long button labels wrap instead of running off the screen.'],
+        ['확인창: `dismissible={false}`가 Esc를 여러 번 눌러도 닫히지 않고, 바깥을 눌러 닫을 때 뒤에 있는 것이 같이 눌리지 않아요. 파일 고르기를 취소해도 닫히지 않아요.', 'Dialog: `dismissible={false}` holds however often Escape is pressed, a press outside no longer reaches what is underneath, and cancelling a file picker does not close it.'],
+        ['확인창이 열려 있어도 알림의 되돌리기를 누를 수 있어요. 누르려고 하는 동안에는 알림이 사라지지 않아요.', 'A toast’s Undo works while a dialog is open, and the toast waits while you are about to press it.'],
+        ['입력창에 첫 오류가 나타날 때 쓰던 글자가 지워지지 않아요.', 'A field keeps what was typed when its first error appears.'],
+        ['`asChild`가 `onClick`, `onHold`, `busy`, `disabled`, `ref`, `style`을 링크에 전해요.', '`asChild` passes `onClick`, `onHold`, `busy`, `disabled`, `ref` and `style` on to the link.'],
+        ['겹쳐 쓴 `<Presso>`가 언어와 소리를 바깥에서 물려받아요. `lang`은 `locale`을 적었을 때만 붙어요.', 'A nested `<Presso>` inherits language and sound. `lang` is written only when `locale` is given.'],
+        ['달력이 바깥에서 바꾼 날짜를 따라가고, 서버에서 그린 화면과 어긋나지 않아요.', 'Calendar follows a date set from outside, and no longer disagrees with server-rendered pages.'],
+        ['`Calendar`와 `Choice`의 `value`에 `null`을 넘겨 고른 것을 지울 수 있어요. 폼을 초기화하면 `Choice`, `Chips`, `Slider`, `Stepper`도 처음으로 돌아가요.', '`Calendar` and `Choice` take `null` to clear the choice. Resetting a form also resets `Choice`, `Chips`, `Slider` and `Stepper`.'],
+        ['Windows 고대비 화면에서도 버튼과 고른 상태가 보여요. 꺼진 입력창은 꺼져 보여요.', 'Buttons and chosen states show in Windows high contrast, and disabled fields look disabled.'],
+        ['`checkTheme`이 읽을 수 없는 색과 흐린 글자까지 확인해요. `soda`의 보조 글자와 오류 색이 조금 밝아졌어요.', '`checkTheme` also reports colours it cannot read and text that is drawn fainter. The quieter text and errors in `soda` are slightly lighter.'],
+        ['새로 생김: `Tooltip`의 `align`, `Stepper`의 `name`, `AccordionItem`의 `id`', 'New: `align` on `Tooltip`, `name` on `Stepper`, `id` on `AccordionItem`'],
+        ['달라짐: `<html>`에 `data-ps-theme`을 적으면 바탕이 화면 끝까지 칠해지고 `<body>`의 여백이 없어져요. 버튼 높이는 `min-height`로 정해서, 더 낮게 만들려면 `min-height`를 바꿔야 해요.', 'Changed: `data-ps-theme` on `<html>` paints the whole page and removes the margin of `<body>`. Button height is now a `min-height`, so change that to make one shorter.'],
       ] },
       { h: ['0.2.0', '0.2.0'] },
       { list: [

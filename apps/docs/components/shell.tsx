@@ -1,12 +1,15 @@
 'use client';
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
-import { useRef, type ReactNode } from 'react';
+import { useRef, type MouseEvent, type ReactNode } from 'react';
 import { IconDown, Presso } from '@presso-ui/react';
 import type { Lang } from '../content/types';
 import { useSound } from './store';
 
 export interface NavSection { id: string; name: string; first: string; groups: { name: string; items: { path: string; name: string }[] }[] }
+
+/** Changing language loads a new document, whose script restores the blend. A shared one travels in the hash. */
+const keepBlend = (event: MouseEvent<HTMLAnchorElement>) => { event.currentTarget.hash = location.hash; };
 
 export function Shell({ lang, nav, repo, children }: { lang: Lang; nav: NavSection[]; repo: string; children: ReactNode }) {
   const t = (ko: string, en: string) => (lang === 'ko' ? ko : en);
@@ -33,8 +36,8 @@ export function Shell({ lang, nav, repo, children }: { lang: Lang; nav: NavSecti
           <a href={repo}>GitHub</a>
         </nav>
         <div className="lang" role="group" aria-label="Language / 언어">
-          <Link className="ps-btn ps-low" href={`/ko/${here}`} hrefLang="ko" lang="ko" aria-current={lang === 'ko' ? 'page' : undefined} scroll={false}>한국어</Link>
-          <Link className="ps-btn ps-low" href={`/en/${here}`} hrefLang="en" lang="en" aria-current={lang === 'en' ? 'page' : undefined} scroll={false}>English</Link>
+          <a className="ps-btn ps-low" href={`/ko${here && `/${here}`}`} hrefLang="ko" lang="ko" aria-current={lang === 'ko' ? 'page' : undefined} onClick={keepBlend}>한국어</a>
+          <a className="ps-btn ps-low" href={`/en${here && `/${here}`}`} hrefLang="en" lang="en" aria-current={lang === 'en' ? 'page' : undefined} onClick={keepBlend}>English</a>
         </div>
       </header>
       {section ? (

@@ -18,6 +18,8 @@ import { Presso, Button } from '@presso-ui/react'
 In HTML:
 
 ```html
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@presso-ui/css@0.2/dist/presso.css">
+
 <html data-ps-theme="steel" data-ps-press="bump" data-ps-height="mid" data-ps-density="regular">
 <body class="ps">
   <button class="ps-btn ps-accent">Save</button>
@@ -25,9 +27,9 @@ In HTML:
 </body>
 ```
 
-Everything sits in `@layer presso`, so any rule of yours outside a layer wins. That includes resets: put `* { … }` resets in a layer that comes before `presso`.
+Everything sits in `@layer presso`, so any rule of yours outside a layer wins. That includes resets: put `* { … }` resets in a layer, and load that file before this one, because layers are ordered by when they first appear.
 
-모든 규칙은 `@layer presso` 안에 있어서, 레이어 밖에 쓴 규칙이 항상 이겨요. 초기화 CSS도 마찬가지라서 `* { … }` 같은 규칙은 `presso`보다 앞선 레이어에 넣어 주세요.
+모든 규칙은 `@layer presso` 안에 있어서, 레이어 밖에 쓴 규칙이 항상 이겨요. 초기화 CSS도 마찬가지라서 `* { … }` 같은 규칙은 레이어에 넣고, 이 파일보다 먼저 불러와 주세요. 레이어의 순서는 처음 나온 순서로 정해져요.
 
 `@presso-ui/css/base.css` has the tokens alone.
 

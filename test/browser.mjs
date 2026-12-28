@@ -95,6 +95,66 @@ async function axes() {
   return `axes: ${count} values apply on <html> and inside`;
 }
 
+/** States and settings that only a real browser shows, in both stylesheets. */
+async function states() {
+  for (const sheet of ['css', 'tailwind']) {
+    const css = readFileSync(sheet === 'css' ? join(root, 'packages/css/dist/presso.css') : join(tmp, 'out.css'), 'utf8');
+    const open = async (body, options = {}) => {
+      const ctx = await browser.newContext({ viewport: { width: 640, height: 500 }, ...options });
+      const p = await ctx.newPage();
+      await p.setContent(`<!doctype html><html lang="en"><meta name="viewport" content="width=device-width"><style>${css}</style><style>*{transition:none!important;animation:none!important}</style><body class="ps" style="margin:0;padding:16px">${body}`);
+      return p;
+    };
+    const look = (el) => { const c = getComputedStyle(el); return [c.backgroundColor, c.color, c.transform].join(); };
+
+    // Hovering must not undo a state.
+    const attrs = ['aria-pressed="true"', 'aria-current="page"', 'disabled', 'aria-disabled="true"'];
+    const tones = ['', 'ps-accent', 'ps-solid', 'ps-low'];
+    let p = await open(tones.flatMap((tone) => attrs.map((attr) => `<button class="ps-btn ${tone}" ${attr}>x</button>`)).join(' '));
+    for (const button of await p.locator('button').all()) {
+      const rest = await button.evaluate(look);
+      await button.hover({ force: true });
+      assert.equal(await button.evaluate(look), rest, `${sheet}: hover changes ${await button.evaluate((el) => el.outerHTML)}`);
+    }
+
+    // hidden hides, and long labels stay on a small screen.
+    const long = 'Can I change the address after I have already ordered something?';
+    p = await open(`<div class="ps-row" hidden>x</div><button class="ps-btn" hidden>x</button><div class="ps-error" hidden>x</div>
+      <button class="ps-btn">${long}</button><div class="ps-row"><button class="ps-btn">${long}</button><button class="ps-btn ps-wide">Save and leave</button></div>
+      <details class="ps-accordion"><summary class="ps-btn ps-block"><span>${long}</span></summary></details><span class="ps-tip" style="float:right"><button class="ps-btn ps-square" aria-label="a">x</button><span role="tooltip">A rather long name for it</span></span>`, { viewport: { width: 320, height: 600 } });
+    assert.equal(await p.locator('[hidden]:visible').count(), 0, `${sheet}: hidden is visible`);
+    assert.equal(await p.evaluate(() => document.documentElement.scrollWidth), 320, `${sheet}: scrolls sideways at 320px`);
+
+    // Taking hold of the slider's thumb does not move it.
+    for (const value of [0, 50, 100]) {
+      p = await open(`<div class="ps-slider" style="--ps-value:${value}"><i></i><input type="range" value="${value}" aria-label="a"><output class="ps-cap">${value}</output></div>`);
+      const box = await p.locator('output').boundingBox();
+      for (const x of [6, box.width / 2, box.width - 6]) {
+        await p.mouse.click(box.x + x, box.y + 20);
+        assert.equal(await p.locator('input').inputValue(), String(value), `${sheet}: the thumb jumps from ${value}`);
+      }
+    }
+
+    // Big enough for a finger, at any density.
+    p = await open('<div data-ps-density="compact"><button class="ps-btn">x</button><button class="ps-btn ps-low">x</button><button class="ps-btn ps-low ps-square">x</button><div class="ps-calendar-grid"><button class="ps-day">1</button></div></div>', { hasTouch: true, isMobile: true });
+    for (const [i, height] of (await p.locator('button').evaluateAll((all) => all.map((el) => el.offsetHeight))).entries()) assert(height >= 44, `${sheet}: button ${i} is ${height}px on touch`);
+
+    // Without backgrounds and shadows, there are still edges, and a choice still shows.
+    p = await open('<button class="ps-btn">x</button><button class="ps-btn" aria-pressed="true">x</button><input class="ps-input" aria-label="a"><label class="ps-check"><input type="checkbox"><i></i></label>', { forcedColors: 'active' });
+    const edges = await p.locator('.ps-btn, .ps-input, .ps-check > i').evaluateAll((all) => all.map((el) => getComputedStyle(el).borderTopWidth));
+    assert.deepEqual(edges, ['1px', '1px', '1px', '1px'], `${sheet}: no edges in high contrast`);
+    const [plain, chosen] = await p.locator('.ps-btn').evaluateAll((all) => all.map((el) => getComputedStyle(el).backgroundColor));
+    assert.notEqual(plain, chosen, `${sheet}: a choice does not show in high contrast`);
+
+    // A theme on <html> reaches the bottom of the page.
+    p = await open('x');
+    await p.evaluate(() => { document.documentElement.dataset.psTheme = 'roast'; document.body.removeAttribute('style'); });
+    assert.deepEqual(await p.evaluate(() => [getComputedStyle(document.documentElement).backgroundColor, getComputedStyle(document.body).margin]), ['rgb(25, 26, 28)', '0px']);
+    for (const ctx of browser.contexts()) if (ctx.pages().includes(p)) await ctx.close();
+  }
+  return 'states: hover, hidden, 320px, slider, touch size, high contrast, whole page';
+}
+
 const port = 4310;
 const base = `http://localhost:${port}`;
 async function serve() {
@@ -143,6 +203,41 @@ async function pages() {
   return `docs: ${paths.length} pages, no errors, axe clean`;
 }
 
+/** What a finger does. */
+async function touch() {
+  const ctx = await browser.newContext({ viewport: { width: 390, height: 800 }, hasTouch: true, isMobile: true });
+  const p = await ctx.newPage();
+  const cdp = await ctx.newCDPSession(p);
+  const finger = (type, x, y) => cdp.send('Input.dispatchTouchEvent', { type, touchPoints: type === 'touchEnd' ? [] : [{ x, y }] });
+  await p.goto(`${base}/en/react/components/button`, { waitUntil: 'networkidle' });
+  const hold = p.getByRole('button', { name: 'Hold to delete' });
+  await hold.scrollIntoViewIfNeeded();
+  const box = await hold.boundingBox();
+  const [x, y] = [box.x + 20, box.y + 3];
+  await finger('touchStart', x, y);
+  await p.waitForTimeout(200);
+  await finger('touchMove', x, y + 200);
+  await p.waitForTimeout(1000);
+  await finger('touchEnd');
+  assert.equal(await p.locator('.ps-toast').count(), 0, 'sliding a finger off must stop a hold');
+  await finger('touchStart', x, y);
+  await finger('touchMove', x + 1, y - 2);
+  await p.waitForTimeout(1000);
+  await finger('touchEnd');
+  assert.equal(await p.locator('.ps-toast').textContent(), 'Deleted', 'a slightly shaky hold still counts');
+
+  await p.goto(`${base}/en/react/components/dialog`, { waitUntil: 'networkidle' });
+  await p.getByRole('button', { name: 'Open dialog' }).tap();
+  await p.evaluate(() => scrollTo(0, 0));
+  const link = await p.locator('.mark').boundingBox();
+  await p.touchscreen.tap(link.x + 10, link.y + 10);
+  await p.waitForTimeout(300);
+  assert.equal(await p.getByRole('dialog').count(), 0, 'a tap outside closes a dialog');
+  assert.match(p.url(), /dialog$/, 'and does not press what is underneath');
+  await ctx.close();
+  return 'touch: slide off, shaky hold, tap outside a dialog';
+}
+
 async function behaviour() {
   const ctx = await browser.newContext({ viewport: { width: 1200, height: 850 }, locale: 'en-US' });
   const p = await ctx.newPage();
@@ -178,6 +273,9 @@ async function behaviour() {
   await p.waitForSelector('.page');
   const ground = () => p.evaluate(() => getComputedStyle(document.querySelector('.page')).backgroundColor);
   assert.equal(await ground(), 'rgb(25, 26, 28)', 'the blend is there before hydration');
+  await Promise.all([p.waitForURL(/\/ko\//), p.getByRole('link', { name: '한국어' }).click()]);
+  await p.waitForSelector('.page');
+  assert.equal(await ground(), 'rgb(25, 26, 28)', 'changing language keeps the blend');
   await p.goto(`${base}/en#matcha-click-high-roomy`, { waitUntil: 'networkidle' });
   assert.equal(await ground(), 'rgb(170, 199, 155)', 'a shared link wins');
   await p.goto(`${base}/en/react/install`, { waitUntil: 'networkidle' });
@@ -195,7 +293,7 @@ async function behaviour() {
 }
 
 const server = only === 'styles' ? undefined : await serve();
-const jobs = [parity(), axes(), ...(server ? [behaviour(), pages()] : [])];
+const jobs = [parity(), axes(), states(), ...(server ? [behaviour(), touch(), pages()] : [])];
 const results = await Promise.allSettled(jobs);
 for (const r of results) console.log(r.status === 'fulfilled' ? `ok   ${r.value}` : `FAIL ${r.reason.message}`);
 await browser.close();

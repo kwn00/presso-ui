@@ -1,12 +1,15 @@
 // Reads prop tables out of packages/react, so that the docs cannot drift from the code.
 import { readFileSync, writeFileSync, mkdirSync } from 'node:fs';
 import ts from 'typescript';
+import { densities, heights, presses, themes } from '@presso-ui/tokens';
 
 const read = (path) => ts.createSourceFile(path, readFileSync(new URL(path, import.meta.url), 'utf8'), ts.ScriptTarget.Latest, true, ts.ScriptKind.TSX);
-const files = ['../../../packages/react/src/index.tsx', '../../../packages/core/src/index.ts'].map(read);
+const files = ['../../../packages/react/src/index.tsx', '../../../packages/react/src/words.ts', '../../../packages/core/src/index.ts'].map(read);
 const interfaces = {};
 const defaults = {};
 const aliases = {};
+const union = (table) => Object.keys(table).map((key) => `'${key}'`).join(' | ');
+const blend = { theme: `'auto' | ${union(themes)}`, press: union(presses), height: union(heights), density: union(densities) };
 const text = (node) => node.getText().replace(/\s+/g, ' ');
 
 const visit = (node) => {
@@ -36,7 +39,7 @@ files.forEach(visit);
 
 const out = {};
 for (const [name, { bases, props }] of Object.entries(interfaces)) {
-  const spelled = (p) => ({ ...p, type: aliases[p.type] ?? p.type });
+  const spelled = (p) => ({ ...p, type: aliases[p.type] ?? p.type.replace(/Blend\['(\w+)'\]/g, (_, key) => blend[key]) });
   const all = [...props, ...bases.flatMap((base) => interfaces[base]?.props ?? [])];
   out[name] = all.map(spelled).map((p) => ({ ...p, default: defaults[name]?.[p.name] }));
 }

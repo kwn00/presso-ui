@@ -68,12 +68,33 @@ export function startPresso(): () => void {
   };
 }
 
+/** The dialog on top, if a modal one is open. Everything outside it is inert. */
+function openModal(): Element | undefined {
+  try {
+    return document.activeElement?.closest('dialog:modal') ?? [...document.querySelectorAll('dialog:modal')].at(-1);
+  } catch {
+    return undefined; // No support for :modal.
+  }
+}
+
+/** The Presso root the reader is in. The outermost one, because an inner one may only restyle a part. */
+function currentRoot(): Element {
+  let own = document.activeElement?.closest('.ps');
+  while (own?.parentElement?.closest('.ps')) own = own.parentElement.closest('.ps');
+  const all = [...document.querySelectorAll('.ps')];
+  return own ?? all.find((el) => el.getClientRects().length > 0) ?? all[0] ?? document.body;
+}
+
+/** How far a finger or a mouse may stray from a hold button before it counts as letting go. */
+const STRAY = 10;
+
 function listen(doc: Document) {
   const controller = new AbortController();
   const { signal } = controller;
   const view = doc.defaultView!;
-  const on = <K extends keyof DocumentEventMap>(type: K, handler: (event: DocumentEventMap[K]) => void, capture = false) =>
-    doc.addEventListener(type, handler, { signal, capture, passive: type === 'touchstart' });
+  // In the capture phase, so that a wrapper that stops an event cannot leave a button stuck or a hold running.
+  const on = <K extends keyof DocumentEventMap>(type: K, handler: (event: DocumentEventMap[K]) => void) =>
+    doc.addEventListener(type, handler, { signal, capture: true, passive: type === 'touchstart' || type === 'pointermove' });
 
   // Press: keep a quick tap down long enough to be seen.
   const pressed = new Map<Element, number>();
@@ -95,8 +116,11 @@ function listen(doc: Document) {
   };
 
   // Hold
-  let held: { el: HTMLElement; frame: number } | undefined;
+  let held: { el: HTMLElement; frame: number; byKey: boolean } | undefined;
   let lastInput = -Infinity;
+  let virtual = false;
+  // After a hold by key, that key is still down. It must not go on to press whatever gets focus next.
+  let keyStillDown = false;
   const letGo = () => {
     if (!held) return;
     cancelAnimationFrame(held.frame);
@@ -105,25 +129,29 @@ function listen(doc: Document) {
     held = undefined;
   };
   const complete = (el: HTMLElement) => {
+    keyStillDown = held?.byKey ?? false;
     letGo();
     el.dispatchEvent(new CustomEvent(HOLD_EVENT, { bubbles: true }));
   };
-  const hold = (el: HTMLElement | null) => {
+  const hold = (el: HTMLElement | null, byKey: boolean) => {
     if (!el || held || isOff(el)) return;
     const time = Number(el.dataset.psHoldTime) || 800;
     const start = performance.now();
     const step = () => {
       if (!held) return;
+      // The button may have been turned off or taken away since the hold began.
+      if (!el.isConnected || isOff(el)) return letGo();
       const amount = Math.min(1, (performance.now() - start) / time);
       el.style.setProperty('--ps-held', String(amount));
       el.toggleAttribute('data-ps-hot', amount > 0.45);
       if (amount === 1) complete(el);
       else held.frame = requestAnimationFrame(step);
     };
-    held = { el, frame: requestAnimationFrame(step) };
+    held = { el, byKey, frame: requestAnimationFrame(step) };
   };
-  // Screen readers and voice control click without holding. They confirm with a second click.
+  // Screen readers, voice control and switches click without holding. They confirm with a second click.
   let armed: { el: HTMLElement; timer: ReturnType<typeof setTimeout> } | undefined;
+  let announcer: HTMLElement | undefined;
   const disarm = () => {
     if (!armed) return;
     clearTimeout(armed.timer);
@@ -131,7 +159,6 @@ function listen(doc: Document) {
     announcer?.remove();
     announcer = undefined;
   };
-  let announcer: HTMLElement | undefined;
   const virtualClick = (el: HTMLElement) => {
     if (armed?.el === el) {
       disarm();
@@ -142,7 +169,7 @@ function listen(doc: Document) {
     announcer = doc.createElement('div');
     announcer.className = 'ps-sr';
     announcer.setAttribute('role', 'status');
-    doc.body.append(announcer);
+    (openModal() ?? doc.body).append(announcer);
     const text = el.dataset.psConfirm ?? (doc.documentElement.lang.startsWith('ko') ? '한 번 더 누르면 실행돼요' : 'Press again to confirm');
     const node = announcer;
     setTimeout(() => (node.textContent = text), 50);
@@ -151,35 +178,57 @@ function listen(doc: Document) {
 
   const target = (event: Event) => (event.target instanceof Element ? event.target : null);
   on('pointerdown', (event) => {
+    // Assistive technology sends a whole mouse press at once and with no pressure. A real mouse reports 0.5.
+    virtual = event.pointerType === 'mouse' && event.pressure === 0;
+    if (virtual) {
+      lastInput = -Infinity;
+      return;
+    }
     lastInput = performance.now();
     if (event.button !== 0) return;
     down(target(event)?.closest(PRESSABLE) ?? null);
-    hold(target(event)?.closest<HTMLElement>('.ps-hold') ?? null);
+    hold(target(event)?.closest<HTMLElement>('.ps-hold') ?? null, false);
+  });
+  // By position, not by leaving: a cap moves down as it is pressed, and touch never leaves what it started on.
+  on('pointermove', (event) => {
+    if (!held || held.byKey) return;
+    const box = held.el.getBoundingClientRect();
+    if (event.clientX < box.left - STRAY || event.clientX > box.right + STRAY || event.clientY < box.top - STRAY || event.clientY > box.bottom + STRAY) letGo();
   });
   on('keydown', (event) => {
+    virtual = false;
+    if (keyStillDown && event.repeat && isActivation(event)) {
+      event.preventDefault();
+      return;
+    }
     lastInput = performance.now();
     if (event.key === 'Escape') target(event)?.closest('.ps-tip')?.setAttribute('data-dismissed', '');
     if (!isActivation(event) || event.repeat) return;
     down(target(event)?.closest(PRESSABLE) ?? null);
-    hold(target(event)?.closest<HTMLElement>('.ps-hold') ?? null);
+    hold(target(event)?.closest<HTMLElement>('.ps-hold') ?? null, true);
   });
   const end = () => {
-    lastInput = performance.now();
+    if (!virtual) lastInput = performance.now();
     release();
     letGo();
   };
+  const keyUp = () => {
+    keyStillDown = false;
+    end();
+  };
   on('pointerup', end);
   on('pointercancel', end);
-  on('keyup', end);
-  view.addEventListener('blur', end, { signal });
+  on('keyup', keyUp);
+  view.addEventListener('blur', keyUp, { signal });
   on('touchstart', () => {});
   on('pointerout', (event) => {
-    const el = target(event)?.closest('.ps-hold');
-    if (held && el === held.el && !(event.relatedTarget instanceof Node && el.contains(event.relatedTarget))) letGo();
     const tip = target(event)?.closest('.ps-tip');
     if (tip && !(event.relatedTarget instanceof Node && tip.contains(event.relatedTarget))) tip.removeAttribute('data-dismissed');
   });
-  on('focusout', (event) => target(event)?.closest('.ps-tip')?.removeAttribute('data-dismissed'));
+  on('focusout', (event) => {
+    if (held?.byKey && event.target === held.el) letGo();
+    target(event)?.closest('.ps-tip')?.removeAttribute('data-dismissed');
+  });
   on('contextmenu', (event) => {
     if (target(event)?.closest('.ps-hold')) event.preventDefault();
   });
@@ -193,18 +242,33 @@ function listen(doc: Document) {
     }
     const step = target(event)?.closest<HTMLElement>('[data-ps-step]');
     const input = step?.closest('.ps-stepper')?.querySelector('input');
-    if (step && input) {
+    if (!step || !input) return;
+    event.preventDefault(); // A button without a type would submit the form.
+    if (isOff(step) || input.disabled || input.readOnly) return;
+    const before = input.value;
+    try {
       if (Number(step.dataset.psStep) > 0) input.stepUp();
       else input.stepDown();
-      input.dispatchEvent(new Event('input', { bubbles: true }));
-      input.dispatchEvent(new Event('change', { bubbles: true }));
+    } catch {
+      return; // step="any" has no next value.
     }
-  }, true);
-  on('input', (event) => {
-    const input = target(event);
-    const slider = input?.closest<HTMLElement>('.ps-slider');
-    if (slider && input instanceof HTMLInputElement && !slider.hasAttribute('data-ps-controlled')) syncSlider(slider, input);
+    if (input.value === before) return;
+    input.dispatchEvent(new Event('input', { bubbles: true }));
+    input.dispatchEvent(new Event('change', { bubbles: true }));
   });
+
+  // Sliders written in HTML. React draws its own.
+  const syncAll = (within: ParentNode) => within.querySelectorAll<HTMLElement>('.ps-slider:not([data-ps-controlled]):has(> input)').forEach((slider) => syncSlider(slider));
+  on('input', (event) => {
+    const slider = target(event)?.closest<HTMLElement>('.ps-slider:not([data-ps-controlled])');
+    if (slider && event.target instanceof HTMLInputElement) syncSlider(slider, event.target);
+  });
+  on('reset', (event) => {
+    const form = target(event);
+    if (form) setTimeout(() => syncAll(form));
+  });
+  view.addEventListener('pageshow', () => syncAll(doc), { signal });
+  syncAll(doc);
 
   return () => {
     end();
@@ -237,12 +301,30 @@ export function toast(message: string, { duration = 4000, action }: ToastOptions
   el.className = 'ps-toast';
   el.setAttribute('role', 'status');
   el.append(Object.assign(document.createElement('span'), { textContent: message }));
+
   let timer: ReturnType<typeof setTimeout> | undefined;
+  let back: Element | null = null;
   const close = () => {
     clearTimeout(timer);
+    moved?.disconnect();
+    if (el.contains(document.activeElement) && back instanceof HTMLElement) back.focus();
     el.remove();
     if (clear === close) clear = undefined;
   };
+  // Time stands still while someone is reading or about to press the button.
+  const wait = () => {
+    clearTimeout(timer);
+    if (duration > 0 && Number.isFinite(duration)) timer = setTimeout(close, duration);
+  };
+  const hold = () => clearTimeout(timer);
+  el.addEventListener('pointerenter', hold);
+  el.addEventListener('pointerleave', wait);
+  el.addEventListener('focusin', (event) => {
+    hold();
+    if (event.relatedTarget instanceof Element && !el.contains(event.relatedTarget)) back = event.relatedTarget;
+  });
+  el.addEventListener('focusout', wait);
+
   if (action) {
     const button = document.createElement('button');
     button.type = 'button';
@@ -254,13 +336,28 @@ export function toast(message: string, { duration = 4000, action }: ToastOptions
     };
     el.append(button);
   }
-  // Inside a Presso root, so that it takes that theme. The top layer keeps it above an open dialog.
-  (document.querySelector('.ps') ?? document.body).append(el);
-  if (typeof el.showPopover === 'function') {
+
+  // The top layer keeps it above everything. Inside a Presso root it takes that theme.
+  const show = (host: Element) => {
+    host.append(el);
+    if (typeof el.showPopover !== 'function') return;
     el.popover = 'manual';
     el.showPopover();
+  };
+  // A modal dialog makes everything else inert, so the toast has to live inside it, and move out when it goes.
+  const modal = openModal() as HTMLDialogElement | undefined;
+  let moved: MutationObserver | undefined;
+  if (modal) {
+    moved = new MutationObserver(() => {
+      if (modal.isConnected && modal.open) return;
+      moved?.disconnect();
+      el.style.animation = 'none';
+      show(currentRoot());
+    });
+    moved.observe(document, { childList: true, subtree: true, attributeFilter: ['open'] });
   }
-  if (duration > 0) timer = setTimeout(close, duration);
+  show(modal ?? currentRoot());
+  wait();
   clear = close;
   return close;
 }
@@ -268,18 +365,29 @@ export function toast(message: string, { duration = 4000, action }: ToastOptions
 /** Where `blendScript`, `saveBlend` and `readBlend` keep the reader's choice. */
 export const BLEND_KEY = 'presso-blend';
 
-type BlendParts = Partial<Record<'theme' | 'press' | 'height' | 'density', string>>;
+const BLEND_PARTS = ['theme', 'press', 'height', 'density'] as const;
+type BlendParts = Partial<Record<(typeof BLEND_PARTS)[number], string>>;
+
+/** Only the known parts, and only words. Storage can hold anything. */
+function cleanBlend(value: unknown): BlendParts {
+  const parts: BlendParts = {};
+  for (const key of BLEND_PARTS) {
+    const word = (value as BlendParts | null)?.[key];
+    if (typeof word === 'string' && /^[a-z]+$/.test(word)) parts[key] = word;
+  }
+  return parts;
+}
 
 /** Put a blend on an element, usually `<html>`. Parts you leave out are not touched. */
 export function applyBlend(blend: BlendParts, target: HTMLElement = document.documentElement) {
-  for (const [key, value] of Object.entries(blend)) if (value) target.setAttribute(`data-ps-${key}`, value);
+  for (const [key, value] of Object.entries(cleanBlend(blend))) target.setAttribute(`data-ps-${key}`, value);
 }
 
-/** Apply a blend to `<html>` and remember it for the next visit. */
+/** Apply a blend to `<html>` and remember it for the next visit. Parts saved earlier are kept. */
 export function saveBlend(blend: BlendParts) {
   applyBlend(blend);
   try {
-    localStorage.setItem(BLEND_KEY, JSON.stringify(blend));
+    localStorage.setItem(BLEND_KEY, JSON.stringify({ ...readBlend(), ...cleanBlend(blend) }));
   } catch {
     // Private windows may refuse storage. The blend still applies to this page.
   }
@@ -288,8 +396,8 @@ export function saveBlend(blend: BlendParts) {
 /** The remembered blend, if there is one. */
 export function readBlend(): BlendParts | undefined {
   try {
-    const value: unknown = JSON.parse(localStorage.getItem(BLEND_KEY) ?? 'null');
-    return value && typeof value === 'object' ? (value as BlendParts) : undefined;
+    const parts = cleanBlend(JSON.parse(localStorage.getItem(BLEND_KEY) ?? 'null'));
+    return Object.keys(parts).length ? parts : undefined;
   } catch {
     return undefined;
   }
@@ -299,4 +407,4 @@ export function readBlend(): BlendParts | undefined {
  * Code for an inline `<script>` in `<head>`. It applies the remembered blend before the first
  * paint, so a server-rendered page never flashes the wrong theme.
  */
-export const blendScript = `try{var b=JSON.parse(localStorage.getItem('${BLEND_KEY}'));for(var k of['theme','press','height','density'])if(b&&typeof b[k]=='string'&&/^[a-z]+$/.test(b[k]))document.documentElement.setAttribute('data-ps-'+k,b[k])}catch(e){}`;
+export const blendScript = `try{let b=JSON.parse(localStorage.getItem('${BLEND_KEY}'));for(let k of['theme','press','height','density'])if(b&&typeof b[k]=='string'&&/^[a-z]+$/.test(b[k]))document.documentElement.setAttribute('data-ps-'+k,b[k])}catch(e){}`;

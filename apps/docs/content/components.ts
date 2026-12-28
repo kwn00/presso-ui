@@ -35,7 +35,7 @@ export const components: ComponentDoc[] = [
         id: 'hold', title: ['꾹 누르기', 'Hold'],
         text: ['삭제처럼 되돌릴 수 없는 일에 써요. 확인창을 하나 줄일 수 있습니다.', 'For actions that cannot be undone, such as deleting. It saves you a confirmation dialog.'],
         react: `<Button onHold={remove}>«꾹 눌러 지우기|Hold to delete»</Button>`,
-        html: `<button class="ps-btn ps-hold" id="remove"><span>«꾹 눌러 지우기|Hold to delete»</span></button>
+        html: `<button type="button" class="ps-btn ps-hold" id="remove"><span>«꾹 눌러 지우기|Hold to delete»</span></button>
 
 <script type="module">
   import { startPresso, HOLD_EVENT } from '@presso-ui/core'
@@ -94,10 +94,10 @@ export const components: ComponentDoc[] = [
   ]}
 />`,
       html: `<div class="ps-menu">
-  <button class="ps-btn" aria-haspopup="menu" aria-expanded="true">«더 보기|More»</button>
+  <button type="button" class="ps-btn" aria-haspopup="menu" aria-expanded="true">«더 보기|More»</button>
   <div class="ps-menu-list" role="menu" aria-label="«더 보기|More»">
-    <button class="ps-btn ps-block" role="menuitem">«이름 바꾸기|Rename»</button>
-    <button class="ps-btn ps-block" role="menuitem">«복사하기|Duplicate»</button>
+    <button type="button" class="ps-btn ps-block" role="menuitem">«이름 바꾸기|Rename»</button>
+    <button type="button" class="ps-btn ps-block" role="menuitem">«복사하기|Duplicate»</button>
   </div>
 </div>
 <!-- «여닫기와 키보드 이동은 직접 넣어야 해요|Opening and arrow keys are up to you» -->`,
@@ -121,17 +121,17 @@ export const components: ComponentDoc[] = [
 />`,
       html: `<div class="ps-stack" role="radiogroup" aria-label="«배송|Delivery»">
   <label class="ps-btn ps-option">
-    <input type="radio" name="ship" checked>
+    <input type="radio" name="ship" value="fast" checked>
     <span>«내일 도착|Tomorrow»</span> <small class="ps-hint">«3,000원|$3»</small>
   </label>
   <label class="ps-btn ps-option">
-    <input type="radio" name="ship">
+    <input type="radio" name="ship" value="slow">
     <span>«이번 주 안에|This week»</span> <small class="ps-hint">«무료|Free»</small>
   </label>
 </div>`,
     }],
     use: [['선택지가 둘에서 다섯 개일 때', 'Two to five options'], ['고르기 전에 모두 비교해야 할 때', 'When people need to compare them all first']],
-    avoid: [['선택지가 여섯 개를 넘을 때. 선택을 쓰세요', 'More than five options. Use Select'], ['내용을 갈아 끼울 때. 그건 탭이에요', 'Switching content. That is Tabs']],
+    avoid: [['선택지가 다섯 개를 넘을 때. 선택을 쓰세요', 'More than five options. Use Select'], ['내용을 갈아 끼울 때. 그건 탭이에요', 'Switching content. That is Tabs']],
     access: [['진짜 라디오 버튼이라 화살표로 옮기고 폼과 함께 제출돼요.', 'Real radio buttons: arrows move, and forms submit them.']],
     props: ['ChoiceProps', 'Option'],
   },
@@ -149,9 +149,9 @@ export const components: ComponentDoc[] = [
   ]}
 />`,
       html: `<div class="ps-chips" role="group" aria-label="«좋아하는 맛|Flavours you like»">
-  <label class="ps-btn ps-option ps-chip"><input type="checkbox" checked><span>«고소한|Nutty»</span></label>
-  <label class="ps-btn ps-option ps-chip"><input type="checkbox"><span>«새콤한|Fruity»</span></label>
-  <label class="ps-btn ps-option ps-chip"><input type="checkbox"><span>«진한|Smoky»</span></label>
+  <label class="ps-btn ps-option ps-chip"><input type="checkbox" name="taste" value="nutty" checked><span>«고소한|Nutty»</span></label>
+  <label class="ps-btn ps-option ps-chip"><input type="checkbox" name="taste" value="fruity"><span>«새콤한|Fruity»</span></label>
+  <label class="ps-btn ps-option ps-chip"><input type="checkbox" name="taste" value="smoky"><span>«진한|Smoky»</span></label>
 </div>`,
     }],
     use: [['짧은 낱말로 거르거나 취향을 물을 때', 'Filtering, or asking for tastes, with short words']],
@@ -204,11 +204,12 @@ export const components: ComponentDoc[] = [
   { id: 'done', label: '«완료|Done»', content: '«완료 8건|8 done»' },
 ]} />`,
       html: `<div class="ps-row" role="tablist" aria-label="«주문|Orders»">
-  <button class="ps-btn" role="tab" aria-selected="true" aria-controls="all">«전체|All»</button>
-  <button class="ps-btn" role="tab" aria-selected="false" aria-controls="done" tabindex="-1">«완료|Done»</button>
+  <button type="button" class="ps-btn" role="tab" aria-selected="true" aria-controls="all">«전체|All»</button>
+  <button type="button" class="ps-btn" role="tab" aria-selected="false" aria-controls="done" tabindex="-1">«완료|Done»</button>
 </div>
 <div class="ps-tabpanel" role="tabpanel" id="all">«주문 12건|12 orders»</div>
-<div class="ps-tabpanel" role="tabpanel" id="done" hidden>«완료 8건|8 done»</div>`,
+<div class="ps-tabpanel" role="tabpanel" id="done" hidden>«완료 8건|8 done»</div>
+<!-- «눌렀을 때 바꾸는 것과 키보드 이동은 직접 넣어야 해요|Switching and arrow keys are up to you» -->`,
     }],
     use: [['나란히 볼 필요가 없는 내용', 'Content people need not see side by side']],
     avoid: [['순서대로 거쳐야 하는 단계', 'Steps that must be done in order'], ['탭이 다섯 개를 넘을 때', 'More than five tabs']],
@@ -222,14 +223,15 @@ export const components: ComponentDoc[] = [
       id: 'calendar',
       react: `<Calendar onChange={setDate} min={new Date()} />`,
       html: `<div class="ps-calendar-grid" role="group" aria-label="«2026년 12월|December 2026»">
-  <button class="ps-day" aria-pressed="true">27</button>
-  <button class="ps-day" aria-pressed="false">28</button>
-</div>`,
+  <button type="button" class="ps-day" aria-pressed="true">27</button>
+  <button type="button" class="ps-day" aria-pressed="false">28</button>
+</div>
+<!-- «날짜를 그리고 고르는 동작은 직접 넣어야 해요|Drawing the days and choosing one are up to you» -->`,
     }],
     use: [['요일이나 며칠 뒤인지가 중요할 때', 'When the weekday, or how far off it is, matters']],
     avoid: [['생일처럼 이미 아는 먼 날짜. 입력이 빨라요', 'Dates people know by heart, such as a birthday. Typing is faster']],
     access: [['화살표로 하루나 한 주씩, Page Up과 Page Down으로 한 달씩 옮겨요.', 'Arrows move by day or week, Page Up and Page Down by month.'], ['요일과 달 이름을 함께 읽어 줘요.', 'The weekday and month are read out with each day.']],
-    react: [['요일과 달 이름은 `<Presso locale>`을 따라가요.', 'Weekdays and months follow `<Presso locale>`.']],
+    react: [['고른 날짜를 지우려면 `value`에 `null`을 넘기세요.', 'To clear the chosen day, pass `null` as `value`.'], ['서버에서는 자리만 잡아 두고 브라우저에서 그려요. 서버와 읽는 사람의 오늘이 다를 수 있거든요.', 'A server only holds its place, and the browser draws it, because today may differ between the two.'], ['요일과 달 이름은 `<Presso locale>`을 따라가요.', 'Weekdays and months follow `<Presso locale>`.']],
     props: ['CalendarProps'],
   },
   {
@@ -285,7 +287,7 @@ export const components: ComponentDoc[] = [
   </span>
 </div>`,
     }],
-    use: [['선택지가 여섯 개를 넘을 때', 'More than five options']],
+    use: [['선택지가 다섯 개를 넘을 때', 'More than five options']],
     avoid: [['선택지가 서너 개일 때. 하나만 고르기가 한 번 덜 눌러요', 'Three or four options. Choice saves a press']],
     access: [['브라우저의 기본 선택이라 키보드와 스크린 리더가 그대로 동작해요.', 'It is the browser’s own control, so keyboards and screen readers just work.']],
     props: ['SelectProps'],
@@ -316,11 +318,11 @@ export const components: ComponentDoc[] = [
       id: 'stepper',
       react: `<Stepper label="«수량|Quantity»" defaultValue={3} max={10} />`,
       html: `<div class="ps-stepper" role="group" aria-label="«수량|Quantity»">
-  <button class="ps-btn ps-square" data-ps-step="-1" aria-label="«줄이기|Decrease»">−</button>
+  <button type="button" class="ps-btn ps-square" data-ps-step="-1" aria-label="«줄이기|Decrease»">−</button>
   <input class="ps-input" type="number" value="3" min="0" max="10" aria-label="«수량|Quantity»">
-  <button class="ps-btn ps-square" data-ps-step="1" aria-label="«늘리기|Increase»">+</button>
+  <button type="button" class="ps-btn ps-square" data-ps-step="1" aria-label="«늘리기|Increase»">+</button>
 </div>
-<!-- «버튼은 @presso-ui/core의 startPresso()가 움직여요|startPresso() from @presso-ui/core makes the buttons work» -->`,
+<!-- «버튼은 @presso-ui/core의 startPresso()가 움직여요. 끝에서 버튼을 끄는 건 직접 넣어야 해요|startPresso() from @presso-ui/core makes the buttons work. Turning one off at the limit is up to you» -->`,
     }],
     use: [['수량이나 인원처럼 한두 번 눌러 맞추는 수', 'Quantities a press or two away']],
     avoid: [['수십 번 눌러야 하는 큰 수', 'Large numbers that take dozens of presses']],
@@ -418,7 +420,7 @@ toast('«저장했어요|Saved»', { action: { label: '«되돌리기|Undo»', o
     about: ['아이콘 버튼의 이름을 보여 줘요.', 'Shows the name of an icon button.'],
     examples: [{
       id: 'tooltip',
-      react: `<Tooltip text="«찾기|Search»">
+      react: `<Tooltip text="«찾기|Search»" align="start">
   <Button icon={<IconSearch />} aria-label="«찾기|Search»" />
 </Tooltip>`,
       html: `<span class="ps-tip">
@@ -431,7 +433,8 @@ toast('«저장했어요|Saved»', { action: { label: '«되돌리기|Undo»', o
     use: [['글자가 없는 버튼', 'Buttons without words']],
     avoid: [['꼭 필요한 설명. 휴대폰에서는 볼 수 없어요', 'Anything essential. Phones never show it']],
     access: [['키보드 초점에도 나타나고 Esc로 숨겨요.', 'It also shows on keyboard focus, and Escape hides it.']],
-    props: [],
+    react: [['화면 가장자리에 있으면 `align`을 `start`나 `end`로 바꿔 잘리지 않게 하세요.', 'Near the side of the screen, set `align` to `start` or `end` so that it is not cut off.']],
+    props: ['TooltipProps'],
   },
   {
     id: 'progress', group: 'read', name: ['진행률', 'Progress'],
@@ -532,7 +535,7 @@ toast('«저장했어요|Saved»', { action: { label: '«되돌리기|Undo»', o
 </table>`,
     }],
     use: [['숫자는 오른쪽에 맞추기', 'Numbers lined up on the right'], ['줄마다 있는 버튼은 낮은 톤으로', 'The low tone for buttons on every row']],
-    avoid: [['휴대폰에서 열이 다섯 개를 넘는 표', 'More than four columns on a phone']],
+    avoid: [['휴대폰에서 열이 네 개를 넘는 표', 'More than four columns on a phone']],
     access: [['열마다 제목을 두세요. 비워 보이고 싶으면 스크린 리더만 읽는 이름을 넣어요.', 'Give every column a heading. If it should look empty, add a name only screen readers get.']],
     react: [['숫자 칸에는 `ps-num`, 고른 줄에는 `data-selected`, 숨긴 이름에는 `ps-sr`를 붙이세요.', 'Use `ps-num` on number cells, `data-selected` on chosen rows and `ps-sr` on hidden names.']],
     props: [],

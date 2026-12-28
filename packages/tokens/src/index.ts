@@ -1,4 +1,4 @@
-/** Every colour is named by the job it does, never by its hue. */
+/** Every colour is named by the job it does, never by its hue. Write colours as `#rgb` or `#rrggbb`. */
 export interface ThemeColors {
   /** `light` or `dark`: which native controls and scrollbars to use. */
   scheme: 'light' | 'dark';
@@ -48,11 +48,11 @@ export const themes = {
     well: '#92b182', wellEdge: '#4e6d3a', bad: '#8c0f33',
   },
   soda: {
-    scheme: 'dark', ground: '#2a3fd6', ink: '#ffffff', muted: '#d5dbff',
+    scheme: 'dark', ground: '#2a3fd6', ink: '#ffffff', muted: '#dde2ff',
     cap: '#f1f3ff', capEdge: '#0b1460', capInk: '#0f1650', low: '#3f53e2',
     solid: '#0f1650', solidEdge: '#04071f', solidInk: '#ffffff',
     accent: '#ffd23f', accentEdge: '#ad820a', accentInk: '#2b2000',
-    well: '#1d2fb0', wellEdge: '#9dabff', bad: '#ffc9cf',
+    well: '#1d2fb0', wellEdge: '#9dabff', bad: '#ffdde0',
   },
 } satisfies Record<string, ThemeColors>;
 
@@ -119,28 +119,44 @@ export function themeToVars(theme: ThemeColors): Record<string, string> {
   return vars;
 }
 
-function luminance(hex: string) {
-  let h = hex.replace('#', '');
-  if (h.length === 3) h = [...h].map((c) => c + c).join('');
-  return [0.2126, 0.7152, 0.0722].reduce((sum, weight, i) => {
-    const v = parseInt(h.slice(i * 2, i * 2 + 2), 16) / 255;
-    return sum + weight * (v <= 0.04045 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4);
-  }, 0);
+type Rgb = [number, number, number];
+
+function parse(hex: string): Rgb {
+  const h = /^#(?:[\da-f]{3}|[\da-f]{6})$/i.test(hex) ? hex.slice(1) : '';
+  const full = h.length === 3 ? [...h].map((c) => c + c).join('') : h;
+  return [0, 2, 4].map((i) => parseInt(full.slice(i, i + 2), 16)) as Rgb;
 }
 
-/** WCAG contrast ratio between two hex colours. */
-export function contrast(a: string, b: string) {
-  const [hi, lo] = [luminance(a), luminance(b)].sort((x, y) => y - x);
-  return (hi! + 0.05) / (lo! + 0.05);
+const luminance = (rgb: Rgb) => [0.2126, 0.7152, 0.0722].reduce((sum, weight, i) => {
+  const v = rgb[i]! / 255;
+  return sum + weight * (v <= 0.04045 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4);
+}, 0);
+
+function ratio(a: Rgb, b: Rgb) {
+  const [x, y] = [luminance(a), luminance(b)];
+  return (Math.max(x, y) + 0.05) / (Math.min(x, y) + 0.05);
 }
 
-/** List the text pairs of a theme that miss WCAG AA (4.5:1). Empty means it passes. */
+/** WCAG contrast ratio between two hex colours. `NaN` when either is not a hex colour. */
+export const contrast = (a: string, b: string) => ratio(parse(a), parse(b));
+
+/** Every text and surface that Presso puts together, and the faintest that text gets. */
+const pairs: [text: keyof ThemeColors, on: keyof ThemeColors, opacity?: number][] = [
+  ['ink', 'ground'], ['muted', 'ground'], ['bad', 'ground'],
+  ['ink', 'low', 0.86], ['muted', 'low'], ['bad', 'low'],
+  ['capInk', 'cap', 0.86], ['solidInk', 'solid', 0.86], ['accentInk', 'accent', 0.86], ['ink', 'well', 0.84],
+];
+
+/**
+ * List the text pairs of a theme that miss WCAG AA (4.5:1). Empty means it passes.
+ * It can only measure hex colours. A ratio of `NaN` means that a value could not be read.
+ */
 export function checkTheme(theme: ThemeColors) {
-  const pairs: [keyof ThemeColors, keyof ThemeColors][] = [
-    ['ink', 'ground'], ['muted', 'ground'], ['bad', 'ground'], ['ink', 'well'], ['ink', 'low'],
-    ['capInk', 'cap'], ['solidInk', 'solid'], ['accentInk', 'accent'],
-  ];
   return pairs
-    .map(([text, on]) => ({ text, on, ratio: Math.round(contrast(theme[text], theme[on]) * 100) / 100 }))
-    .filter((pair) => pair.ratio < 4.5);
+    .map(([text, on, opacity = 1]) => {
+      const [front, back] = [parse(theme[text]), parse(theme[on])];
+      const seen = front.map((v, i) => v * opacity + back[i]! * (1 - opacity)) as Rgb;
+      return { text, on, ratio: Math.round(ratio(seen, back) * 100) / 100 };
+    })
+    .filter((pair) => !(pair.ratio >= 4.5));
 }

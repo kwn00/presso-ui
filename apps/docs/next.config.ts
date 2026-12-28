@@ -11,6 +11,6 @@ const config: NextConfig = {
     { source: '/', destination: '/en', permanent: false },
     ...Object.entries(moved).flatMap(([from, to]) => ['', '.md'].map((end) => ({ source: `/:lang(ko|en)/${from}${end}`, destination: `/:lang/${to}${end}`, permanent: false }))),
   ],
-  rewrites: async () => [{ source: '/:lang(ko|en)/:path*.md', destination: '/md/:lang/:path*' }],
+  rewrites: async () => [{ source: '/:lang(ko|en).md', destination: '/:lang/llms.txt' }, { source: '/:lang(ko|en)/:path*.md', destination: '/md/:lang/:path*' }],
 };
 export default config;

@@ -1,7 +1,7 @@
 *{box-sizing:border-box}
 .w div,section,header,main,article,ul,li{min-width:0}
 html{scroll-padding-top:90px}
-body{margin:0;word-break:keep-all;overflow-wrap:break-word;background:var(--ps-ground)}
+body{margin:0;word-break:keep-all;overflow-wrap:break-word}
 h1,h2,h3,p,ul{margin:0}ul{padding:0;list-style:none}
 .page{min-height:100vh;overflow-x:clip;transition:background .2s}
 .w{max-width:1240px;margin-inline:auto;padding-inline:max(4vw,16px)}
@@ -30,10 +30,10 @@ h2{font-size:clamp(28px,3.6vw,42px);letter-spacing:-.045em;line-height:1.1;font-
 .ai{margin-top:18px;max-width:560px}.index{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:28px clamp(16px,2.4vw,36px);margin-top:28px}
 .index h3{font-size:16px;color:var(--ps-muted);font-weight:650;margin-bottom:6px}.index a{display:block;color:inherit;text-decoration:none;font-size:clamp(20px,2.1vw,26px);font-weight:750;letter-spacing:-.035em;padding:7px 0}
 
-.code{position:relative}
+.code{--low:calc(var(--ps-u)*.8);position:relative}@media(pointer:coarse){.code{--low:max(44px,calc(var(--ps-u)*.8))}}
 pre{margin:0;background:var(--ps-solid);color:var(--ps-solid-ink);border-radius:var(--ps-r);padding:18px 20px;overflow-x:auto;font:14.5px/1.65 ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;tab-size:2}
 pre:focus-visible,.scroll:focus-visible{outline:3px solid var(--ps-ink);outline-offset:3px}
-.code>.ps-btn{margin-top:8px;margin-left:auto;display:flex}.code.one{display:flex;gap:var(--ps-gap);align-items:flex-start}.code.one>pre{flex:1;padding-block:0;height:calc(var(--ps-u)*.8 + 2px);line-height:calc(var(--ps-u)*.8 + 2px);min-width:0}.code.one>.ps-btn{margin:0 0 2px}
+.code>.ps-btn{margin-top:8px;margin-left:auto;display:flex}.code.one{display:flex;gap:var(--ps-gap);align-items:flex-start}.code.one>pre{flex:1;padding-block:0;height:calc(var(--low) + 2px);line-height:calc(var(--low) + 2px);min-width:0}.code.one>.ps-btn{margin:0 0 2px}
 code{font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;font-size:.9em}
 :not(pre)>code{background:var(--ps-low);color:var(--ps-ink);border-radius:5px;padding:.12em .4em;overflow-wrap:anywhere}
 

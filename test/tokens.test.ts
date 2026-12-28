@@ -6,7 +6,14 @@ describe('themes', () => {
     expect(checkTheme(theme)).toEqual([]);
   });
   it('reports a pair that fails', () => {
-    expect(checkTheme({ ...themes.steel, muted: '#aaaaaa' })).toMatchObject([{ text: 'muted', on: 'ground' }]);
+    expect(checkTheme({ ...themes.steel, muted: '#aaaaaa' })).toMatchObject([{ text: 'muted', on: 'ground' }, { text: 'muted', on: 'low' }]);
+  });
+  it('does not pass colours it cannot read', () => {
+    for (const color of ['white', 'rgb(255 255 255)', 'oklch(1 0 0)', '#fffffff']) expect(checkTheme({ ...themes.steel, ink: color, ground: color }).map((p) => p.on)).toContain('ground');
+  });
+  it('counts how faint hints are', () => {
+    expect(contrast('#ffffff', '#2f6fed')).toBeGreaterThan(4.5);
+    expect(checkTheme({ ...themes.steel, accent: '#2f6fed', accentInk: '#ffffff' })).toMatchObject([{ text: 'accentInk', on: 'accent' }]);
   });
   it('knows the contrast of black on white', () => expect(contrast('#000', '#ffffff')).toBeCloseTo(21));
   it('makes kebab-case variables', () => {

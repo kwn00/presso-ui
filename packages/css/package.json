@@ -22,9 +22,18 @@
   "unpkg": "./dist/presso.css",
   "jsdelivr": "./dist/presso.css",
   "exports": {
-    ".": "./dist/presso.css",
-    "./presso.css": "./dist/presso.css",
-    "./base.css": "./dist/base.css",
+    ".": {
+      "types": "./dist/css.d.ts",
+      "default": "./dist/presso.css"
+    },
+    "./presso.css": {
+      "types": "./dist/css.d.ts",
+      "default": "./dist/presso.css"
+    },
+    "./base.css": {
+      "types": "./dist/css.d.ts",
+      "default": "./dist/base.css"
+    },
     "./source": "./dist/source.json",
     "./package.json": "./package.json"
   },

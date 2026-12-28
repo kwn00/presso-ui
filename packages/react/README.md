@@ -12,7 +12,8 @@ npm i @presso-ui/react @presso-ui/css
 import { Presso, Button } from '@presso-ui/react'
 import '@presso-ui/css' // or @presso-ui/tailwind in your Tailwind CSS file
 
-<Presso theme="auto" press="bump" height="mid" density="regular" locale="ko">
+// <html data-ps-theme="auto"> paints the whole page
+<Presso locale="ko">
   <Button tone="accent" onClick={save}>저장</Button>
   <Button onHold={remove}>꾹 눌러 지우기</Button>
 </Presso>
