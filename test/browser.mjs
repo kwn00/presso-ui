@@ -278,8 +278,8 @@ async function react() {
       const p = await open('refuse');
       for (let i = 1; i <= 6; i++) {
         await p.keyboard.press('Escape');
-        await p.waitForTimeout(60);
-        assert.deepEqual([await modals(p), await log(p)], [1, Array(i).fill('ask').join()], `Escape ${i} asks once and closes nothing`);
+        // Now and then Chromium closes it whatever the page says, and tells the page a moment later.
+        await until(async () => `${await modals(p)} ${await log(p)}`, `1 ${Array(i).fill('ask').join()}`, `Escape ${i} asks once and closes nothing`);
       }
     },
     async () => {
@@ -316,8 +316,7 @@ async function react() {
       assert.equal(await state(), before, `${at}: the page moved when the dialog closed`);
       if (name === 'page') {
         await p.mouse.wheel(0, 300);
-        await p.waitForTimeout(200);
-        assert(await p.evaluate(() => scrollY) > 600, `${at}: the page scrolls again`);
+        await until(() => p.evaluate(() => scrollY > 600), true, `${at}: the page scrolls again`);
       }
     })),
     async () => {
@@ -384,8 +383,7 @@ async function react() {
       await p.getByRole('radio', { name: 'A' }).check();
       await p.getByRole('button', { name: 'Set', exact: true }).click();
       await p.getByRole('button', { name: 'Reset', exact: true }).click();
-      await p.waitForTimeout(50);
-      assert.deepEqual(await p.getByRole('radio').evaluateAll((all) => all.map((el) => el.checked)), [false, true], 'a reset button brings back the first value');
+      await until(() => p.getByRole('radio').evaluateAll((all) => all.map((el) => el.checked).join()), 'false,true', 'a reset button brings back the first value');
     },
     async () => {
       const p = await open('moving');
@@ -421,9 +419,9 @@ async function react() {
       const p = await open('growing');
       await p.getByRole('button', { name: 'More' }).click();
       await p.evaluate(() => window.grow());
-      await p.waitForTimeout(100);
-      const [list, own] = [await p.getByRole('menu').boundingBox(), await p.locator('.ps-menu').boundingBox()];
-      assert(own.y > 80 && Math.abs(list.y - own.y - own.height - 5) < 2, 'a menu follows a button that new content pushes down');
+      const boxes = async () => [await p.getByRole('menu').boundingBox(), await p.locator('.ps-menu').boundingBox()];
+      await until(async () => { const [list, own] = await boxes(); return own.y > 80 && Math.abs(list.y - own.y - own.height - 5) < 2; }, true, 'a menu follows a button that new content pushes down');
+      const [list] = await boxes();
       assert(list.y + list.height <= 600, 'and still fits when it gets longer');
     },
     async () => {
@@ -440,8 +438,7 @@ async function react() {
       await p.mouse.wheel(0, 900);
       await p.waitForTimeout(150);
       await p.keyboard.press('Enter');
-      await p.waitForTimeout(150);
-      assert.equal(await p.evaluate(() => document.activeElement.textContent), 'Item 0', 'the key opens a menu whose button is scrolled away');
+      await until(() => p.evaluate(() => document.activeElement.textContent), 'Item 0', 'the key opens a menu whose button is scrolled away');
     },
     async () => {
       const p = await open('tipmenu');
@@ -599,7 +596,12 @@ async function pages() {
       }
       if ((await p.locator('body').innerText()).includes('undefined')) problems.push(`${name}: shows the word undefined`);
       await p.addScriptTag({ path: require.resolve('axe-core') });
-      const { violations } = await p.evaluate(() => axe.run());
+      let { violations } = await p.evaluate(() => axe.run());
+      // A colour on its way to another is no finding. What is still there a moment later is.
+      if (violations.length) {
+        await p.waitForTimeout(500);
+        ({ violations } = await p.evaluate(() => axe.run()));
+      }
       problems.push(...violations.map((v) => `${name}: ${v.id}: ${v.nodes.slice(0, 2).map((n) => n.html.slice(0, 160)).join(' | ')}`));
       if (shots) await p.screenshot({ path: join(shots, `${job.locale}${job.path.replaceAll('/', '-') || '-home'}-${job.width}.png`), fullPage: true });
       await ctx.close();
@@ -633,17 +635,17 @@ async function touch() {
   [x, y] = [box.x + 20, box.y + 3];
   await finger('touchStart', x, y);
   await finger('touchMove', x + 1, y - 2);
-  await p.waitForTimeout(1000);
+  await p.locator('.ps-toast', { hasText: 'Deleted' }).waitFor(); // A slightly shaky hold still counts.
   await finger('touchEnd');
-  assert.equal(await p.locator('.ps-toast').textContent(), 'Deleted', 'a slightly shaky hold still counts');
 
   await p.goto(`${base}/en/react/components/dialog`, { waitUntil: 'networkidle' });
   await p.getByRole('button', { name: 'Open dialog' }).tap();
+  await p.getByRole('dialog').waitFor();
   await p.evaluate(() => scrollTo(0, 0));
   const link = await p.locator('.mark').boundingBox();
   await p.touchscreen.tap(link.x + 10, link.y + 10);
+  await until(() => p.getByRole('dialog').count(), 0, 'a tap outside closes a dialog');
   await p.waitForTimeout(300);
-  assert.equal(await p.getByRole('dialog').count(), 0, 'a tap outside closes a dialog');
   assert.match(p.url(), /dialog$/, 'and does not press what is underneath');
   await ctx.close();
   return 'touch: slide off, shaky hold, tap outside a dialog';
@@ -680,7 +682,7 @@ async function behaviour() {
   const hold = p.getByRole('button', { name: 'Hold to delete' });
   await hold.click({ delay: 200 });
   assert.equal(await p.locator('.ps-toast').count(), 0, 'a short press must not delete');
-  // Held until it is done, as people do. A busy machine draws late.
+  // Held until it is done, as people do.
   await hold.hover();
   await p.mouse.down();
   await p.locator('.ps-toast', { hasText: 'Deleted' }).waitFor();
@@ -692,8 +694,7 @@ async function behaviour() {
   const before = (await btn.boundingBox()).y;
   await btn.hover();
   await p.mouse.down();
-  await p.waitForTimeout(250);
-  assert.equal(Math.round((await btn.boundingBox()).y - before), 4, 'a pressed cap travels its full height');
+  await until(async () => Math.round((await btn.boundingBox()).y - before), 4, 'a pressed cap travels its full height');
   await p.mouse.up();
 
   await p.goto(`${base}/en/components/dialog`, { waitUntil: 'networkidle' });
@@ -731,8 +732,8 @@ async function behaviour() {
 const server = only === 'styles' ? undefined : await serve();
 const parts = [...(chrome ? [parity] : []), axes, states, react, ...(server ? [behaviour, form, ...(chrome ? [touch] : []), pages] : [])];
 const results = [];
-// The pages are heavy. Beside them the other engines draw too late for whatever is timed.
-for (const group of chrome ? [parts] : [parts.filter((part) => part !== pages), parts.filter((part) => part === pages)]) results.push(...await Promise.allSettled(group.map(limited)));
+// Outside Chromium a click now and then lands in the window of another part, which ends whatever is held there. So one at a time.
+for (const group of chrome ? [parts] : parts.map((part) => [part])) results.push(...await Promise.allSettled(group.map(limited)));
 for (const r of results) console.log(r.status === 'fulfilled' ? `ok   ${chrome ? '' : `${engine}: `}${r.value}` : `FAIL ${r.reason.message}`);
 server?.kill();
 // A browser that is stuck would not close either.
