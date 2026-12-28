@@ -97,7 +97,7 @@ function blockText(block: Block, lang: Lang): string {
 
 export function pageText(page: Page, lang: Lang): string {
   const t = (ko: string, en: string) => (lang === 'ko' ? ko : en);
-  const list = (items: Words[]) => items.map((item) => `- ${say(item, lang)}`).join('\n');
+  const list = (items: Words[]) => items.map((item) => `- ${absolute(say(item, lang), lang)}`).join('\n');
   const parts = [`# ${say(page.name, lang)}`, say(page.about, lang)];
   if (page.guide) parts.push(...page.guide.blocks.map((b) => blockText(b, lang)));
   if (page.component) {
@@ -111,7 +111,7 @@ export function pageText(page: Page, lang: Lang): string {
       if (names.length) parts.push(fence(`import { ${names.join(', ')} } from '@presso-ui/react'`, 'tsx'));
       for (const e of doc.examples) {
         if (e.title) parts.push(`## ${say(e.title, lang)}`);
-        if (e.text) parts.push(say(e.text, lang));
+        if (e.text) parts.push(absolute(say(e.text, lang), lang));
         parts.push(fence(pick(e.react, lang), 'tsx'));
       }
       if (doc.react) parts.push(`## ${t('알아 두기', 'Good to know')}`, list(doc.react));

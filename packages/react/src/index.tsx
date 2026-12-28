@@ -249,30 +249,41 @@ export const Stack = forwardRef<HTMLDivElement, HTMLAttributes<HTMLDivElement>>(
 
 /* ---------- Fields ---------- */
 
-interface FieldProps {
-  label?: ReactNode;
+interface NoteProps {
   help?: ReactNode;
   /** Message to show. Its presence marks the field as invalid. */
   error?: ReactNode;
 }
+interface FieldProps extends NoteProps {
+  /** Shown above the field. Use `aria-label` instead when the screen already names it. */
+  label?: ReactNode;
+}
+type FieldInput = FieldProps & { id?: string; 'aria-describedby'?: string; 'aria-invalid'?: InputHTMLAttributes<HTMLInputElement>['aria-invalid'] };
 
-function useField(props: FieldProps & { id?: string; 'aria-describedby'?: string; 'aria-invalid'?: InputHTMLAttributes<HTMLInputElement>['aria-invalid'] }) {
+/** `group` is for a set of controls, which a <label> element cannot name. */
+function useField(props: FieldInput, group = false) {
   const { label, help, error } = props;
   const fieldId = useAnyId(props.id);
+  const labelId = label ? `${fieldId}-label` : undefined;
   const note = error ? `${fieldId}-error` : help ? `${fieldId}-help` : undefined;
   // Decided by which props are there, not by their value. An error that appears later must not rebuild the field.
   const wraps = 'label' in props || 'help' in props || 'error' in props;
   return {
+    labelId,
     control: { id: fieldId, 'aria-invalid': error ? true : props['aria-invalid'], 'aria-describedby': cx(props['aria-describedby'], note) || undefined } as const,
     wrap: (control: ReactElement) =>
       wraps ? (
         <div className="ps-field">
-          {label && <label className="ps-label" htmlFor={fieldId}>{label}</label>}
+          {label && (group ? <div className="ps-label" id={labelId}>{label}</div> : <label className="ps-label" id={labelId} htmlFor={fieldId}>{label}</label>)}
           {control}
           {error ? <div className="ps-error" id={note}><IconAlert /><span>{error}</span></div> : help ? <div className="ps-help" id={note}>{help}</div> : null}
         </div>
       ) : control,
   };
+}
+
+function warnUnnamed(name: string, props: { label?: ReactNode; 'aria-label'?: string; 'aria-labelledby'?: string }) {
+  if (process.env.NODE_ENV !== 'production' && !props.label && !props['aria-label'] && !props['aria-labelledby']) console.warn(`Presso: a ${name} needs a label, or an aria-label to keep it out of sight.`);
 }
 
 export interface InputProps extends InputHTMLAttributes<HTMLInputElement>, FieldProps {}
@@ -302,19 +313,21 @@ export const Select = forwardRef<HTMLSelectElement, SelectProps>(function Select
 
 type NativeCheck = Omit<InputHTMLAttributes<HTMLInputElement>, 'type'>;
 
-export interface CheckboxProps extends NativeCheck { indeterminate?: boolean }
-export const Checkbox = forwardRef<HTMLInputElement, CheckboxProps>(function Checkbox({ children, indeterminate = false, className, style, onChange, ...rest }, ref) {
+export interface CheckboxProps extends NativeCheck, NoteProps { indeterminate?: boolean }
+export const Checkbox = forwardRef<HTMLInputElement, CheckboxProps>(function Checkbox(props, ref) {
+  const { children, indeterminate = false, help, error, className, style, onChange, ...rest } = props;
+  const field = useField(props);
   const own = useRef<HTMLInputElement | null>(null);
   const latest = useRef(indeterminate);
   latest.current = indeterminate;
   const show = () => { if (own.current) own.current.indeterminate = latest.current; };
   useEffect(show);
-  return (
+  return field.wrap(
     <label className={cx('ps-check', className)} style={style}>
       {/* A press clears the mark in the browser, whatever the parent decides. */}
-      <input ref={useRefs(own, ref)} type="checkbox" onChange={(event) => { onChange?.(event); setTimeout(show); }} {...rest} />
+      <input ref={useRefs(own, ref)} type="checkbox" onChange={(event) => { onChange?.(event); setTimeout(show); }} {...rest} {...field.control} />
       <i />{children !== undefined && <span>{children}</span>}
-    </label>
+    </label>,
   );
 });
 
@@ -335,50 +348,64 @@ export const Switch = forwardRef<HTMLInputElement, SwitchProps>(function Switch(
 });
 
 export interface Option<V extends string = string> { value: V; label: ReactNode; hint?: ReactNode; disabled?: boolean }
-export interface ChoiceProps<V extends string> extends Omit<HTMLAttributes<HTMLDivElement>, 'onChange' | 'defaultValue'> {
+interface GroupProps<V extends string> extends Omit<HTMLAttributes<HTMLDivElement>, 'onChange' | 'defaultValue'>, FieldProps {
   options: readonly Option<V>[];
+  /** Name used in a form. Without one, the form does not see the value and cannot require it. */
+  name?: string;
+  required?: boolean;
+  disabled?: boolean;
+}
+/** What focus should land on: the chosen option, or else the first that can be chosen. */
+const landing = <V extends string>(options: readonly Option<V>[], chosen: (value: V) => boolean) =>
+  options.find((option) => !option.disabled && chosen(option.value)) ?? options.find((option) => !option.disabled);
+
+export interface ChoiceProps<V extends string> extends GroupProps<V> {
   /** `null` when nothing is chosen. */
   value?: V | null;
   defaultValue?: V;
   onChange?: (value: V) => void;
-  name?: string;
-  /** Name of the group, read by screen readers. */
-  label: string;
   direction?: 'row' | 'stack';
 }
-/** Pick exactly one. The chosen cap stays down. */
-export function Choice<V extends string>({ options, value, defaultValue, onChange, name, label, direction = 'row', className, ...rest }: ChoiceProps<V>) {
+function ChoiceInner<V extends string>(props: ChoiceProps<V>, ref: ForwardedRef<HTMLInputElement>) {
+  const { options, value, defaultValue, onChange, name, label, help, error, required, disabled, direction = 'row', className, ...rest } = props;
+  warnUnnamed('Choice', props);
+  const field = useField(props, true);
   const [current, setInner] = useChosen(value, defaultValue);
   const group = useAnyId(name);
   const root = useRef<HTMLDivElement>(null);
   useReset(root, () => setInner(defaultValue));
-  return (
-    <div ref={root} role="radiogroup" aria-label={label} className={cx(direction === 'row' ? 'ps-row' : 'ps-stack', className)} {...rest}>
+  const target = landing(options, (v) => v === current);
+  return field.wrap(
+    <div
+      ref={root} role="radiogroup" aria-labelledby={field.labelId} aria-required={required || undefined} className={cx(direction === 'row' ? 'ps-row' : 'ps-stack', className)}
+      {...rest} {...field.control}
+    >
       {options.map((option) => (
         <label key={option.value} className="ps-option ps-btn">
           <input
-            type="radio" name={group} form={name ? undefined : ''} value={option.value} checked={current === option.value} disabled={option.disabled}
-            onChange={() => { setInner(option.value); onChange?.(option.value); }}
+            ref={option === target ? ref : undefined} type="radio" name={group} form={name ? undefined : ''} value={option.value} required={required}
+            checked={current === option.value} disabled={disabled || option.disabled} onChange={() => { setInner(option.value); onChange?.(option.value); }}
           />
           <span>{option.label}</span>
           {option.hint !== undefined && <>{' '}<small className="ps-hint">{option.hint}</small></>}
         </label>
       ))}
-    </div>
+    </div>,
   );
 }
+/** Pick exactly one. The chosen cap stays down. */
+export const Choice = forwardRef(ChoiceInner) as <V extends string>(props: ChoiceProps<V> & { ref?: Ref<HTMLInputElement> }) => ReactElement;
 
-export interface ChipsProps<V extends string> extends Omit<HTMLAttributes<HTMLDivElement>, 'onChange' | 'defaultValue'> {
-  options: readonly Option<V>[];
+export interface ChipsProps<V extends string> extends GroupProps<V> {
   value?: readonly V[];
   defaultValue?: readonly V[];
   onChange?: (value: V[]) => void;
-  name?: string;
-  /** Name of the group, read by screen readers. */
-  label: string;
 }
-/** Pick any number. Chosen chips stay down. */
-export function Chips<V extends string>({ options, value, defaultValue = [], onChange, name, label, className, ...rest }: ChipsProps<V>) {
+function ChipsInner<V extends string>(props: ChipsProps<V>, ref: ForwardedRef<HTMLInputElement>) {
+  const { options, value, defaultValue = [], onChange, name, label, help, error, required, disabled, className, ...rest } = props;
+  warnUnnamed('Chips', props);
+  const field = useField(props, true);
+  const { 'aria-invalid': invalid, ...control } = field.control;
   const [inner, setInner] = useState<readonly V[]>(defaultValue);
   const current = value ?? inner;
   const root = useRef<HTMLDivElement>(null);
@@ -390,18 +417,26 @@ export function Chips<V extends string>({ options, value, defaultValue = [], onC
     setInner(next);
     onChange?.(next);
   };
-  return (
-    <div ref={root} role="group" aria-label={label} className={cx('ps-chips', className)} {...rest}>
+  const target = landing(options, (v) => current.includes(v));
+  return field.wrap(
+    <div ref={root} role="group" aria-labelledby={field.labelId} className={cx('ps-chips', className)} {...rest} {...control} aria-invalid={undefined}>
       {options.map((option) => (
         <label key={option.value} className="ps-option ps-btn ps-chip">
-          <input type="checkbox" name={name} value={option.value} checked={current.includes(option.value)} disabled={option.disabled} onChange={() => toggle(option.value)} />
+          <input
+            ref={option === target ? ref : undefined} type="checkbox" name={name} value={option.value} aria-invalid={invalid}
+            // Browsers can only require a checkbox of its own. Any one of these will do.
+            required={required && current.length === 0 && option === target}
+            checked={current.includes(option.value)} disabled={disabled || option.disabled} onChange={() => toggle(option.value)}
+          />
           <span>{option.label}</span>
           {option.hint !== undefined && <>{' '}<small className="ps-hint">{option.hint}</small></>}
         </label>
       ))}
-    </div>
+    </div>,
   );
 }
+/** Pick any number. Chosen chips stay down. */
+export const Chips = forwardRef(ChipsInner) as <V extends string>(props: ChipsProps<V> & { ref?: Ref<HTMLInputElement> }) => ReactElement;
 
 export interface Tab { id: string; label: ReactNode; content: ReactNode; disabled?: boolean }
 export interface TabsProps extends Omit<HTMLAttributes<HTMLDivElement>, 'onChange'> {
@@ -488,7 +523,9 @@ export interface MenuItem {
   label: ReactNode;
   icon?: ReactNode;
   hint?: ReactNode;
-  onSelect: () => void;
+  onSelect?: () => void;
+  /** For what cannot be undone. Runs only after the item is held down. */
+  onHold?: () => void;
   disabled?: boolean;
 }
 export interface MenuProps extends Omit<HTMLAttributes<HTMLDivElement>, 'aria-label'> {
@@ -569,7 +606,8 @@ export function Menu({ label, items, icon, tone, className, 'aria-label': ariaLa
           {items.map((item, i) => (
             <Button
               key={i} role="menuitem" tabIndex={-1} icon={item.icon} hint={item.hint} block aria-disabled={item.disabled || undefined}
-              onClick={() => { if (item.disabled) return; close(); item.onSelect(); }}
+              onClick={() => { if (item.disabled) return; close(); item.onSelect?.(); }}
+              onHold={item.onHold && (() => { close(); item.onHold?.(); })}
             >
               {item.label}
             </Button>
@@ -582,7 +620,7 @@ export function Menu({ label, items, icon, tone, className, 'aria-label': ariaLa
 
 /* ---------- Numbers ---------- */
 
-export interface SliderProps extends Omit<InputHTMLAttributes<HTMLInputElement>, 'type' | 'onChange' | 'value' | 'defaultValue'> {
+export interface SliderProps extends Omit<InputHTMLAttributes<HTMLInputElement>, 'type' | 'onChange' | 'value' | 'defaultValue'>, FieldProps {
   value?: number;
   defaultValue?: number;
   onChange?: (value: number) => void;
@@ -591,7 +629,9 @@ export interface SliderProps extends Omit<InputHTMLAttributes<HTMLInputElement>,
   /** Text on the thumb, and what screen readers say. */
   format?: (value: number) => string;
 }
-export const Slider = forwardRef<HTMLInputElement, SliderProps>(function Slider({ value, defaultValue, onChange, min = 0, max = 100, format = String, className, style, ...rest }, ref) {
+export const Slider = forwardRef<HTMLInputElement, SliderProps>(function Slider(props, ref) {
+  const { label, help, error, value, defaultValue, onChange, min = 0, max = 100, format = String, className, style, ...rest } = props;
+  const field = useField(props);
   const first = defaultValue ?? min;
   const [inner, setInner] = useState(first);
   // The browser keeps the thumb on the track, so the drawing has to as well.
@@ -607,21 +647,19 @@ export const Slider = forwardRef<HTMLInputElement, SliderProps>(function Slider(
     watch.observe(el);
     return () => watch.disconnect();
   }, []);
-  return (
+  return field.wrap(
     <div className={cx('ps-slider', className)} data-ps-controlled="" style={{ '--ps-value': current, '--ps-min': min, '--ps-max': max, ...style } as CSSProperties}>
       <i />
       <input
         ref={useRefs(own, ref)} type="range" min={min} max={max} value={current} aria-valuetext={format(current)}
-        onChange={(event) => { const next = event.target.valueAsNumber; setInner(next); onChange?.(next); }} {...rest}
+        onChange={(event) => { const next = event.target.valueAsNumber; setInner(next); onChange?.(next); }} {...rest} {...field.control}
       />
       <output ref={thumb} className="ps-cap" aria-hidden="true">{format(current)}</output>
-    </div>
+    </div>,
   );
 });
 
-export interface StepperProps extends Omit<HTMLAttributes<HTMLDivElement>, 'onChange' | 'defaultValue'> {
-  /** Name of the number, read by screen readers. */
-  label: string;
+export interface StepperProps extends Omit<HTMLAttributes<HTMLDivElement>, 'onChange' | 'defaultValue'>, FieldProps {
   value?: number;
   defaultValue?: number;
   onChange?: (value: number) => void;
@@ -636,7 +674,10 @@ const decimals = (n: number) => {
   const [digits, exponent = '0'] = String(n).split('e');
   return Math.max(0, (digits!.split('.')[1]?.length ?? 0) - Number(exponent));
 };
-export function Stepper({ label, value, defaultValue = 0, onChange, min = 0, max = 99, step = 1, disabled, name, className, ...rest }: StepperProps) {
+export const Stepper = forwardRef<HTMLInputElement, StepperProps>(function Stepper(props, ref) {
+  const { label, help, error, id, value, defaultValue = 0, onChange, min = 0, max = 99, step = 1, disabled, name, className, 'aria-describedby': _by, 'aria-invalid': _bad, ...rest } = props;
+  warnUnnamed('Stepper', props);
+  const field = useField(props);
   const t = useWords();
   const first = Math.min(max, Math.max(min, defaultValue));
   const [inner, setInner] = useState(first);
@@ -660,11 +701,12 @@ export function Stepper({ label, value, defaultValue = 0, onChange, min = 0, max
     setDraft(undefined);
     set(Number((from + by * step).toFixed(Math.min(100, Math.max(decimals(step), decimals(from))))));
   };
-  return (
-    <div ref={root} role="group" aria-label={label} className={cx('ps-stepper', className)} {...rest}>
+  return field.wrap(
+    <div ref={root} role="group" aria-labelledby={field.labelId} className={cx('ps-stepper', className)} {...rest}>
       <Button icon={<IconMinus />} aria-label={t.less} disabled={disabled || current <= min} onClick={() => nudge(-1)} />
       <input
-        className="ps-input" role="spinbutton" name={name} inputMode={decimals(step) ? 'decimal' : 'numeric'} aria-label={label} aria-valuenow={current} aria-valuemin={min} aria-valuemax={max}
+        ref={ref} {...field.control} className="ps-input" role="spinbutton" name={name} inputMode={decimals(step) ? 'decimal' : 'numeric'}
+        aria-label={label ? undefined : rest['aria-label']} aria-labelledby={label ? undefined : rest['aria-labelledby']} aria-valuenow={current} aria-valuemin={min} aria-valuemax={max}
         disabled={disabled} value={draft ?? current} onChange={(event) => setDraft(event.target.value)} onBlur={commit}
         onKeyDown={(event) => {
           if (event.key === 'Enter') commit();
@@ -673,9 +715,9 @@ export function Stepper({ label, value, defaultValue = 0, onChange, min = 0, max
         }}
       />
       <Button icon={<IconPlus />} aria-label={t.more} disabled={disabled || current >= max} onClick={() => nudge(1)} />
-    </div>
+    </div>,
   );
-}
+});
 
 export interface ProgressProps extends Omit<HTMLAttributes<HTMLDivElement>, 'children'> {
   /** What is progressing, read by screen readers. */
@@ -793,7 +835,7 @@ export function Calendar({ value: given, defaultValue, onChange, min, max, class
           return (
             <button
               key={i} type="button" className="ps-day" aria-label={`${i + 1}, ${long.format(date)}, ${title}`} aria-pressed={picked}
-              aria-disabled={isOut(date) || undefined} data-today={today === dayKey(date) ? '' : undefined} tabIndex={i + 1 === active ? 0 : -1}
+              aria-disabled={isOut(date) || undefined} data-today={today === dayKey(date) ? '' : undefined} aria-current={today === dayKey(date) ? 'date' : undefined} tabIndex={i + 1 === active ? 0 : -1}
               style={i === 0 ? { gridColumnStart: date.getDay() + 1 } : undefined}
               onClick={() => { setCursor(i + 1); if (isOut(date) || picked) return; setInner(date); onChange?.(date); }}
             >

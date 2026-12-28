@@ -63,6 +63,8 @@
 .ps-row:has(> .ps-input, > .ps-field) > :is(.ps-btn, .ps-tip, .ps-menu) { flex-shrink: 0; max-width: 60%; }
 .ps-row > .ps-wide { flex-grow: 2.25; }
 .ps-stack { display: grid; gap: var(--ps-gap); }
+/* Fields do not belong together the way caps do. */
+.ps-stack:has(> .ps-field) { gap: calc(var(--ps-u) * 0.38); }
 
 /* Field */
 .ps-field { display: grid; gap: 7px; }
@@ -76,6 +78,14 @@
   font: 550 max(16px, var(--ps-text)) / 1.4 var(--ps-font);
   appearance: none; -webkit-appearance: none; margin: 0;
 }
+.ps-input:is([type="date"], [type="time"], [type="datetime-local"], [type="month"], [type="week"], [type="file"]) { display: flex; align-items: center; }
+/* Safari puts the button at the top of what the padding leaves, so leave just the height of the button. */
+.ps-input[type="file"] { padding: calc(var(--ps-h) + var(--ps-u) * 0.14) calc(var(--ps-u) * 0.3) calc(var(--ps-u) * 0.14) calc(var(--ps-u) * 0.14); }
+.ps-input::file-selector-button {
+  height: calc(var(--ps-u) * 0.72); margin: 0 0.8em 0 0; padding: 0 0.9em; border: 0; border-radius: calc(var(--ps-r) * 0.75); background: var(--ps-cap); color: var(--ps-cap-ink);
+  font: 650 15px / 1 var(--ps-font); vertical-align: middle; cursor: pointer; box-shadow: 0 min(var(--ps-h), 3px) 0 var(--ps-cap-edge); translate: 0 max(var(--ps-h) * -0.5, -1.5px);
+}
+.ps-input:active::file-selector-button { translate: 0 min(var(--ps-h) * 0.5, 1.5px); box-shadow: none; }
 textarea.ps-input { height: auto; min-height: calc(var(--ps-u) * 2.1); padding-block: calc(var(--ps-h) + 12px) 12px; resize: vertical; }
 
 /* Select: the native list in a cap */
@@ -116,10 +126,14 @@ textarea.ps-input { height: auto; min-height: calc(var(--ps-u) * 2.1); padding-b
 .ps-check > input:checked ~ i, .ps-check > input:indeterminate ~ i { background: var(--ps-accent); transform: translateY(var(--_h)); box-shadow: none; }
 .ps-check > input:checked ~ i::after { opacity: 1; }
 .ps-check > input[aria-invalid="true"] ~ i { box-shadow: 0 0 0 2px var(--ps-bad); }
+.ps-field > .ps-check { justify-self: start; }
+/* In line with the words, not with the box. */
+.ps-check + :is(.ps-help, .ps-error) { margin: -7px 0 0 40px; }
 .ps-check > input:indeterminate ~ i::after { opacity: 1; width: 13px; height: 3.4px; border-width: 0 0 3.4px; margin: 0; transform: none; }
 
 /* Options: radio inputs that latch */
 .ps-option { position: relative; flex: 1 1 auto; }
+:is([role="radiogroup"][aria-invalid="true"] > .ps-option, .ps-option:has([aria-invalid="true"])) { --_e: var(--ps-bad); box-shadow: 0 0 0 2px var(--ps-bad), 0 calc(var(--_h) - var(--_t) + 2px) 0 var(--ps-bad); }
 .ps-option:has(:checked) { --_t: var(--_h); --_c: var(--ps-solid); --_i: var(--ps-solid-ink); }
 .ps-option:has(:focus-visible) { outline: 3px solid var(--ps-ink); outline-offset: 3px; }
 .ps-option:has(:disabled) { opacity: 0.55; cursor: not-allowed; animation: none; }
@@ -134,6 +148,7 @@ textarea.ps-input { height: auto; min-height: calc(var(--ps-u) * 2.1); padding-b
 /* The browser's thumb is invisible, but it is the one being held, so it has to be as big as the drawn one. */
 .ps-slider > input::-webkit-slider-thumb { -webkit-appearance: none; width: max(calc(var(--ps-u) * 1.25), var(--ps-thumb, 0px)); height: calc(var(--ps-u) + var(--ps-h)); }
 .ps-slider > input::-moz-range-thumb { box-sizing: border-box; border: 0; width: max(calc(var(--ps-u) * 1.25), var(--ps-thumb, 0px)); height: calc(var(--ps-u) + var(--ps-h)); }
+.ps-slider:has([aria-invalid="true"])::before { box-shadow: 0 0 0 2px var(--ps-bad); }
 .ps-slider:has(:disabled) { opacity: 0.55; }
 .ps-slider > input:disabled { cursor: not-allowed; }
 .ps-slider > output {
@@ -170,7 +185,8 @@ textarea.ps-input { height: auto; min-height: calc(var(--ps-u) * 2.1); padding-b
 .ps-day[data-today]:not([aria-pressed="true"]) { text-decoration: underline; text-decoration-thickness: 3px; text-underline-offset: 4px; }
 
 /* Table */
-.ps-table { width: 100%; border-collapse: collapse; }
+/* Not collapsed, or the line under a sticky header would stay behind. */
+.ps-table { width: 100%; border-collapse: separate; border-spacing: 0; }
 .ps-table th { text-align: left; font-weight: 600; font-size: 15px; color: var(--ps-muted); padding: 8px 16px 8px 0; border-bottom: 3px solid var(--ps-ink); }
 .ps-table td { padding: 8px 16px 8px 0; border-bottom: 1px solid var(--ps-well-edge); }
 .ps-table tr > :last-child { padding-right: 0; }

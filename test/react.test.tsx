@@ -308,6 +308,70 @@ describe('forms', () => {
   });
 });
 
+describe('every field', () => {
+  const options = [{ value: 'a', label: 'A', disabled: true }, { value: 'b', label: 'B' }, { value: 'c', label: 'C' }];
+  it('shows its label, help and error, and tells screen readers', () => {
+    const draw = (error?: string) => (
+      <>
+        <Choice label="Delivery" help="Pick one" error={error} options={options} />
+        <Chips label="Tastes" help="Any number" error={error} options={options} />
+        <Stepper label="Cups" help="Up to five" error={error} />
+        <Slider label="Volume" help="By feel" error={error} />
+        <Checkbox help="Needed" error={error}>Terms</Checkbox>
+      </>
+    );
+    const { rerender } = render(draw());
+    const controls = () => [
+      screen.getByRole('radiogroup', { name: 'Delivery' }), within(screen.getByRole('group', { name: 'Tastes' })).getAllByRole('checkbox')[1]!,
+      screen.getByRole('spinbutton', { name: 'Cups' }), screen.getByRole('slider', { name: 'Volume' }), screen.getByRole('checkbox', { name: 'Terms' }),
+    ];
+    for (const text of ['Delivery', 'Tastes', 'Cups', 'Volume']) expect(screen.getByText(text)).toHaveClass('ps-label');
+    expect(controls()[0]).toHaveAccessibleDescription('Pick one');
+    expect(screen.getByRole('group', { name: 'Tastes' })).toHaveAccessibleDescription('Any number');
+    for (const control of controls()) expect(control).not.toHaveAttribute('aria-invalid');
+    const before = controls();
+    rerender(draw('Fix this'));
+    expect(controls(), 'nothing is built anew').toEqual(before);
+    for (const control of controls()) expect(control).toHaveAttribute('aria-invalid', 'true');
+    for (const i of [0, 2, 3, 4]) expect(controls()[i]).toHaveAccessibleDescription('Fix this');
+    expect(screen.queryByText('Pick one')).toBeNull();
+  });
+  it('keeps a name out of sight with aria-label, and asks for one', () => {
+    const warn = vi.spyOn(console, 'warn').mockImplementation(() => {});
+    render(<><Choice aria-label="Delivery" options={options} /><Stepper aria-label="Cups" /></>);
+    expect(screen.getByRole('radiogroup', { name: 'Delivery' })).toBeInTheDocument();
+    expect(screen.getByRole('spinbutton', { name: 'Cups' })).toBeInTheDocument();
+    expect(document.querySelector('.ps-label')).toBeNull();
+    expect(warn).not.toHaveBeenCalled();
+    render(<Chips options={options} />);
+    expect(warn).toHaveBeenCalledWith(expect.stringContaining('Chips needs a label'));
+    warn.mockRestore();
+  });
+  it('can be required', async () => {
+    const { container } = render(<form><Choice label="Delivery" name="ship" required options={options} /><Chips label="Tastes" name="taste" required options={options} /></form>);
+    const form = container.querySelector('form')!;
+    expect(screen.getByRole('radiogroup')).toHaveAttribute('aria-required', 'true');
+    expect(form.checkValidity()).toBe(false);
+    await user.click(screen.getByRole('radio', { name: 'C' }));
+    expect(form.checkValidity(), 'chips are still empty').toBe(false);
+    await user.click(screen.getByRole('checkbox', { name: 'C' }));
+    expect(form.checkValidity()).toBe(true);
+  });
+  it('can be turned off as a whole', () => {
+    render(<><Choice label="Delivery" disabled options={options} /><Chips label="Tastes" disabled options={options} /></>);
+    for (const control of [...screen.getAllByRole('radio'), ...screen.getAllByRole('checkbox')]) expect(control).toBeDisabled();
+  });
+  it('gives a ref to what focus should land on', async () => {
+    const [choice, chips, stepper] = [createRef<HTMLInputElement>(), createRef<HTMLInputElement>(), createRef<HTMLInputElement>()];
+    render(<><Choice ref={choice} label="Delivery" options={options} /><Chips ref={chips} label="Tastes" options={options} /><Stepper ref={stepper} label="Cups" /></>);
+    expect(choice.current, 'the first that can be chosen').toBe(screen.getByRole('radio', { name: 'B' }));
+    expect(chips.current).toBe(screen.getByRole('checkbox', { name: 'B' }));
+    expect(stepper.current).toBe(screen.getByRole('spinbutton'));
+    await user.click(screen.getByRole('radio', { name: 'C' }));
+    expect(choice.current, 'then the chosen one').toBe(screen.getByRole('radio', { name: 'C' }));
+  });
+});
+
 describe('a value held by the parent', () => {
   it('can be cleared', () => {
     const options = [{ value: 'a', label: 'A' }] as const;
@@ -336,6 +400,23 @@ describe('Accordion', () => {
 });
 
 describe('Menu', () => {
+  it('runs what cannot be undone only after a hold, and stays open until then', async () => {
+    const remove = vi.fn();
+    render(<Presso><Menu label="More" items={[{ label: 'Hold to delete', onHold: remove }]} /></Presso>);
+    const button = screen.getByRole('button', { name: 'More' });
+    await user.click(button);
+    const item = screen.getByRole('menuitem');
+    await user.click(item);
+    expect(remove).not.toHaveBeenCalled();
+    expect(item).toBeInTheDocument();
+    fireEvent.keyDown(item, { key: 'Enter' });
+    await wait(1000);
+    expect(remove).toHaveBeenCalledTimes(1);
+    expect(screen.queryByRole('menu')).toBeNull();
+    expect(button).toHaveFocus();
+    expect(fireEvent.keyDown(button, { key: 'Enter', repeat: true }), 'the same press does not open it again').toBe(false);
+    fireEvent.keyUp(button, { key: 'Enter' });
+  });
   const setup = () => {
     const pick = vi.fn();
     render(<><Menu label="More" items={[{ label: 'Edit', onSelect: () => pick('edit') }, { label: 'Lock', onSelect: () => pick('lock'), disabled: true }, { label: 'Share', onSelect: () => pick('share') }]} /><p>outside</p></>);
@@ -575,6 +656,7 @@ describe('toast', () => {
     render(<button>Before</button>);
     screen.getByText('Before').focus();
     toast('Deleted', { duration: 60, action: { label: 'Undo', onClick: undo } });
+    await wait(70);
     act(() => screen.getByText('Undo').focus());
     await wait(150);
     expect(screen.getByText('Undo')).toBeInTheDocument();
@@ -584,7 +666,9 @@ describe('toast', () => {
   });
   it('can stay for good', async () => {
     toast('Offline', { duration: Infinity });
-    await wait(30);
+    expect(screen.getByRole('status'), 'a status goes in empty, so that screen readers hear it change').toBeEmptyDOMElement();
+    await wait(120);
+    expect(screen.getByRole('status')).toHaveTextContent('Offline');
     expect(screen.getByRole('status')).toBeInTheDocument();
   });
   afterEach(() => document.querySelectorAll('.ps-toast').forEach((el) => el.remove()));
@@ -593,10 +677,11 @@ describe('toast', () => {
     toast('hi');
     expect(screen.getByTestId('root')).toContainElement(document.querySelector('.ps-toast'));
   });
-  it('replaces the last one and shows text as text', () => {
+  it('replaces the last one and shows text as text', async () => {
     toast('one');
     const close = toast('<b>two</b>');
     expect(document.querySelectorAll('.ps-toast')).toHaveLength(1);
+    await wait(70);
     expect(screen.getByRole('status')).toHaveTextContent('<b>two</b>');
     close();
     expect(document.querySelector('.ps-toast')).toBeNull();

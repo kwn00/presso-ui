@@ -475,11 +475,19 @@ export function toast(message: string, { duration = 4000, action }: ToastOptions
   const el = document.createElement('div');
   el.className = 'ps-toast';
   el.setAttribute('role', 'status');
-  el.append(Object.assign(document.createElement('span'), { textContent: message }));
+  // It goes in empty and gets its words a moment later. Some screen readers only read what changes inside a status.
+  el.style.cssText = 'opacity:0;animation:none';
+  const words: Node[] = [Object.assign(document.createElement('span'), { textContent: message })];
 
+  const fill = setTimeout(() => {
+    el.append(...words);
+    el.style.cssText = '';
+    wait();
+  }, 50);
   let timer: ReturnType<typeof setTimeout> | undefined;
   let back: Element | null = null;
   const close = () => {
+    clearTimeout(fill);
     clearTimeout(timer);
     moved?.disconnect();
     if (el.contains(document.activeElement) && back instanceof HTMLElement) back.focus();
@@ -514,7 +522,7 @@ export function toast(message: string, { duration = 4000, action }: ToastOptions
       action.onClick();
       close();
     };
-    el.append(button);
+    words.push(button);
   }
 
   // The top layer keeps it above everything. Inside a Presso root it takes that theme.
@@ -539,7 +547,6 @@ export function toast(message: string, { duration = 4000, action }: ToastOptions
     moved.observe(document, { childList: true, subtree: true, attributeFilter: ['open'] });
   }
   show(modal ?? currentRoot());
-  wait();
   clear = close;
   return close;
 }

@@ -546,6 +546,28 @@ async function touch() {
   return 'touch: slide off, shaky hold, tap outside a dialog';
 }
 
+/** The form in the guide: what is missing is said, and focus goes there. */
+async function form() {
+  const p = await browser.newPage({ viewport: { width: 390, height: 900 } });
+  await p.goto(`${base}/en/react/forms`, { waitUntil: 'networkidle' });
+  const send = p.locator('form').getByRole('button', { name: 'Order' });
+  const focus = () => p.evaluate(() => [document.activeElement.name, document.activeElement.value].join());
+  await send.click();
+  assert.equal(await p.locator('form .ps-error').count(), 3);
+  assert.equal(await focus(), 'email,');
+  await p.keyboard.type('me@example.com');
+  await send.click();
+  assert.equal(await focus(), 'ship,home', 'focus goes to the first option of a group');
+  assert.equal(await p.locator('form .ps-error').count(), 2);
+  await p.keyboard.press('ArrowRight');
+  await p.getByRole('checkbox', { name: 'I agree to the terms' }).check();
+  await send.click();
+  await p.locator('.ps-toast', { hasText: 'Ordered' }).waitFor();
+  assert.equal(await p.locator('form .ps-error').count(), 0);
+  await p.close();
+  return 'form: messages, focus, sending';
+}
+
 async function behaviour() {
   const ctx = await browser.newContext({ viewport: { width: 1200, height: 850 }, locale: 'en-US' });
   const p = await ctx.newPage();
@@ -601,7 +623,7 @@ async function behaviour() {
 }
 
 const server = only === 'styles' ? undefined : await serve();
-const jobs = [parity(), axes(), states(), react(), ...(server ? [behaviour(), touch(), pages()] : [])];
+const jobs = [parity(), axes(), states(), react(), ...(server ? [behaviour(), form(), touch(), pages()] : [])];
 const results = await Promise.allSettled(jobs);
 for (const r of results) console.log(r.status === 'fulfilled' ? `ok   ${r.value}` : `FAIL ${r.reason.message}`);
 await browser.close();

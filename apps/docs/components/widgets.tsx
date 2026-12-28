@@ -2,6 +2,7 @@ import { contrast, themes } from '@presso-ui/tokens';
 import { surfaces } from '../content';
 import { say, type Lang } from '../content/types';
 import { BlendPanel } from './blend';
+import { OrderForm } from './form';
 import { RuleSamples } from './samples';
 
 const Heights = ({ lang }: { lang: Lang }) => {
@@ -27,9 +28,10 @@ const Colors = ({ lang }: { lang: Lang }) => {
   ));
 };
 
-export function Widget({ name, lang }: { name: 'blend' | 'rules' | 'heights' | 'colors'; lang: Lang }) {
+export function Widget({ name, lang }: { name: 'blend' | 'rules' | 'heights' | 'colors' | 'form'; lang: Lang }) {
   if (name === 'blend') return <div className="panel"><BlendPanel lang={lang} /></div>;
   if (name === 'rules') return <RuleSamples lang={lang} heading="h2" />;
   if (name === 'heights') return <Heights lang={lang} />;
+  if (name === 'form') return <OrderForm lang={lang} />;
   return <Colors lang={lang} />;
 }

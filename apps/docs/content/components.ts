@@ -64,10 +64,11 @@ export const components: ComponentDoc[] = [
     { label: '«이름 바꾸기|Rename»', hint: 'R', onSelect: rename },
     { label: '«복사하기|Duplicate»', hint: 'D', onSelect: duplicate },
     { label: '«보관하기|Archive»', onSelect: archive, disabled: true },
+    { label: '«꾹 눌러 지우기|Hold to delete»', onHold: remove },
   ]}
 />`,
     }],
-    use: [['자주 쓰지 않는 할 일을 모을 때', 'Gathering actions people rarely need'], ['표의 줄마다 할 일이 셋 이상일 때', 'Three or more actions on every table row']],
+    use: [['자주 쓰지 않는 할 일을 모을 때', 'Gathering actions people rarely need'], ['표의 줄마다 할 일이 셋 이상일 때', 'Three or more actions on every table row'], ['되돌릴 수 없는 일은 목록 안에서도 꾹 누르기로', 'Hold for what cannot be undone, inside the list too']],
     avoid: [['값을 고를 때. 그건 Select나 Choice예요', 'Choosing a value. That is Select or Choice'], ['가장 중요한 할 일을 숨길 때', 'Hiding the main action']],
     access: [['화살표, Home, End로 옮기고 첫 글자를 치면 바로 가요.', 'Arrows, Home and End move; typing a first letter jumps.'], ['Esc로 닫으면 초점이 버튼으로 돌아와요.', 'Escape closes it and returns focus to the button.']],
     props: ['MenuProps', 'MenuItem'],
@@ -88,6 +89,7 @@ export const components: ComponentDoc[] = [
     use: [['선택지가 둘에서 다섯 개일 때', 'Two to five options'], ['고르기 전에 모두 비교해야 할 때', 'When people need to compare them all first']],
     avoid: [['선택지가 다섯 개를 넘을 때. Select를 쓰세요', 'More than five options. Use Select'], ['내용을 갈아 끼울 때. 그건 Tabs예요', 'Switching content. That is Tabs']],
     access: [['진짜 라디오 버튼이라 화살표로 옮기고 폼과 함께 제출돼요.', 'Real radio buttons: arrows move, and forms submit them.']],
+    react: [['`label`은 화면에 보여요. 화면에 이미 이름이 있으면 대신 `aria-label`을 쓰세요.', '`label` is shown. Use `aria-label` instead when the screen already names it.'], ['도움말과 오류를 붙이는 방법은 [Forms](react/forms)에 있어요.', '[Forms](react/forms) shows how to add help and error text.']],
     props: ['ChoiceProps', 'Option'],
   },
   {
@@ -108,16 +110,26 @@ export const components: ComponentDoc[] = [
     use: [['짧은 낱말로 거르거나 취향을 물을 때', 'Filtering, or asking for tastes, with short words']],
     avoid: [['문장처럼 긴 선택지. Checkbox를 쓰세요', 'Options as long as a sentence. Use Checkbox'], ['눌러도 아무 일이 없는 표시. Tag를 쓰세요', 'Marks that do nothing. Use Tag']],
     access: [['하나하나가 체크박스예요. Tab으로 옮기고 Space로 골라요.', 'Each is a checkbox: Tab moves, Space picks.']],
+    react: [['`label`은 화면에 보여요. 화면에 이미 이름이 있으면 대신 `aria-label`을 쓰세요.', '`label` is shown. Use `aria-label` instead when the screen already names it.'], ['도움말과 오류를 붙이는 방법은 [Forms](react/forms)에 있어요.', '[Forms](react/forms) shows how to add help and error text.']],
     props: ['ChipsProps', 'Option'],
   },
   {
     id: 'checkbox', group: 'press', name: 'Checkbox',
     about: ['맞으면 켜고 아니면 꺼요. 저장을 눌러야 적용되는 곳에 써요.', 'On or off, taking effect when a form is saved.'],
-    examples: [{
-      id: 'checkbox',
-      react: `<Checkbox defaultChecked>«이용약관에 동의해요|I agree to the terms»</Checkbox>
+    examples: [
+      {
+        id: 'checkbox',
+        react: `<Checkbox defaultChecked>«이용약관에 동의해요|I agree to the terms»</Checkbox>
 <Checkbox indeterminate>«모두 고르기|Select all»</Checkbox>`,
-    }],
+      },
+      {
+        id: 'checkbox-error', title: ['오류', 'Error'],
+        text: ['왜 켜야 하는지 적어 주세요. 폼에서 쓰는 방법은 [Forms](react/forms)에 있어요.', 'Say why it has to be on. [Forms](react/forms) shows how to use it in one.'],
+        react: `<Checkbox error="«동의해야 가입할 수 있어요|You need to agree before you can sign up»">
+  «이용약관에 동의해요|I agree to the terms»
+</Checkbox>`,
+      },
+    ],
     use: [['동의처럼 문장으로 묻는 것', 'Statements, such as agreeing to terms'], ['목록에서 여러 줄을 고를 때', 'Selecting rows in a list']],
     avoid: [['바로 적용되는 설정. Switch를 쓰세요', 'Settings that apply at once. Use Switch'], ['“받지 않기” 같은 부정문', 'Negative wording such as “Do not send”']],
     access: [['글자를 눌러도 켜져요. 누르는 영역이 44px보다 작아지지 않아요.', 'Pressing the words works too, and the target never drops below 44px.']],
@@ -186,6 +198,7 @@ export const components: ComponentDoc[] = [
     use: [['이름표를 늘 보이게 두기', 'A label that is always visible'], ['정해진 형식이 있으면 미리 알려 주기', 'Giving the format in advance if there is one']],
     avoid: [['칸 안의 예시 글자를 이름표 대신 쓰기. 쓰는 순간 사라져요', 'Placeholder text as a label. It vanishes when typing starts'], ['값이 몇 개뿐일 때. Choice를 쓰세요', 'A handful of possible values. Use Choice']],
     access: [['이름표, 도움말, 오류를 입력창과 함께 읽어 줘요.', 'The label, hint and error are read together with the field.'], ['글자가 16px보다 작아지지 않아서 아이폰에서 화면이 확대되지 않아요.', 'Text never drops below 16px, so iPhones do not zoom in.']],
+    react: [['`type`을 `date`, `time`, `file`로 바꾸면 브라우저의 기본 선택이 떠요.', 'With `type` set to `date`, `time` or `file` the browser brings its own picker.'], ['여러 칸을 묶어 쓰는 방법은 [Forms](react/forms)에 있어요.', '[Forms](react/forms) shows how fields work together.']],
     props: ['InputProps', 'TextareaProps'],
   },
   {
@@ -208,12 +221,12 @@ export const components: ComponentDoc[] = [
     about: ['대략의 값을 골라요. 값이 손잡이에 적혀 있어요.', 'Picks a rough value, which rides on the thumb.'],
     examples: [{
       id: 'slider',
-      react: `<Slider aria-label="«음량|Volume»" defaultValue={40} />`,
+      react: `<Slider label="«음량|Volume»" defaultValue={40} />`,
     }],
     use: [['음량이나 밝기처럼 느낌으로 맞추는 값', 'Values set by feel, such as volume']],
     avoid: [['금액처럼 정확해야 하는 값. Input이나 Stepper를 쓰세요', 'Exact values such as money. Use Input or Stepper']],
     access: [['단위가 있으면 값과 함께 읽어 줘요.', 'Units are read out along with the value.']],
-    react: [['단위는 `format`으로 붙여요. `format={(v) => v + "%"}`처럼요.', 'Add units with `format`, as in `format={(v) => v + "%"}`.']],
+    react: [['`label`은 화면에 보여요. 화면에 이미 이름이 있으면 대신 `aria-label`을 쓰세요.', '`label` is shown. Use `aria-label` instead when the screen already names it.'], ['도움말과 오류를 붙이는 방법은 [Forms](react/forms)에 있어요.', '[Forms](react/forms) shows how to add help and error text.'], ['단위는 `format`으로 붙여요. `format={(v) => v + "%"}`처럼요.', 'Add units with `format`, as in `format={(v) => v + "%"}`.']],
     props: ['SliderProps'],
   },
   {
@@ -226,6 +239,7 @@ export const components: ComponentDoc[] = [
     use: [['수량이나 인원처럼 한두 번 눌러 맞추는 수', 'Quantities a press or two away']],
     avoid: [['수십 번 눌러야 하는 큰 수', 'Large numbers that take dozens of presses']],
     access: [['위아래 화살표로 바꿀 수 있고, 끝에 닿으면 버튼이 꺼져요.', 'Up and Down change it, and a button turns off at the limit.']],
+    react: [['`label`은 화면에 보여요. 화면에 이미 이름이 있으면 대신 `aria-label`을 쓰세요.', '`label` is shown. Use `aria-label` instead when the screen already names it.'], ['도움말과 오류를 붙이는 방법은 [Forms](react/forms)에 있어요.', '[Forms](react/forms) shows how to add help and error text.']],
     props: ['StepperProps'],
   },
   {
@@ -266,7 +280,7 @@ export const components: ComponentDoc[] = [
   sheet open={open} onClose={close} title="«어떤 우유로 할까요?|Which milk?»"
   actions={<Button tone="accent" onClick={close}>«이걸로 할게요|Use this one»</Button>}
 >
-  <Choice label="«우유|Milk»" direction="stack" options={milks} onChange={pick} />
+  <Choice aria-label="«우유|Milk»" direction="stack" options={milks} onChange={pick} />
 </Dialog>`,
       },
     ],
@@ -313,7 +327,7 @@ toast('«저장했어요|Saved»', { action: { label: '«되돌리기|Undo»', o
       id: 'progress',
       react: `<Progress label="«올리는 중|Uploading»" value={58} />`,
     }],
-    use: [['남은 양을 알 수 있을 때', 'When you know how much is left']],
+    use: [['남은 양을 알 수 있을 때', 'When you know how much is left'], ['몇 퍼센트인지 숫자로도 적기', 'Writing the percentage beside it as well']],
     avoid: [['얼마나 걸릴지 모를 때. 하는 중인 버튼이나 Skeleton을 쓰세요', 'When you do not know. Use a busy button or Skeleton']],
     access: [['99%에서 다 찬 것처럼 보이지 않도록 마지막 칸은 100%에만 채워요.', 'The last cell fills only at 100%, so 99% never looks finished.']],
     props: ['ProgressProps'],

@@ -54,7 +54,7 @@ article .code,article .scroll,article .list,article .panel{margin-top:18px}
 article h2+.code,article h2+.scroll,article h2+.list{margin-top:14px}
 .platforms{margin-top:26px;max-width:440px}article .code.one{margin-top:22px}article section[id]>h3{font-size:20px;letter-spacing:-.03em;margin-top:44px;display:flex;flex-wrap:wrap;align-items:baseline;gap:4px 14px}article section[id]>h3 .ps-link{font-size:15px;letter-spacing:0}
 .ex h2{margin-top:0}.ex{padding-top:clamp(26px,3.4vw,42px)}.ex+.ex{margin-top:clamp(28px,4vw,48px);border-top:1px solid var(--ps-well-edge)}
-.ex>p{margin-top:8px;max-width:44em}.demo{padding:28px 0 26px;max-width:440px}.demo:has(.ps-table){max-width:none}.ex>.code{margin-top:0}
+.ex>p{margin-top:8px;max-width:44em}.demo{padding:28px 0 26px;max-width:440px}.form{padding:28px 0 26px;max-width:440px}.demo:has(.ps-table){max-width:none}.ex>.code{margin-top:0}
 .line{display:flex;flex-wrap:wrap;gap:var(--ps-gap);align-items:center}
 .list{display:grid;gap:9px;max-width:44em}.list li{padding-left:22px;position:relative}.list li::before{content:"";position:absolute;left:0;top:.52em;width:10px;height:10px;border-radius:3px;border:2.5px solid}
 .list.yes li::before{background:currentColor}

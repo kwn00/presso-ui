@@ -128,6 +128,86 @@ export default function Page() {
     ],
   },
   {
+    id: 'react/forms', section: 'react', group: start, name: 'Forms',
+    about: ['이름, 도움말, 오류를 모든 입력 컴포넌트에 같은 방법으로 붙여요.', 'Every field takes its label, help and error in the same way.'],
+    blocks: [
+      { widget: 'form' },
+      { h: ['이름, 도움말, 오류', 'Label, help and error'] },
+      { p: ['`Input`, `Textarea`, `Select`, `Choice`, `Chips`, `Slider`, `Stepper`가 모두 받아요. `Checkbox`는 안에 적은 글자가 이름이라 `label`이 없어요.', '`Input`, `Textarea`, `Select`, `Choice`, `Chips`, `Slider` and `Stepper` all take these. `Checkbox` has no `label`, because the words inside it are its name.'] },
+      { table: { head: [['속성', 'Prop'], ['하는 일', 'What it does']], rows: [
+        ['`label`', ['늘 보이는 이름. 화면에 이미 이름이 있으면 대신 `aria-label`을 쓰세요', 'A name that is always visible. Use `aria-label` instead when the screen already has one']],
+        ['`help`', ['미리 알려 줄 말. 오류가 있는 동안에는 오류가 대신 보여요', 'Something to know in advance. An error takes its place']],
+        ['`error`', ['어떻게 고치는지. 넘기면 잘못된 칸으로 표시하고, 스크린 리더가 함께 읽어요', 'How to fix it. It marks the field, and screen readers read it along']],
+        ['`required`', ['비워 두면 보내지 못해요. `Slider`와 `Stepper`는 늘 값이 있어서 필요 없어요', 'The form cannot be sent without it. `Slider` and `Stepper` always have a value and do not need it']],
+      ] } },
+      { h: ['브라우저에 맡기기', 'Leaving it to the browser'] },
+      { p: ['`name`과 `required`만 적으면 돼요. 빠진 곳이 있으면 브라우저가 그 칸으로 옮겨 가서 알려 주고, 값은 `FormData`로 한꺼번에 받아요.', 'All it takes is `name` and `required`. If something is missing, the browser goes there and says so. `FormData` holds all the values.'] },
+      { code: `'use client'
+import { Button, Checkbox, Choice, Input, Stack } from '@presso-ui/react'
+
+export function SignUp({ send }: { send: (data: FormData) => void }) {
+  return (
+    <form onSubmit={(event) => { event.preventDefault(); send(new FormData(event.currentTarget)) }}>
+      <Stack>
+        <Input label="«이메일|Email»" name="email" type="email" required />
+        <Choice
+          label="«쓰는 곳|Where you use it»" name="use" required
+          options={[{ value: 'work', label: '«회사|Work»' }, { value: 'home', label: '«집|Home»' }]}
+        />
+        <Checkbox name="terms" required>«이용약관에 동의해요|I agree to the terms»</Checkbox>
+        <Button type="submit" tone="accent">«가입하기|Sign up»</Button>
+      </Stack>
+    </form>
+  )
+}` },
+      { h: ['직접 알려 주기', 'Saying it yourself'] },
+      { p: ['서버가 돌려준 오류처럼 직접 정한 말은 `error`로 넘기세요. 그리고 `ref`로 첫 번째 잘못된 칸에 초점을 옮겨 주세요. `Choice`와 `Chips`의 `ref`는 고른 것을, 없으면 첫 번째를 가리켜요.', 'Pass words of your own, such as an error from the server, as `error`. Then use `ref` to move focus to the first field that needs fixing. The `ref` of `Choice` and `Chips` is the chosen option, or else the first.'] },
+      { code: `<Choice
+  ref={ship} label="«배송|Delivery»" name="ship" options={ships}
+  error={errors.ship}
+/>` },
+      { h: ['React Hook Form', 'React Hook Form'] },
+      { p: ['`Input`, `Textarea`, `Select`, `Checkbox`에는 `register`를, 값을 바로 넘겨주는 `Choice`, `Chips`, `Slider`, `Stepper`에는 `Controller`를 쓰세요. 오류가 나면 그 칸으로 초점도 옮겨 줘요. 이때 `register`로 적은 칸을 먼저 보니까, 섞어 쓴다면 아래 예시처럼 뒤쪽 칸도 `Controller`로 적어야 위에서부터 차례로 가요.', 'Use `register` for `Input`, `Textarea`, `Select` and `Checkbox`, and `Controller` for `Choice`, `Chips`, `Slider` and `Stepper`, which hand you the value itself. It also moves focus to the field with the error. Fields with `register` come first there, so in a mixed form write the later ones with `Controller` too, as below, to go from top to bottom.'] },
+      { code: `'use client'
+import { Controller, useForm } from 'react-hook-form'
+import { Button, Checkbox, Choice, Input, Stack, toast } from '@presso-ui/react'
+
+const ships = [
+  { value: 'home', label: '«택배|To my door»' },
+  { value: 'shop', label: '«직접 받기|Pick up»' },
+]
+
+export function Order() {
+  const { control, register, handleSubmit, formState: { errors } } = useForm({
+    defaultValues: { email: '', ship: '', terms: false },
+  })
+  return (
+    <form noValidate onSubmit={handleSubmit(() => { toast('«주문했어요|Ordered»') })}>
+      <Stack>
+        <Input
+          label="«이메일|Email»" type="email" error={errors.email?.message}
+          {...register('email', { required: '«이메일을 적어 주세요|Write your email»' })}
+        />
+        <Controller
+          name="ship" control={control} rules={{ required: '«받을 방법을 골라 주세요|Choose how to receive it»' }}
+          render={({ field, fieldState }) => (
+            <Choice label="«배송|Delivery»" options={ships} error={fieldState.error?.message} {...field} />
+          )}
+        />
+        <Controller
+          name="terms" control={control} rules={{ required: '«동의해야 주문할 수 있어요|You need to agree before you can order»' }}
+          render={({ field: { value, ...field }, fieldState }) => (
+            <Checkbox checked={value} error={fieldState.error?.message} {...field}>«이용약관에 동의해요|I agree to the terms»</Checkbox>
+          )}
+        />
+        <Button type="submit" tone="accent">«주문하기|Order»</Button>
+      </Stack>
+    </form>
+  )
+}` },
+    ],
+  },
+  {
     id: 'react/theming', section: 'react', group: styling, name: 'Theming',
     about: ['블렌드를 고르고, 일부만 바꾸고, 내 색으로 만들어요.', 'Choose a blend, change part of it, and use your own colours.'],
     blocks: [
@@ -304,6 +384,19 @@ import '@presso-ui/css'` },
     id: 'react/changes', section: 'react', group: 'Updates', name: 'Changes',
     about: ['버전마다 달라진 것을 적어요.', 'What is different in each version.'],
     blocks: [
+      { h: ['0.3.0', '0.3.0'] },
+      { p: ['폼을 다듬었어요. 입력 컴포넌트가 모두 이름, 도움말, 오류를 같은 방법으로 받아요. 자세한 건 [Forms](react/forms)에 있어요.', 'This one is about forms. Every field now takes its label, help and error in the same way. See [Forms](react/forms).'] },
+      { list: [
+        ['달라짐: `Choice`, `Chips`, `Stepper`의 `label`이 화면에 보여요. 예전처럼 숨기려면 `aria-label`로 바꾸세요.', 'Changed: the `label` of `Choice`, `Chips` and `Stepper` is shown. To keep it out of sight as before, use `aria-label`.'],
+        ['`Checkbox`, `Choice`, `Chips`, `Slider`, `Stepper`가 `help`와 `error`를 받아요. `Slider`는 `label`도 받아요.', '`Checkbox`, `Choice`, `Chips`, `Slider` and `Stepper` take `help` and `error`. `Slider` takes a `label` too.'],
+        ['`Choice`와 `Chips`에 `required`와 `disabled`가 생겼어요.', 'New: `required` and `disabled` on `Choice` and `Chips`.'],
+        ['`Choice`, `Chips`, `Stepper`가 `ref`를 받아서, 오류가 난 곳으로 초점을 옮길 수 있어요.', '`Choice`, `Chips` and `Stepper` take a `ref`, so you can move focus to the one with an error.'],
+        ['`Menu`의 항목에 `onHold`가 생겼어요. 목록 안에서도 지우기는 꾹 눌러야 해요.', 'New: `onHold` on the items of a `Menu`, so that deleting takes a hold there too.'],
+        ['날짜, 시간, 파일 칸이 Presso답게 보여요.', 'Date, time and file fields look the part.'],
+        ['표의 머리글을 `position: sticky`로 고정해도 아래 선이 남아 있어요.', 'The line under a table header stays when you make it `position: sticky`.'],
+        ['`toast`의 글자가 0.05초 뒤에 들어가요. 더 많은 스크린 리더가 읽게 하려는 거예요. 테스트에서 바로 찾고 있다면 기다려 주세요.', 'The words of a `toast` go in after 0.05 seconds, so that more screen readers read them. If a test looks for them at once, let it wait.'],
+        ['달라짐: 칸이 든 `Stack`은 간격이 넓어졌어요. `Stepper`의 `id`는 입력칸에 붙어요.', 'Changed: a `Stack` of fields has wider gaps. The `id` of a `Stepper` goes on its input.'],
+      ] },
       { h: ['0.2.2', '0.2.2'] },
       { list: [
         ['확인창이 열려 있는 동안 뒤 화면이 움직이지 않아요. 긴 확인창은 제목부터 보이고, 버튼은 늘 아래에 있어요.', 'The page behind an open dialog stays still. A long dialog opens at its title, with its buttons always at the bottom.'],
