@@ -8,6 +8,13 @@
     "tailwindcss"
   ],
   "license": "MIT",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/kwn00/presso-ui.git",
+    "directory": "packages/tailwind"
+  },
+  "bugs": "https://github.com/kwn00/presso-ui/issues",
+  "homepage": "https://github.com/kwn00/presso-ui#readme",
   "type": "module",
   "sideEffects": true,
   "style": "./dist/presso.css",
