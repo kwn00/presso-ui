@@ -2,7 +2,9 @@
 
 **누르고 싶은 화면.** 순수 CSS, Tailwind CSS, React에서 똑같이 쓰는 디자인시스템이에요.
 
-[English](./README.md)
+[문서](https://presso-ui.vercel.app/ko) · [English](./README.md)
+
+![프레소](./apps/docs/public/og.png)
 
 누를 수 있는 건 솟아 있고, 누르면 들어갑니다.
 
@@ -26,6 +28,14 @@
 ```sh
 npm i @presso-ui/react @presso-ui/css
 ```
+
+## AI와 함께 쓰기
+
+```sh
+npx skills add kwn00/presso-ui
+```
+
+Claude Code, Cursor, Codex가 프레소를 제대로 쓰게 돼요. 문서는 [llms.txt](https://presso-ui.vercel.app/ko/llms.txt)로도 볼 수 있어요.
 
 ## 블렌드
 

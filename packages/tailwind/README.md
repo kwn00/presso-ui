@@ -29,4 +29,6 @@ All `ps-*` classes from `@presso-ui/css` are included, so do not load both.
 
 `@presso-ui/css`의 `ps-*` 클래스도 모두 들어 있으니 둘을 함께 불러오지 마세요.
 
+[Docs](https://presso-ui.vercel.app/en/start) · [문서](https://presso-ui.vercel.app/ko/start)
+
 MIT

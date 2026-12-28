@@ -14,7 +14,10 @@ import { themes, heights, densities, checkTheme } from '@presso-ui/tokens'
 themes.steel.accent   // '#ff5029'
 heights.mid           // { h: 4, r: 9 }
 densities.regular     // { u: 52, gap: 5, text: 16 }
+presses.bump          // { ms: 120, settle: 80, ease, path }
 checkTheme(myTheme)   // text pairs below WCAG AA
 ```
+
+[Docs](https://presso-ui.vercel.app/en/start) · [문서](https://presso-ui.vercel.app/ko/start)
 
 MIT

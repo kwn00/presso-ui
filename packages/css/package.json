@@ -14,7 +14,7 @@
     "directory": "packages/css"
   },
   "bugs": "https://github.com/kwn00/presso-ui/issues",
-  "homepage": "https://github.com/kwn00/presso-ui#readme",
+  "homepage": "https://presso-ui.vercel.app",
   "type": "module",
   "sideEffects": true,
   "style": "./dist/presso.css",

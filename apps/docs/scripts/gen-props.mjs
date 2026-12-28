@@ -6,9 +6,11 @@ const read = (path) => ts.createSourceFile(path, readFileSync(new URL(path, impo
 const files = ['../../../packages/react/src/index.tsx', '../../../packages/core/src/index.ts'].map(read);
 const interfaces = {};
 const defaults = {};
+const aliases = {};
 const text = (node) => node.getText().replace(/\s+/g, ' ');
 
 const visit = (node) => {
+  if (ts.isTypeAliasDeclaration(node) && ts.isUnionTypeNode(node.type) && !node.typeParameters) aliases[node.name.text] = text(node.type);
   if (ts.isInterfaceDeclaration(node)) {
     interfaces[node.name.text] = {
       bases: (node.heritageClauses ?? []).flatMap((h) => h.types.map((t) => t.expression.getText())),
@@ -34,8 +36,9 @@ files.forEach(visit);
 
 const out = {};
 for (const [name, { bases, props }] of Object.entries(interfaces)) {
+  const spelled = (p) => ({ ...p, type: aliases[p.type] ?? p.type });
   const all = [...props, ...bases.flatMap((base) => interfaces[base]?.props ?? [])];
-  out[name] = all.map((p) => ({ ...p, default: defaults[name]?.[p.name] }));
+  out[name] = all.map(spelled).map((p) => ({ ...p, default: defaults[name]?.[p.name] }));
 }
 mkdirSync(new URL('../generated', import.meta.url), { recursive: true });
 writeFileSync(new URL('../generated/props.json', import.meta.url), JSON.stringify(out, null, 1));
