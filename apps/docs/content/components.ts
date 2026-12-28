@@ -2,7 +2,7 @@ import type { ComponentDoc } from './types';
 
 export const components: ComponentDoc[] = [
   {
-    id: 'button', group: 'press', name: ['버튼', 'Button'],
+    id: 'button', group: 'press', name: 'Button',
     about: ['무언가를 실행해요. 솟아 있고, 누르면 들어갑니다.', 'Runs an action. It is raised, and goes down when pressed.'],
     examples: [
       {
@@ -54,7 +54,7 @@ export const components: ComponentDoc[] = [
     props: ['ButtonProps'],
   },
   {
-    id: 'menu', group: 'press', name: ['메뉴', 'Menu'],
+    id: 'menu', group: 'press', name: 'Menu',
     about: ['버튼 하나에 할 일을 여러 개 담아요. 열려 있는 동안 버튼이 내려가 있어요.', 'Keeps several actions behind one button, which stays down while the list is open.'],
     examples: [{
       id: 'menu',
@@ -68,12 +68,12 @@ export const components: ComponentDoc[] = [
 />`,
     }],
     use: [['자주 쓰지 않는 할 일을 모을 때', 'Gathering actions people rarely need'], ['표의 줄마다 할 일이 셋 이상일 때', 'Three or more actions on every table row']],
-    avoid: [['값을 고를 때. 그건 선택이나 하나만 고르기예요', 'Choosing a value. That is Select or Choice'], ['가장 중요한 할 일을 숨길 때', 'Hiding the main action']],
+    avoid: [['값을 고를 때. 그건 Select나 Choice예요', 'Choosing a value. That is Select or Choice'], ['가장 중요한 할 일을 숨길 때', 'Hiding the main action']],
     access: [['화살표, Home, End로 옮기고 첫 글자를 치면 바로 가요.', 'Arrows, Home and End move; typing a first letter jumps.'], ['Esc로 닫으면 초점이 버튼으로 돌아와요.', 'Escape closes it and returns focus to the button.']],
     props: ['MenuProps', 'MenuItem'],
   },
   {
-    id: 'choice', group: 'press', name: ['하나만 고르기', 'Choice'],
+    id: 'choice', group: 'press', name: 'Choice',
     about: ['여럿 중 하나를 골라요. 고른 것이 내려가 있어요.', 'Pick exactly one. The chosen one stays down.'],
     examples: [{
       id: 'choice',
@@ -86,12 +86,12 @@ export const components: ComponentDoc[] = [
 />`,
     }],
     use: [['선택지가 둘에서 다섯 개일 때', 'Two to five options'], ['고르기 전에 모두 비교해야 할 때', 'When people need to compare them all first']],
-    avoid: [['선택지가 다섯 개를 넘을 때. 선택을 쓰세요', 'More than five options. Use Select'], ['내용을 갈아 끼울 때. 그건 탭이에요', 'Switching content. That is Tabs']],
+    avoid: [['선택지가 다섯 개를 넘을 때. Select를 쓰세요', 'More than five options. Use Select'], ['내용을 갈아 끼울 때. 그건 Tabs예요', 'Switching content. That is Tabs']],
     access: [['진짜 라디오 버튼이라 화살표로 옮기고 폼과 함께 제출돼요.', 'Real radio buttons: arrows move, and forms submit them.']],
     props: ['ChoiceProps', 'Option'],
   },
   {
-    id: 'chips', group: 'press', name: ['여러 개 고르기', 'Chips'],
+    id: 'chips', group: 'press', name: 'Chips',
     about: ['원하는 만큼 골라요. 고른 것들이 내려가 있어요.', 'Pick any number. Chosen ones stay down.'],
     examples: [{
       id: 'chips',
@@ -105,12 +105,12 @@ export const components: ComponentDoc[] = [
 />`,
     }],
     use: [['짧은 낱말로 거르거나 취향을 물을 때', 'Filtering, or asking for tastes, with short words']],
-    avoid: [['문장처럼 긴 선택지. 체크를 쓰세요', 'Options as long as a sentence. Use Checkbox'], ['눌러도 아무 일이 없는 표시. 이름표를 쓰세요', 'Marks that do nothing. Use Tag']],
+    avoid: [['문장처럼 긴 선택지. Checkbox를 쓰세요', 'Options as long as a sentence. Use Checkbox'], ['눌러도 아무 일이 없는 표시. Tag를 쓰세요', 'Marks that do nothing. Use Tag']],
     access: [['하나하나가 체크박스예요. Tab으로 옮기고 Space로 골라요.', 'Each is a checkbox: Tab moves, Space picks.']],
     props: ['ChipsProps', 'Option'],
   },
   {
-    id: 'checkbox', group: 'press', name: ['체크', 'Checkbox'],
+    id: 'checkbox', group: 'press', name: 'Checkbox',
     about: ['맞으면 켜고 아니면 꺼요. 저장을 눌러야 적용되는 곳에 써요.', 'On or off, taking effect when a form is saved.'],
     examples: [{
       id: 'checkbox',
@@ -118,12 +118,12 @@ export const components: ComponentDoc[] = [
 <Checkbox indeterminate>«모두 고르기|Select all»</Checkbox>`,
     }],
     use: [['동의처럼 문장으로 묻는 것', 'Statements, such as agreeing to terms'], ['목록에서 여러 줄을 고를 때', 'Selecting rows in a list']],
-    avoid: [['바로 적용되는 설정. 스위치를 쓰세요', 'Settings that apply at once. Use Switch'], ['“받지 않기” 같은 부정문', 'Negative wording such as “Do not send”']],
+    avoid: [['바로 적용되는 설정. Switch를 쓰세요', 'Settings that apply at once. Use Switch'], ['“받지 않기” 같은 부정문', 'Negative wording such as “Do not send”']],
     access: [['글자를 눌러도 켜져요. 누르는 영역이 44px보다 작아지지 않아요.', 'Pressing the words works too, and the target never drops below 44px.']],
     props: ['CheckboxProps'],
   },
   {
-    id: 'switch', group: 'press', name: ['스위치', 'Switch'],
+    id: 'switch', group: 'press', name: 'Switch',
     about: ['설정을 바로 켜고 꺼요. 양쪽 중 하나는 늘 눌려 있어서 색을 몰라도 읽을 수 있어요.', 'Turns a setting on or off at once. One half is always down, so it reads without colour.'],
     examples: [{
       id: 'switch',
@@ -131,13 +131,13 @@ export const components: ComponentDoc[] = [
 <Switch aria-label="«광고 소식|Offers»" />`,
     }],
     use: [['누르자마자 적용되는 설정', 'Settings that apply at once']],
-    avoid: [['저장 버튼이 있는 폼. 체크를 쓰세요', 'Forms with a save button. Use Checkbox'], ['켬과 끔 말고 다른 뜻을 담기', 'Anything other than on and off']],
+    avoid: [['저장 버튼이 있는 폼. Checkbox를 쓰세요', 'Forms with a save button. Use Checkbox'], ['켬과 끔 말고 다른 뜻을 담기', 'Anything other than on and off']],
     access: [['무엇을 켜는지 이름이 꼭 있어야 해요.', 'It always needs a name that says what it turns on.'], ['색과 함께 글자와 높이로도 켜졌는지 알 수 있어요.', 'Words and depth show the state as well as colour.']],
     react: [['`aria-label`이나 `<label>`로 이름을 붙이세요.', 'Name it with `aria-label` or a `<label>`.'], ['켬과 끔은 `<Presso locale>`을 따라가요.', 'The words On and Off follow `<Presso locale>`.']],
     props: ['SwitchProps'],
   },
   {
-    id: 'tabs', group: 'press', name: ['탭', 'Tabs'],
+    id: 'tabs', group: 'press', name: 'Tabs',
     about: ['같은 자리의 내용을 갈아 끼워요.', 'Swaps the content in one place.'],
     examples: [{
       id: 'tabs',
@@ -152,7 +152,7 @@ export const components: ComponentDoc[] = [
     props: ['TabsProps', 'Tab'],
   },
   {
-    id: 'calendar', group: 'press', name: ['달력', 'Calendar'],
+    id: 'calendar', group: 'press', name: 'Calendar',
     about: ['날짜 하나를 골라요. 하루하루가 눌리는 버튼이에요.', 'Picks one date. Every day is a button.'],
     examples: [{
       id: 'calendar',
@@ -165,7 +165,7 @@ export const components: ComponentDoc[] = [
     props: ['CalendarProps'],
   },
   {
-    id: 'input', group: 'fill', name: ['입력', 'Input'],
+    id: 'input', group: 'fill', name: 'Input',
     about: ['글자를 담아요. 값이 들어가는 자리라서 파여 있어요.', 'Holds text. It is sunken because a value goes in.'],
     examples: [
       {
@@ -182,12 +182,12 @@ export const components: ComponentDoc[] = [
       },
     ],
     use: [['이름표를 늘 보이게 두기', 'A label that is always visible'], ['정해진 형식이 있으면 미리 알려 주기', 'Giving the format in advance if there is one']],
-    avoid: [['칸 안의 예시 글자를 이름표 대신 쓰기. 쓰는 순간 사라져요', 'Placeholder text as a label. It vanishes when typing starts'], ['값이 몇 개뿐일 때. 하나만 고르기를 쓰세요', 'A handful of possible values. Use Choice']],
+    avoid: [['칸 안의 예시 글자를 이름표 대신 쓰기. 쓰는 순간 사라져요', 'Placeholder text as a label. It vanishes when typing starts'], ['값이 몇 개뿐일 때. Choice를 쓰세요', 'A handful of possible values. Use Choice']],
     access: [['이름표, 도움말, 오류를 입력창과 함께 읽어 줘요.', 'The label, hint and error are read together with the field.'], ['글자가 16px보다 작아지지 않아서 아이폰에서 화면이 확대되지 않아요.', 'Text never drops below 16px, so iPhones do not zoom in.']],
     props: ['InputProps', 'TextareaProps'],
   },
   {
-    id: 'select', group: 'fill', name: ['선택', 'Select'],
+    id: 'select', group: 'fill', name: 'Select',
     about: ['긴 목록에서 하나를 골라요. 휴대폰에서는 기본 선택 화면이 떠요.', 'Picks one from a long list. Phones show their own picker.'],
     examples: [{
       id: 'select',
@@ -197,25 +197,25 @@ export const components: ComponentDoc[] = [
 </Select>`,
     }],
     use: [['선택지가 다섯 개를 넘을 때', 'More than five options']],
-    avoid: [['선택지가 서너 개일 때. 하나만 고르기가 한 번 덜 눌러요', 'Three or four options. Choice saves a press']],
+    avoid: [['선택지가 서너 개일 때. Choice가 한 번 덜 눌러요', 'Three or four options. Choice saves a press']],
     access: [['브라우저의 기본 선택이라 키보드와 스크린 리더가 그대로 동작해요.', 'It is the browser’s own control, so keyboards and screen readers just work.']],
     props: ['SelectProps'],
   },
   {
-    id: 'slider', group: 'fill', name: ['슬라이더', 'Slider'],
+    id: 'slider', group: 'fill', name: 'Slider',
     about: ['대략의 값을 골라요. 값이 손잡이에 적혀 있어요.', 'Picks a rough value, which rides on the thumb.'],
     examples: [{
       id: 'slider',
       react: `<Slider aria-label="«음량|Volume»" defaultValue={40} />`,
     }],
     use: [['음량이나 밝기처럼 느낌으로 맞추는 값', 'Values set by feel, such as volume']],
-    avoid: [['금액처럼 정확해야 하는 값. 입력이나 수량을 쓰세요', 'Exact values such as money. Use Input or Stepper']],
+    avoid: [['금액처럼 정확해야 하는 값. Input이나 Stepper를 쓰세요', 'Exact values such as money. Use Input or Stepper']],
     access: [['단위가 있으면 값과 함께 읽어 줘요.', 'Units are read out along with the value.']],
     react: [['단위는 `format`으로 붙여요. `format={(v) => v + "%"}`처럼요.', 'Add units with `format`, as in `format={(v) => v + "%"}`.']],
     props: ['SliderProps'],
   },
   {
-    id: 'stepper', group: 'fill', name: ['수량', 'Stepper'],
+    id: 'stepper', group: 'fill', name: 'Stepper',
     about: ['작은 수를 정확하게 정해요. 직접 써도 돼요.', 'Sets a small number exactly. Typing works too.'],
     examples: [{
       id: 'stepper',
@@ -227,7 +227,7 @@ export const components: ComponentDoc[] = [
     props: ['StepperProps'],
   },
   {
-    id: 'accordion', group: 'open', name: ['접었다 펴기', 'Accordion'],
+    id: 'accordion', group: 'open', name: 'Accordion',
     about: ['긴 내용을 접어 둬요. 펼친 것은 버튼이 내려가 있어요.', 'Folds long content away. An open section keeps its button down.'],
     examples: [{
       id: 'accordion',
@@ -242,7 +242,7 @@ export const components: ComponentDoc[] = [
     props: ['AccordionProps', 'AccordionItem'],
   },
   {
-    id: 'dialog', group: 'open', name: ['확인창', 'Dialog'],
+    id: 'dialog', group: 'open', name: 'Dialog',
     about: ['하던 일을 멈추고 물어봐요. 버튼이 아래쪽을 꽉 채워서 엄지로 누르기 쉬워요.', 'Stops people to ask something. Its actions fill the bottom edge, within reach of a thumb.'],
     examples: [
       {
@@ -266,13 +266,13 @@ export const components: ComponentDoc[] = [
       },
     ],
     use: [['제목에 질문을 그대로 쓰기', 'Put the question itself in the title'], ['버튼에는 “확인” 대신 일어날 일 적기', 'Buttons that say what happens, not “OK”']],
-    avoid: [['알리기만 할 때. 알림이나 안내를 쓰세요', 'Only telling people something. Use Toast or Callout'], ['확인창 위에 또 확인창', 'A dialog on top of a dialog'], ['삭제 확인. 꾹 누르기로 줄일 수 있어요', 'Confirming a delete. Hold can replace it']],
+    avoid: [['알리기만 할 때. Toast나 Callout을 쓰세요', 'Only telling people something. Use Toast or Callout'], ['확인창 위에 또 확인창', 'A dialog on top of a dialog'], ['삭제 확인. 꾹 누르기로 줄일 수 있어요', 'Confirming a delete. Hold can replace it']],
     access: [['열리면 초점이 안에 머물고, 닫으면 있던 곳으로 돌아가요.', 'Focus stays inside, then returns to where it was.'], ['Esc나 바깥을 눌러 닫아요. 꼭 답해야 하는 질문만 예외로 두세요.', 'Escape or a press outside closes it. Make an exception only when an answer is needed.']],
     react: [['꼭 답해야 하면 `dismissible={false}`를 쓰세요. 그때는 닫을 버튼을 꼭 넣어야 해요.', 'Use `dismissible={false}` when an answer is needed, and always give a button that closes it.']],
     props: ['DialogProps'],
   },
   {
-    id: 'toast', group: 'open', name: ['알림', 'Toast'],
+    id: 'toast', group: 'open', name: 'Toast',
     about: ['방금 일어난 일을 잠깐 알려요. 한 번에 하나만 보여요.', 'Says briefly what just happened. Only one shows at a time.'],
     examples: [{
       id: 'toast',
@@ -287,7 +287,7 @@ toast('«저장했어요|Saved»', { action: { label: '«되돌리기|Undo»', o
     props: ['ToastOptions'],
   },
   {
-    id: 'tooltip', group: 'open', name: ['도움말', 'Tooltip'],
+    id: 'tooltip', group: 'open', name: 'Tooltip',
     about: ['아이콘 버튼의 이름을 보여 줘요.', 'Shows the name of an icon button.'],
     examples: [{
       id: 'tooltip',
@@ -302,19 +302,19 @@ toast('«저장했어요|Saved»', { action: { label: '«되돌리기|Undo»', o
     props: ['TooltipProps'],
   },
   {
-    id: 'progress', group: 'read', name: ['진행률', 'Progress'],
+    id: 'progress', group: 'read', name: 'Progress',
     about: ['얼마나 됐는지 보여 줘요. 누를 수 없으니 솟지 않고, 파인 칸이 채워져요.', 'Shows how far along something is. It cannot be pressed, so wells fill up instead.'],
     examples: [{
       id: 'progress',
       react: `<Progress label="«올리는 중|Uploading»" value={58} />`,
     }],
     use: [['남은 양을 알 수 있을 때', 'When you know how much is left']],
-    avoid: [['얼마나 걸릴지 모를 때. 버튼의 하는 중이나 자리 잡기를 쓰세요', 'When you do not know. Use a busy button or Skeleton']],
+    avoid: [['얼마나 걸릴지 모를 때. 하는 중인 버튼이나 Skeleton을 쓰세요', 'When you do not know. Use a busy button or Skeleton']],
     access: [['99%에서 다 찬 것처럼 보이지 않도록 마지막 칸은 100%에만 채워요.', 'The last cell fills only at 100%, so 99% never looks finished.']],
     props: ['ProgressProps'],
   },
   {
-    id: 'skeleton', group: 'read', name: ['자리 잡기', 'Skeleton'],
+    id: 'skeleton', group: 'read', name: 'Skeleton',
     about: ['내용이 올 자리를 먼저 보여 줘요. 아직 비어 있어서 파여 있어요.', 'Holds the place of content on its way. It is sunken because it is still empty.'],
     examples: [{
       id: 'skeleton',
@@ -329,7 +329,7 @@ toast('«저장했어요|Saved»', { action: { label: '«되돌리기|Undo»', o
     props: ['SkeletonProps'],
   },
   {
-    id: 'callout', group: 'read', name: ['안내', 'Callout'],
+    id: 'callout', group: 'read', name: 'Callout',
     about: ['글 사이에서 눈에 띄어야 하는 말이에요. 읽기만 하니까 평평해요.', 'A message that should stand out in the page. It is only read, so it is flat.'],
     examples: [{
       id: 'callout',
@@ -346,7 +346,7 @@ toast('«저장했어요|Saved»', { action: { label: '«되돌리기|Undo»', o
     props: ['CalloutProps'],
   },
   {
-    id: 'tag', group: 'read', name: ['이름표', 'Tag'],
+    id: 'tag', group: 'read', name: 'Tag',
     about: ['상태를 짧게 알려요. 색 대신 채운 정도로 구분해요.', 'Names a state. Fill tells them apart, not hue.'],
     examples: [{
       id: 'tag',
@@ -356,12 +356,12 @@ toast('«저장했어요|Saved»', { action: { label: '«되돌리기|Undo»', o
 <Tag state="hot">«확인 필요|Needs a look»</Tag>`,
     }],
     use: [['순서가 있는 상태. 비었다가 차오르게', 'States in order, filling up as they go']],
-    avoid: [['누를 수 있는 것. 여러 개 고르기를 쓰세요', 'Anything that can be pressed. Use Chips']],
+    avoid: [['누를 수 있는 것. Chips를 쓰세요', 'Anything that can be pressed. Use Chips']],
     access: [['글자가 늘 함께 있어서 색을 몰라도 읽혀요.', 'Words are always there, so colour is never needed.']],
     props: ['TagProps'],
   },
   {
-    id: 'table', group: 'read', name: ['표', 'Table'],
+    id: 'table', group: 'read', name: 'Table',
     about: ['줄을 맞춰 비교해요. 상자 없이 바탕에 바로 놓고, 버튼은 낮춰요.', 'Lines things up to compare. It sits right on the ground, with quieter buttons.'],
     examples: [{
       id: 'table',

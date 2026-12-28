@@ -9,9 +9,7 @@ export { components, guides };
 export const repo = 'https://github.com/kwn00/presso-ui';
 export const site = process.env.VERCEL_PROJECT_PRODUCTION_URL ? `https://${process.env.VERCEL_PROJECT_PRODUCTION_URL}` : 'http://localhost:3000';
 
-export const groups: Record<ComponentDoc['group'], Words> = {
-  press: ['누르는 것', 'Press'], fill: ['담는 것', 'Fill'], open: ['여는 것', 'Open'], read: ['읽는 것', 'Read'],
-};
+export const groups: Record<ComponentDoc['group'], string> = { press: 'Press', fill: 'Fill', open: 'Open', read: 'Read' };
 
 /**
  * Foundation and Components hold on every platform. React says how to do it there.
@@ -21,8 +19,8 @@ export type SectionId = 'foundation' | 'components' | 'react' | 'ai';
 export interface Page {
   path: string;
   section: SectionId;
-  group: Words;
-  name: Words;
+  group: string;
+  name: Words | string;
   about: Words;
   guide?: Guide;
   /** `guide` says when to use it. `react` has the code and props. */
@@ -38,7 +36,7 @@ export const pages: Page[] = [
   ...guidePages('foundation'),
   ...byGroup.map((doc): Page => ({ path: `components/${doc.id}`, section: 'components', group: groups[doc.group], name: doc.name, about: doc.about, component: { doc, view: 'guide' } })),
   ...guidePages('react', (id) => !isChanges(id)),
-  ...byGroup.map((doc): Page => ({ path: `react/components/${doc.id}`, section: 'react', group: ['부품', 'Components'], name: doc.name, about: doc.about, component: { doc, view: 'react' } })),
+  ...byGroup.map((doc): Page => ({ path: `react/components/${doc.id}`, section: 'react', group: 'Components', name: doc.name, about: doc.about, component: { doc, view: 'react' } })),
   ...guidePages('react', isChanges),
   ...guidePages('ai'),
 ];
@@ -108,7 +106,7 @@ export function pageText(page: Page, lang: Lang): string {
       parts.push(`## ${t('이럴 때 쓰세요', 'Do')}`, list(doc.use), `## ${t('이러지 마세요', 'Don’t')}`, list(doc.avoid), `## ${t('접근성', 'Accessibility')}`, list(doc.access),
         `## ${t('만드는 방법', 'How to build it')}`, `- [React](${site}/${lang}/react/components/${doc.id}.md)`);
     } else {
-      parts.push(t(`언제 쓰는지는 [가이드](${site}/${lang}/components/${doc.id}.md)에 있어요.`, `For when to use it, see the [guide](${site}/${lang}/components/${doc.id}.md).`));
+      parts.push(t(`언제 쓰는지는 [Guide](${site}/${lang}/components/${doc.id}.md)에 있어요.`, `For when to use it, see the [guide](${site}/${lang}/components/${doc.id}.md).`));
       const names = [...new Set(doc.examples.flatMap((e) => importsFor(e.react)))];
       if (names.length) parts.push(fence(`import { ${names.join(', ')} } from '@presso-ui/react'`, 'tsx'));
       for (const e of doc.examples) {
@@ -127,8 +125,8 @@ export function indexText(lang: Lang): string {
   const t = (ko: string, en: string) => (lang === 'ko' ? ko : en);
   const about: Record<SectionId, string> = {
     foundation: t('플랫폼과 상관없는 규칙.', 'Rules that hold on every platform.'),
-    components: t('부품마다 언제 쓰고 언제 쓰지 않는지. 코드는 없어요.', 'When to use each component and when not to. No code here.'),
-    react: t('설치, 스타일링, 부품의 코드와 속성.', 'Installation, styling, and the code and props of each component.'),
+    components: t('컴포넌트마다 언제 쓰고 언제 쓰지 않는지. 코드는 없어요.', 'When to use each component and when not to. No code here.'),
+    react: t('설치, 스타일링, 컴포넌트의 코드와 속성.', 'Installation, styling, and the code and props of each component.'),
     ai: t('스킬과 AI용 문서.', 'The skill, and docs for models.'),
   };
   return `# ${t('프레소', 'Presso')}

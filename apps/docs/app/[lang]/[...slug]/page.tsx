@@ -53,8 +53,8 @@ function PropTable({ name, lang }: { name: string; lang: Lang }) {
 
 function Platforms({ doc, view, lang }: { doc: ComponentDoc; view: 'guide' | 'react'; lang: Lang }) {
   return (
-    <nav className="platforms ps-row" aria-label={lang === 'ko' ? '이 부품의 문서' : 'About this component'}>
-      <Link className="ps-btn" href={`/${lang}/components/${doc.id}`} aria-current={view === 'guide' ? 'page' : undefined}>{lang === 'ko' ? '가이드' : 'Guide'}</Link>
+    <nav className="platforms ps-row" aria-label={lang === 'ko' ? '이 컴포넌트의 문서' : 'About this component'}>
+      <Link className="ps-btn" href={`/${lang}/components/${doc.id}`} aria-current={view === 'guide' ? 'page' : undefined}>Guide</Link>
       <Link className="ps-btn" href={`/${lang}/react/components/${doc.id}`} aria-current={view === 'react' ? 'page' : undefined}>React</Link>
     </nav>
   );

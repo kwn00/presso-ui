@@ -35,7 +35,7 @@ export default async function Layout({ children, params }: { children: ReactNode
   const nav: NavSection[] = sections.map(({ id, name, first }) => {
     const groups: NavSection['groups'] = [];
     for (const page of pages.filter((p) => p.section === id)) {
-      const group = say(page.group, lang);
+      const group = page.group;
       const last = groups.at(-1)?.name === group ? groups.at(-1)! : groups[groups.push({ name: group, items: [] }) - 1]!;
       last.items.push({ path: page.path, name: say(page.name, lang) });
     }

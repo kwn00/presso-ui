@@ -14,7 +14,8 @@ export interface Example {
 export interface ComponentDoc {
   id: string;
   group: 'press' | 'fill' | 'open' | 'read';
-  name: Words;
+  /** In English in both languages, as in code. */
+  name: string;
   about: Words;
   examples: Example[];
   /** Guidance that holds on every platform. Keep prop and class names out of these three. */
@@ -41,8 +42,9 @@ export interface Guide {
   id: string;
   /** The first part of the address, and which sidebar it sits in. */
   section: 'foundation' | 'react' | 'ai';
-  group: Words;
-  name: Words;
+  /** Names in the sidebar are in English in both languages, unless only a sentence would do. */
+  group: string;
+  name: Words | string;
   about: Words;
   blocks: Block[];
 }

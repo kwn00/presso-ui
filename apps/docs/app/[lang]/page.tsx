@@ -31,9 +31,9 @@ export default async function Home({ params }: { params: Promise<{ lang: Lang }>
         <div className="ai"><Code lang={lang} code="npx skills add kwn00/presso-ui" /></div>
       </section>
       <section className="sec"><h2>{t('보통 화면에 얹으면', 'On everyday screens')}</h2><p>{t('화면 속 이름과 금액은 예시예요.', 'Names and amounts are made up.')}</p><Screens lang={lang} /></section>
-      <section className="sec"><h2>{t('부품', 'Components')}</h2>
+      <section className="sec"><h2>Components</h2>
         <div className="index">{(Object.keys(groups) as ComponentDoc['group'][]).map((g) => (
-          <div key={g}><h3>{say(groups[g], lang)}</h3><ul>{pages.filter((p) => p.component?.view === 'guide' && p.component.doc.group === g).map((p) => <li key={p.path}><Link href={`/${lang}/${p.path}`}>{say(p.name, lang)}</Link></li>)}</ul></div>
+          <div key={g}><h3>{groups[g]}</h3><ul>{pages.filter((p) => p.component?.view === 'guide' && p.component.doc.group === g).map((p) => <li key={p.path}><Link href={`/${lang}/${p.path}`}>{say(p.name, lang)}</Link></li>)}</ul></div>
         ))}</div>
       </section>
     </>

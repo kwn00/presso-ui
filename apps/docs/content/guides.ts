@@ -1,12 +1,12 @@
 import type { Guide, Words } from './types';
 
-const foundation: Words = ['기초', 'Foundation'];
-const start: Words = ['시작하기', 'Getting started'];
-const styling: Words = ['스타일링', 'Styling'];
+const foundation = 'Foundation';
+const start = 'Getting started';
+const styling = 'Styling';
 
 export const guides: Guide[] = [
   {
-    id: 'foundation/rules', section: 'foundation', group: foundation, name: ['규칙', 'Rules'],
+    id: 'foundation/rules', section: 'foundation', group: foundation, name: 'Rules',
     about: ['색을 보기 전에 손이 먼저 알게 하는 네 가지 약속이에요.', 'Four promises that let the hand know before the eye reads colour.'],
     blocks: [
       { widget: 'rules' },
@@ -24,7 +24,7 @@ export const guides: Guide[] = [
     ],
   },
   {
-    id: 'foundation/blend', section: 'foundation', group: foundation, name: ['블렌드', 'Blend'],
+    id: 'foundation/blend', section: 'foundation', group: foundation, name: 'Blend',
     about: ['테마, 누름, 높이, 밀도를 골라 나만의 조합을 만들어요.', 'Choose a theme, press, height and density to make your own.'],
     blocks: [
       { widget: 'blend' },
@@ -37,11 +37,11 @@ export const guides: Guide[] = [
       ] } },
       { h: ['소리는 꺼진 채로', 'Sound starts off'] },
       { p: ['누르는 소리는 사용자가 직접 켰을 때만 나요. 소리로만 알 수 있는 정보를 두지 마세요.', 'Presses make a sound only after someone turns it on. Never put information in the sound alone.'] },
-      { p: ['적용하는 방법은 [React 테마](react/theming)에 있어요.', 'To apply one, see [theming in React](react/theming).'] },
+      { p: ['적용하는 방법은 [Theming](react/theming)에 있어요.', 'To apply one, see [theming in React](react/theming).'] },
     ],
   },
   {
-    id: 'foundation/color', section: 'foundation', group: foundation, name: ['색', 'Colour'],
+    id: 'foundation/color', section: 'foundation', group: foundation, name: ['Color', 'Colour'],
     about: ['색을 이름이 아니라 맡은 일로 불러요.', 'Colours are named by the job they do.'],
     blocks: [
       { widget: 'colors' },
@@ -56,11 +56,11 @@ export const guides: Guide[] = [
         ['`well` `wellEdge`', ['파인 면과 그 안쪽 그림자', 'Sunken surface and its inner edge'], '`--ps-well` `--ps-well-edge`'],
         ['`bad`', ['오류', 'Errors'], '`--ps-bad`'],
       ] } },
-      { p: ['내 색으로 테마를 만들려면 [React 테마](react/theming)를 보세요.', 'To make a theme from your own colours, see [theming in React](react/theming).'] },
+      { p: ['내 색으로 테마를 만들려면 [Theming](react/theming)을 보세요.', 'To make a theme from your own colours, see [theming in React](react/theming).'] },
     ],
   },
   {
-    id: 'foundation/writing', section: 'foundation', group: foundation, name: ['글쓰기', 'Writing'],
+    id: 'foundation/writing', section: 'foundation', group: foundation, name: 'Writing',
     about: ['버튼을 누르기 전에 무슨 일이 일어날지 알 수 있게 써요.', 'Write so that people know what will happen before they press.'],
     blocks: [
       { table: { head: [['상황', 'When'], ['이렇게', 'Write'], ['이건 말고', 'Not']], rows: [
@@ -75,7 +75,7 @@ export const guides: Guide[] = [
     ],
   },
   {
-    id: 'react/install', section: 'react', group: start, name: ['설치', 'Installation'],
+    id: 'react/install', section: 'react', group: start, name: 'Installation',
     about: ['React 프로젝트에 프레소를 설치해요. React 18부터 쓸 수 있어요.', 'Adds Presso to a React project. React 18 and up.'],
     blocks: [
       { h: ['패키지 설치하기', 'Install the packages'] },
@@ -117,13 +117,13 @@ createRoot(document.getElementById('root')!).render(
     ],
   },
   {
-    id: 'react/theming', section: 'react', group: styling, name: ['테마', 'Theming'],
+    id: 'react/theming', section: 'react', group: styling, name: 'Theming',
     about: ['블렌드를 고르고, 일부만 바꾸고, 내 색으로 만들어요.', 'Choose a blend, change part of it, and use your own colours.'],
     blocks: [
       { h: ['블렌드 고르기', 'Choosing a blend'] },
       { p: ['화면 전체의 블렌드는 `<html>`에 적어요.', 'The blend of the whole page goes on `<html>`.'] },
       { code: `<html data-ps-theme="roast" data-ps-press="click" data-ps-height="low" data-ps-density="compact">` },
-      { p: ['값마다 어떻게 달라지는지는 [블렌드](foundation/blend)에서 직접 바꿔 보세요.', 'Try every value yourself on the [blend](foundation/blend) page.'] },
+      { p: ['값마다 어떻게 달라지는지는 [Blend](foundation/blend)에서 직접 바꿔 보세요.', 'Try every value yourself on the [blend](foundation/blend) page.'] },
       { h: ['일부만 바꾸기', 'Changing one part'] },
       { p: ['`<Presso>`를 겹쳐 쓰면 안쪽만 바뀌어요. 적지 않은 값은 바깥에서 물려받아요.', 'Nest `<Presso>` to change only what is inside. Anything you leave out is inherited.'] },
       { code: `<Page />
@@ -171,7 +171,7 @@ import { Presso } from '@presso-ui/react'
     ],
   },
   {
-    id: 'react/fonts', section: 'react', group: styling, name: ['글꼴', 'Fonts'],
+    id: 'react/fonts', section: 'react', group: styling, name: 'Fonts',
     about: ['프레소는 글꼴 이름만 적어 두고, 파일은 내려받지 않아요.', 'Presso names a font but does not download it.'],
     blocks: [
       { p: ['설치된 Pretendard가 있으면 그걸 쓰고, 없으면 기기의 기본 글꼴로 보여요. 어느 기기에서나 같은 모습으로 보이게 하려면 Pretendard를 함께 설치하세요.', 'It uses Pretendard when the device has it, and the system font when it does not. To look the same everywhere, install Pretendard too.'] },
@@ -179,14 +179,14 @@ import { Presso } from '@presso-ui/react'
       { code: `import 'pretendard/dist/web/variable/pretendardvariable-dynamic-subset.css'
 import '@presso-ui/css'` },
       { h: ['다른 글꼴 쓰기', 'Using another font'] },
-      { p: ['`--ps-font`만 바꾸면 모든 부품이 따라와요. 굵기가 여러 단계인 가변 글꼴이 잘 어울려요.', 'Change `--ps-font` and every component follows. Variable fonts with many weights suit it best.'] },
+      { p: ['`--ps-font`만 바꾸면 모든 컴포넌트가 따라와요. 굵기가 여러 단계인 가변 글꼴이 잘 어울려요.', 'Change `--ps-font` and every component follows. Variable fonts with many weights suit it best.'] },
       { code: `:root {
   --ps-font: "Inter Variable", system-ui, sans-serif;
 }` },
     ],
   },
   {
-    id: 'react/tailwind', section: 'react', group: styling, name: ['Tailwind CSS', 'Tailwind CSS'],
+    id: 'react/tailwind', section: 'react', group: styling, name: 'Tailwind CSS',
     about: ['Tailwind CSS로 만드는 프로젝트에서 프레소를 써요. v4가 필요해요.', 'Uses Presso in a project built with Tailwind CSS. Needs v4.'],
     blocks: [
       { h: ['설정하기', 'Set it up'] },
@@ -194,7 +194,7 @@ import '@presso-ui/css'` },
       { code: 'npm i @presso-ui/react @presso-ui/tailwind' },
       { code: `@import "tailwindcss";
 @import "@presso-ui/tailwind";` },
-      { p: ['`<Presso>`로 감싸는 것은 [설치](react/install)와 같아요. 컴포넌트도 똑같이 써요.', 'Wrapping in `<Presso>` is the same as in [Installation](react/install), and so are the components.'] },
+      { p: ['`<Presso>`로 감싸는 것은 [Installation](react/install)과 같아요. 컴포넌트도 똑같이 써요.', 'Wrapping in `<Presso>` is the same as in [Installation](react/install), and so are the components.'] },
       { h: ['컴포넌트에 유틸리티 더하기', 'Utilities on components'] },
       { p: ['컴포넌트의 스타일보다 유틸리티가 이겨요. 여백이나 너비를 `className`으로 바로 바꾸세요.', 'Utilities win over component styles, so set margins and widths right in `className`.'] },
       { code: `<Button tone="accent" className="mt-6 w-full">«저장|Save»</Button>` },
@@ -210,8 +210,8 @@ import '@presso-ui/css'` },
         [['상태', 'Variants'], '`pressed:` `latched:`'],
       ] } },
       { p: ['색 이름은 `bg-`, `text-`, `border-`처럼 색을 받는 유틸리티에 모두 붙일 수 있어요.', 'Colour names work with any utility that takes a colour, such as `bg-`, `text-` and `border-`.'] },
-      { h: ['없는 부품은 직접 만들기', 'Making what is missing'] },
-      { p: ['`cap`은 솟은 면, `well`은 파인 면이에요. 누르는 움직임까지 들어 있어서, 프레소에 없는 부품도 같은 규칙으로 만들 수 있어요. 먼저 [부품](components/button)에 비슷한 것이 있는지 확인하세요.', '`cap` is a raised surface and `well` a sunken one. The press motion comes with them, so anything Presso lacks can follow the same rules. Check the [components](components/button) first.'] },
+      { h: ['없는 컴포넌트는 직접 만들기', 'Making what is missing'] },
+      { p: ['`cap`은 솟은 면, `well`은 파인 면이에요. 누르는 움직임까지 들어 있어서, 프레소에 없는 컴포넌트도 같은 규칙으로 만들 수 있어요. 먼저 [Components](components/button)에 비슷한 것이 있는지 확인하세요.', '`cap` is a raised surface and `well` a sunken one. The press motion comes with them, so anything Presso lacks can follow the same rules. Check the [components](components/button) first.'] },
       { code: `<button className="cap grid h-key place-items-center px-4 font-semibold">«좋아요 12|12 likes»</button>
 <button className="cap cap-accent h-key px-4 font-semibold">«구독하기|Subscribe»</button>
 <div className="well h-key px-4">«여기에 놓으세요|Drop it here»</div>` },
@@ -219,7 +219,7 @@ import '@presso-ui/css'` },
     ],
   },
   {
-    id: 'react/layers', section: 'react', group: styling, name: ['스타일 우선순위', 'Cascade layers'],
+    id: 'react/layers', section: 'react', group: styling, name: 'Cascade layers',
     about: ['내가 쓴 CSS가 프레소의 스타일을 이기게 해요.', 'Lets the CSS you write win over Presso.'],
     blocks: [
       { p: ['`@presso-ui/css`의 규칙은 모두 `@layer presso` 안에 있어요. 레이어 밖에 쓴 규칙은 늘 레이어 안의 규칙을 이기니까, 내 CSS는 따로 할 일 없이 먹혀요.', 'Everything in `@presso-ui/css` sits in `@layer presso`. Rules outside a layer always beat rules inside one, so your CSS wins with nothing to set up.'] },
@@ -236,7 +236,7 @@ import '@presso-ui/css'` },
     ],
   },
   {
-    id: 'ai', section: 'ai', group: ['AI', 'AI'], name: ['AI와 함께 쓰기', 'Using it with AI'],
+    id: 'ai', section: 'ai', group: 'AI', name: ['AI와 함께 쓰기', 'Using it with AI'],
     about: ['Claude Code, Cursor, Codex 같은 도구가 프레소를 제대로 쓰게 해요.', 'Helps Claude Code, Cursor, Codex and others use Presso well.'],
     blocks: [
       { h: ['스킬', 'Skill'] },
@@ -259,7 +259,7 @@ import '@presso-ui/css'` },
     ],
   },
   {
-    id: 'react/changes', section: 'react', group: ['업데이트', 'Updates'], name: ['바뀐 점', 'Changes'],
+    id: 'react/changes', section: 'react', group: 'Updates', name: 'Changes',
     about: ['버전마다 달라진 것을 적어요.', 'What is different in each version.'],
     blocks: [
       { h: ['0.2.1', '0.2.1'] },
@@ -283,7 +283,7 @@ import '@presso-ui/css'` },
       ] },
       { h: ['0.2.0', '0.2.0'] },
       { list: [
-        ['새 부품: `Menu`, `Chips`, `Accordion`, `Callout`, `Skeleton`', 'New components: `Menu`, `Chips`, `Accordion`, `Callout`, `Skeleton`'],
+        ['새 컴포넌트: `Menu`, `Chips`, `Accordion`, `Callout`, `Skeleton`', 'New components: `Menu`, `Chips`, `Accordion`, `Callout`, `Skeleton`'],
         ['`Button`에 `asChild`가 생겨서 링크를 버튼 모양으로 그릴 수 있어요.', '`Button` takes `asChild`, to draw a link as a button.'],
         ['`Dialog`에 `sheet`가 생겨서 휴대폰에서 아래에서 올라와요.', '`Dialog` takes `sheet`, to rise from the bottom on phones.'],
         ['`saveBlend`, `readBlend`, `blendScript`로 고른 블렌드를 깜빡임 없이 기억해요.', '`saveBlend`, `readBlend` and `blendScript` remember a blend without a flash.'],
