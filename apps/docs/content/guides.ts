@@ -387,7 +387,7 @@ import '@presso-ui/css'` },
     blocks: [
       { h: ['0.3.1', '0.3.1'] },
       { list: [
-        ['Safari에서 확인창 안의 칸을 Tab으로 옮겨 다닐 때, 칸이 아래 버튼 뒤에 숨지 않아요.', 'In Safari, moving through the fields of a dialog with Tab no longer leaves them behind the buttons at the bottom.'],
+        ['Safari에서 긴 확인창 안의 칸을 Tab으로 옮겨 다닐 때, 칸이 아래 버튼 뒤나 확인창 위로 숨지 않아요.', 'In Safari, moving through the fields of a long dialog with Tab no longer leaves them behind the buttons or above the top edge.'],
       ] },
       { h: ['0.3.0', '0.3.0'] },
       { p: ['폼을 다듬었어요. 입력 컴포넌트가 모두 이름, 도움말, 오류를 같은 방법으로 받아요. 자세한 건 [Forms](react/forms)에 있어요.', 'This one is about forms. Every field now takes its label, help and error in the same way. See [Forms](react/forms).'] },

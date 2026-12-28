@@ -245,11 +245,13 @@ async function react() {
   writeFileSync(join(tmp, 'app.html'), html);
   const browser = await launchWithScrollbars();
   let at;
+  const opened = [];
   const open = async (name) => {
     at = name;
     doing.react.add(name);
     const ctx = await browser.newContext({ viewport: { width: 700, height: 600 } });
-    ctx.setDefaultTimeout(5000);
+    ctx.setDefaultTimeout(chrome ? 5000 : 15_000);
+    opened.push(ctx);
     const p = await ctx.newPage();
     p.on('pageerror', (e) => assert.fail(`${name}: ${e.message}`));
     await p.goto(`file://${join(tmp, 'app.html')}#${name}`);
@@ -259,6 +261,11 @@ async function react() {
     return p;
   };
   const log = (p) => p.evaluate(() => window.log.join());
+  /** Whether what has the focus shows between the top of the dialog and its buttons, and stays there. Firefox scrolls a moment after the key. */
+  const clear = (p) => p.evaluate(() => new Promise((done) => {
+    const shows = () => { const { top, bottom } = document.activeElement.getBoundingClientRect(); return top >= document.querySelector('dialog').getBoundingClientRect().top && bottom <= document.querySelector('.ps-dialog-actions').getBoundingClientRect().top; };
+    if (!shows()) done(false); else setTimeout(() => done(shows()), 60);
+  }));
   const modals = (p) => p.evaluate(() => document.querySelectorAll('dialog:modal').length);
   const screens = [
     async () => {
@@ -346,8 +353,7 @@ async function react() {
       await deep.keyboard.press('Tab');
       assert.match(await focus(deep), /^Link 24/, 'and Tab goes on from there');
       for (const name of ['Link 24', 'Link 29', 'Link 34']) {
-        const [link, actions] = await deep.evaluate(() => [document.activeElement, document.querySelector('.ps-dialog-actions')].map((el) => el.getBoundingClientRect().toJSON()));
-        assert(link.bottom <= actions.top, `${name} is hidden behind the buttons`);
+        await until(() => clear(deep), true, `${name} is not behind the buttons`);
         await deep.keyboard.press('Tab');
       }
       assert.equal(await focus(await open('refuse')), 'Note,0', 'otherwise the first field gets the focus');
@@ -360,8 +366,11 @@ async function react() {
       const form = await open('form');
       for (let i = 1; i < 12; i++) {
         await form.keyboard.press('Tab');
-        const [field, top] = await form.evaluate(() => [document.activeElement.getBoundingClientRect().bottom, document.querySelector('.ps-dialog-actions').getBoundingClientRect().top]);
-        assert(field <= top, `field ${i} is behind the buttons`);
+        await until(() => clear(form), true, `Tab ${i} shows the field`);
+      }
+      for (let i = 1; i < 12; i++) {
+        await form.keyboard.press('Shift+Tab');
+        await until(() => clear(form), true, `Shift+Tab ${i} shows the field`);
       }
       await resize(form, 320, 200);
       await until(async () => (await bar(form)).position, 'static', 'buttons that fill the window do not stick');
@@ -508,7 +517,11 @@ async function react() {
   const run = (screen) => screen().then(() => doing.react.clear()).catch((error) => problems.push(`${chrome ? '' : `${at}: `}${error.message.split('\n')[0]}${error.actual === undefined ? '' : ` (${JSON.stringify(error.actual)})`}`));
   // Other engines give the focus to one window at a time.
   if (chrome) await Promise.all(screens.map(run));
-  else for (const screen of screens) await run(screen);
+  else for (const screen of screens) {
+    await run(screen);
+    // Forty open windows would slow the last ones down.
+    await Promise.all(opened.splice(0).map((ctx) => ctx.close()));
+  }
   await browser.close();
   assert.deepEqual(problems, []);
   return `react: still page, long dialog, loading behind a dialog, refusing to close, toast over two dialogs, menus and tooltips anywhere, vanishing hold, wide thumb${chrome ? ', swipe' : ''}`;
@@ -667,8 +680,11 @@ async function behaviour() {
   const hold = p.getByRole('button', { name: 'Hold to delete' });
   await hold.click({ delay: 200 });
   assert.equal(await p.locator('.ps-toast').count(), 0, 'a short press must not delete');
-  await hold.click({ delay: 1000 });
-  assert.equal(await p.locator('.ps-toast').textContent(), 'Deleted');
+  // Held until it is done, as people do. A busy machine draws late.
+  await hold.hover();
+  await p.mouse.down();
+  await p.locator('.ps-toast', { hasText: 'Deleted' }).waitFor();
+  await p.mouse.up();
   const btn = p.getByRole('button', { name: 'Preview' });
   await btn.scrollIntoViewIfNeeded();
   await p.mouse.move(0, 0);
@@ -714,7 +730,9 @@ async function behaviour() {
 
 const server = only === 'styles' ? undefined : await serve();
 const parts = [...(chrome ? [parity] : []), axes, states, react, ...(server ? [behaviour, form, ...(chrome ? [touch] : []), pages] : [])];
-const results = await Promise.allSettled(parts.map(limited));
+const results = [];
+// The pages are heavy. Beside them the other engines draw too late for whatever is timed.
+for (const group of chrome ? [parts] : [parts.filter((part) => part !== pages), parts.filter((part) => part === pages)]) results.push(...await Promise.allSettled(group.map(limited)));
 for (const r of results) console.log(r.status === 'fulfilled' ? `ok   ${chrome ? '' : `${engine}: `}${r.value}` : `FAIL ${r.reason.message}`);
 server?.kill();
 // A browser that is stuck would not close either.

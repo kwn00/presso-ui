@@ -43,14 +43,31 @@ jobs:
       - run: npm run docs
       - run: npm run check
       - run: npm test
-      - run: npx playwright install --with-deps chromium webkit
-      - run: npm run test:browser
+
+  # The same three engines as on every push. A fix for one has broken another before.
+  browser:
+    needs: plan
+    if: needs.plan.outputs.publish == 'true' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    strategy:
+      matrix:
+        browser: [chromium, webkit, firefox]
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+          package-manager-cache: false
+      - run: npm ci
+      - run: npm run docs
+      - run: npx playwright install --with-deps ${{ matrix.browser }}
       - run: npm run test:browser
         env:
-          BROWSER: webkit
+          BROWSER: ${{ matrix.browser }}
 
   publish:
-    needs: [plan, test]
+    needs: [plan, test, browser]
     runs-on: ubuntu-latest
     timeout-minutes: 10
     # Waits here for one approval on GitHub.

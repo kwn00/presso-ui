@@ -22,7 +22,7 @@ npm run docs           # packages and docs, production build
 npm run test:browser   # after the docs build. Once before: npx playwright install chromium
 ```
 
-GitHub runs all of them on every push to `main` (`.github/workflows/ci.yml`), and the browser test in WebKit and Firefox too. `BROWSER=webkit npm run test:browser` does the same where that engine is installed.
+GitHub runs all of them on every push to `main` (`.github/workflows/ci.yml`), and the browser test in WebKit and Firefox too. `BROWSER=webkit npm run test:browser` does the same where that engine is installed. A fix for one engine has broken another before, so look at all three before releasing.
 
 To release, note the changes, raise the version of all five packages and of what they ask of each other, and push. `.github/workflows/release.yml` tests, waits for one approval on GitHub, publishes to npm and tags. npm trusts that file by its name, so do not rename it.
 

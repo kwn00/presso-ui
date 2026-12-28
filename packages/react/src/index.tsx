@@ -929,14 +929,17 @@ function fitActions(el: HTMLDialogElement) {
   actions.toggleAttribute('data-ps-loose', actions.offsetHeight > el.clientHeight / 2);
 }
 
-/** Safari brings a focused field into the window, but leaves it behind the actions. */
+/**
+ * Safari brings a focused field into the window, but not out from behind the actions or the edge of the dialog.
+ * Browsers that do are left alone: Firefox is still scrolling at this point, and moving things as well would stop it halfway.
+ */
 function uncover(el: HTMLDialogElement, target: Element) {
   const actions = actionsOf(el);
-  if (!actions || actions.hasAttribute('data-ps-loose') || actions.contains(target) || target.closest('dialog') !== el || !target.matches(':focus-visible')) return;
+  if (actions?.contains(target) || target.closest('dialog') !== el || !target.matches(':focus-visible')) return;
   const { top, bottom } = target.getBoundingClientRect();
-  const under = bottom + 26 - actions.getBoundingClientRect().top;
-  // Something taller than the room there is shows its beginning.
-  if (under > 0) el.scrollTop += Math.min(under, Math.max(0, top - el.getBoundingClientRect().top - 26));
+  const room = el.getBoundingClientRect();
+  const floor = actions && !actions.hasAttribute('data-ps-loose') ? actions.getBoundingClientRect().top : room.bottom;
+  if (bottom > floor || top < room.top) target.scrollIntoView({ block: 'nearest' });
 }
 
 /** The last one shown is on top. React runs the effects of a dialog inside this one first, so show that again. */
