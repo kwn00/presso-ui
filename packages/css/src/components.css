@@ -190,7 +190,7 @@ textarea.ps-input { height: auto; min-height: calc(var(--ps-u) * 2.1); padding-b
 .ps-dialog {
   width: min(420px, calc(100vw - 32px)); border: 0; margin: auto; padding: 26px 14px 14px;
   border-radius: calc(var(--ps-r) + 10px); background: var(--ps-ground); color: var(--ps-ink); font: 400 var(--ps-text) / 1.5 var(--ps-font);
-  overscroll-behavior: contain; scroll-padding-block: 26px calc(var(--ps-u) + 44px);
+  overscroll-behavior: contain;
 }
 /* The page behind a dialog stays still, and keeps the room its scrollbar took. */
 [data-ps-still] { overflow: hidden !important; }
@@ -199,18 +199,23 @@ textarea.ps-input { height: auto; min-height: calc(var(--ps-u) * 2.1); padding-b
 .ps-dialog-title { margin: 0; padding: 0 10px; font-size: 24px; font-weight: 750; line-height: 1.25; letter-spacing: -0.035em; }
 .ps-dialog-title:focus-visible { outline: none; }
 .ps-dialog-body { padding: 6px 10px 22px; }
+/* Whatever gets the focus comes out from behind the actions. */
+:where(.ps-dialog-body *) { scroll-margin-block: 26px calc(var(--ps-actions, var(--ps-u) + 18px) + 26px); }
 
 /* The actions stay within reach however long the dialog is, and the text fades out behind them. */
 .ps-dialog-actions {
-  --_b: 14px; position: sticky; bottom: calc(var(--_b) * -1); z-index: 1; max-width: none;
-  margin: 0 -14px calc(var(--_b) * -1); padding: 0 14px var(--_b); background: var(--ps-ground);
+  --_b: var(--ps-bottom, 14px); position: sticky; bottom: calc(var(--_b) * -1); z-index: 1; max-width: none;
+  margin: 0 0 calc(var(--_b) * -1); padding: 0 0 var(--_b); background-color: inherit;
 }
-.ps-dialog-actions::before { content: ""; position: absolute; inset: -16px 0 auto; height: 16px; background: linear-gradient(transparent, var(--ps-ground)); pointer-events: none; }
+.ps-dialog-body + .ps-dialog-actions::before { content: ""; position: absolute; inset: -16px 0 auto; height: 16px; background-color: inherit; -webkit-mask: linear-gradient(transparent, #000); mask: linear-gradient(transparent, #000); pointer-events: none; }
+/* Too many buttons for a low window. They would cover everything there is to read. */
+.ps-dialog-actions[data-ps-loose] { position: static; }
+.ps-dialog-actions[data-ps-loose]::before { content: none; }
 
 /* A sheet on phones, a dialog everywhere else */
 @media (max-width: 600px) {
   .ps-sheet { width: 100%; max-width: none; margin: auto 0 0; padding-bottom: calc(14px + env(safe-area-inset-bottom)); border-radius: calc(var(--ps-r) + 10px) calc(var(--ps-r) + 10px) 0 0; animation: ps-sheet 0.2s ease-out; }
-  .ps-sheet > .ps-dialog-actions { --_b: calc(14px + env(safe-area-inset-bottom)); }
+  .ps-sheet > .ps-dialog-actions { --_b: var(--ps-bottom, calc(14px + env(safe-area-inset-bottom))); }
 }
 
 /* Toast */
@@ -238,7 +243,7 @@ textarea.ps-input { height: auto; min-height: calc(var(--ps-u) * 2.1); padding-b
 .ps-tip > [role="tooltip"]:popover-open { position: fixed; inset: auto; height: auto; overflow: visible; transform: none; }
 @media (hover: hover) { .ps-tip:hover > [role="tooltip"] { display: block; } }
 .ps-tip:has(:focus-visible) > [role="tooltip"] { display: block; }
-.ps-tip[data-dismissed] > [role="tooltip"] { display: none; }
+.ps-tip[data-dismissed] > [role="tooltip"], .ps-tip:has([aria-expanded="true"]) > [role="tooltip"] { display: none; }
 
 .ps-sr { position: absolute; width: 1px; height: 1px; margin: -1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
 
@@ -256,9 +261,9 @@ textarea.ps-input { height: auto; min-height: calc(var(--ps-u) * 2.1); padding-b
 /* Menu */
 .ps-menu { position: relative; display: inline-block; }
 .ps-menu > .ps-btn[aria-expanded="true"] { --_t: var(--_h); --_c: var(--ps-solid); --_i: var(--ps-solid-ink); }
-/* In the top layer. @presso-ui/core puts it beside its button. */
+/* @presso-ui/core puts it beside its button, and in the top layer if something would hide it. */
 .ps-menu-list {
-  position: fixed; inset: auto; z-index: 60; margin: 0; border: 0; min-width: 180px; width: max-content; height: auto; max-width: calc(100vw - 24px); overscroll-behavior: contain; color: var(--ps-ink);
+  position: fixed; inset: auto; z-index: 60; margin: 0; border: 0; min-width: 180px; width: max-content; height: auto; max-width: calc(100vw - 24px); overflow: visible; visibility: visible; overscroll-behavior: contain; color: var(--ps-ink);
   display: grid; gap: var(--ps-gap); padding: var(--ps-gap) var(--ps-gap) calc(var(--ps-gap) + 1px);
   border-radius: calc(var(--ps-r) + var(--ps-gap)); background: var(--ps-ground); box-shadow: 0 0 0 2px var(--ps-well-edge), 0 18px 30px -10px rgb(0 0 0 / 0.45);
 }

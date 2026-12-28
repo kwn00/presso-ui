@@ -29,7 +29,7 @@ export const guides: Guide[] = [
     blocks: [
       { widget: 'blend' },
       { p: ['고른 조합은 `roast-click-low-compact`처럼 짧은 이름이 되고, 링크로 공유할 수 있어요.', 'A blend has a short name such as `roast-click-low-compact`, and travels in a link.'] },
-      { p: ['**코드 복사**를 눌러 `<html>` 태그 안에 붙여 넣으면 그대로 적용돼요. 자세한 방법은 [Theming](react/theming)에 있어요.', 'Press **Copy code** and paste it into your `<html>` tag to use this blend. [Theming in React](react/theming) has the details.'] },
+      { p: ['**코드 복사**를 눌러 `<html>`에 붙여 넣으면 그대로 적용돼요. `data-ps-theme`처럼 이미 적어 둔 값이 있으면 지우고 넣으세요. 자세한 방법은 [Theming](react/theming)에 있어요.', 'Press **Copy code** and paste it into your `<html>` tag to use this blend. Remove any `data-ps-` values already there, such as `data-ps-theme`. [Theming in React](react/theming) has the details.'] },
       { table: { head: [['무엇', 'What'], ['값', 'Values'], ['바뀌는 것', 'Changes']], rows: [
         ['`theme`', '`auto` `steel` `roast` `matcha` `soda`', ['색. `auto`는 기기 설정에 따라 `steel`이나 `roast`가 돼요', 'Colour. `auto` follows the device: `steel` or `roast`']],
         ['`press`', '`smooth` `bump` `click`', ['내려가는 움직임과 소리', 'How it goes down, and the sound']],
@@ -310,7 +310,7 @@ import '@presso-ui/css'` },
         ['`Menu`와 `Tooltip`이 스크롤되는 표나 화면 끝에서 잘리지 않아요. 목록은 스크롤해도 버튼을 따라다녀요.', '`Menu` and `Tooltip` are no longer cut off by a scrolling table or the edge of the screen, and a menu follows its button as things scroll.'],
         ['휴대폰에서 꾹 누르는 버튼 위를 쓸어도 화면이 스크롤돼요.', 'On phones, a swipe that starts on a hold button scrolls the page.'],
         ['`Calendar`가 `min`과 `max` 밖의 달로 넘어가지 않아요.', '`Calendar` does not page past the months of `min` and `max`.'],
-        ['달라짐: `Menu`의 목록이 브라우저의 맨 위 레이어에 떠요. `.ps-menu-list`의 위치를 직접 바꿔 두었다면 지워 주세요.', 'Changed: the list of a `Menu` is in the top layer of the browser. If you moved `.ps-menu-list` yourself, remove that.'],
+        ['달라짐: `Menu`의 목록은 이제 스크립트가 자리를 정해요. `.ps-menu-list`의 위치를 직접 바꿔 두었다면 지워 주세요.', 'Changed: a script now places the list of a `Menu`. If you moved `.ps-menu-list` yourself, remove that.'],
       ] },
       { h: ['0.2.1', '0.2.1'] },
       { p: ['실제로 쓰면서 부딪힐 문제를 모아 고쳤어요.', 'Fixes for problems you would run into in real use.'] },

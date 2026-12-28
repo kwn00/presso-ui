@@ -221,7 +221,7 @@ async function react() {
       await p.waitForTimeout(1100);
       assert.equal(await log(p), '', 'a hold ends when its dialog closes');
     })(),
-    ...['', 'body{overflow-x:hidden}', 'html{overflow-y:scroll}'].flatMap((style) => ['page', 'short'].map(async (name) => {
+    ...['', 'body{overflow-x:hidden}', 'html{overflow-y:scroll}', 'body{container-type:inline-size}'].flatMap((style) => ['page', 'short'].map(async (name) => {
       const at = `${name} with ${style || 'no style of its own'}`;
       const p = await open(name);
       if (style) await p.addStyleTag({ content: style });
@@ -277,10 +277,99 @@ async function react() {
       const deep = await open('deep');
       assert.equal(await focus(deep), 'Notice,0', 'a dialog starts at its title when all there is to focus is far down');
       await deep.keyboard.press('Tab');
-      assert.match(await focus(deep), /^More/, 'and Tab goes on from there');
+      assert.match(await focus(deep), /^Link 24/, 'and Tab goes on from there');
+      for (const name of ['Link 24', 'Link 29', 'Link 34']) {
+        const [link, actions] = await deep.evaluate(() => [document.activeElement, document.querySelector('.ps-dialog-actions')].map((el) => el.getBoundingClientRect().toJSON()));
+        assert(link.bottom <= actions.top, `${name} is hidden behind the buttons`);
+        await deep.keyboard.press('Tab');
+      }
       assert.equal(await focus(await open('refuse')), 'Note,0', 'otherwise the first field gets the focus');
       assert.equal(await focus(await open('dialogmenu')), 'More,0', 'or the first button');
     })(),
+    (async () => {
+      const bar = (p) => p.evaluate(() => { const [d, a] = ['dialog', '.ps-dialog-actions'].map((q) => document.querySelector(q)); return { position: getComputedStyle(a).position, background: getComputedStyle(a).backgroundColor, fade: getComputedStyle(a, '::before').content, over: d.scrollWidth > d.clientWidth || d.scrollHeight > d.clientHeight }; });
+      assert.equal((await bar(await open('bare'))).fade, 'none', 'nothing fades out the title of a dialog without text');
+      assert.deepEqual(await bar(await open('white')), { position: 'sticky', background: 'rgb(255, 255, 255)', fade: '""', over: false }, 'the actions take the background and the padding of their dialog');
+      const form = await open('form');
+      for (let i = 1; i < 12; i++) {
+        await form.keyboard.press('Tab');
+        const [field, top] = await form.evaluate(() => [document.activeElement.getBoundingClientRect().bottom, document.querySelector('.ps-dialog-actions').getBoundingClientRect().top]);
+        assert(field <= top, `field ${i} is behind the buttons`);
+      }
+      await form.setViewportSize({ width: 320, height: 200 });
+      await form.waitForTimeout(100);
+      assert.equal((await bar(form)).position, 'static', 'buttons that fill the window do not stick');
+      const edge = await open('edge');
+      const [who, hidden] = await edge.evaluate(() => [document.activeElement.textContent, document.querySelector('.ps-dialog input').getBoundingClientRect().bottom > document.querySelector('.ps-dialog-actions').getBoundingClientRect().top]);
+      assert.deepEqual([who, hidden], ['Edge', true], 'a field that starts out behind the buttons does not take the focus');
+      assert.deepEqual(await (await open('both')).evaluate(() => [document.querySelectorAll('dialog')[1].scrollTop, document.activeElement.textContent]), [0, 'Inner'], 'a long dialog inside another opens at its title');
+    })(),
+    (async () => {
+      const p = await open('hoverrow');
+      await p.getByText('Order 0').hover();
+      await p.getByRole('button', { name: 'More 0' }).click();
+      const item = await p.getByRole('menuitem', { name: 'Archive' }).boundingBox();
+      await p.mouse.move(item.x + 20, item.y + 20, { steps: 12 });
+      await p.waitForTimeout(100);
+      await p.mouse.down();
+      await p.mouse.up();
+      assert.equal(await log(p), 'Archive', 'a menu stays when its row only shows its actions on hover');
+    })(),
+    ...['sticky', 'moved'].map(async (name) => {
+      const p = await open(name);
+      const button = p.getByRole('button', { name: /^More/ }).first();
+      await button.click();
+      const [list, own] = [await p.getByRole('menu').boundingBox(), await button.locator('..').boundingBox()];
+      assert(Math.abs(list.y - own.y - own.height - 5) < 2, `${name}: the menu is ${list.y - own.y - own.height}px from its button`);
+      await p.getByRole('menuitem', { name: 'Export' }).click();
+      assert.equal(await log(p), 'Export', `${name}: every item can be pressed`);
+    }),
+    (async () => {
+      const p = await open('growing');
+      await p.getByRole('button', { name: 'More' }).click();
+      await p.evaluate(() => window.grow());
+      await p.waitForTimeout(100);
+      const [list, own] = [await p.getByRole('menu').boundingBox(), await p.locator('.ps-menu').boundingBox()];
+      assert(own.y > 80 && Math.abs(list.y - own.y - own.height - 5) < 2, 'a menu follows a button that new content pushes down');
+      assert(list.y + list.height <= 600, 'and still fits when it gets longer');
+    })(),
+    (async () => {
+      const p = await open('long');
+      await p.getByRole('button', { name: 'More' }).click();
+      for (let i = 0; i < 20; i++) await p.keyboard.press('ArrowDown');
+      const at = () => p.getByRole('menu').evaluate((el) => el.scrollTop);
+      const before = await at();
+      await p.mouse.move(600, 300);
+      await p.mouse.wheel(0, 30);
+      await p.waitForTimeout(150);
+      assert(before > 100 && Math.abs(await at() - before) < 2, 'a long menu keeps its place when the page scrolls');
+      await p.keyboard.press('Escape');
+      await p.mouse.wheel(0, 900);
+      await p.waitForTimeout(150);
+      await p.keyboard.press('Enter');
+      await p.waitForTimeout(150);
+      assert.equal(await p.evaluate(() => document.activeElement.textContent), 'Item 0', 'the key opens a menu whose button is scrolled away');
+    })(),
+    (async () => {
+      const p = await open('tipmenu');
+      await p.keyboard.press('Tab');
+      assert.equal(await p.getByText('More actions').isVisible(), true, 'the button of a menu can have a tooltip');
+      await p.keyboard.press('Enter');
+      await p.waitForTimeout(100);
+      assert.equal(await p.getByText('More actions').isVisible(), false, 'which makes room for the menu');
+      await p.keyboard.press('Escape');
+    })(),
+    ...['html{zoom:1.25}', 'body{zoom:.8}', '#root{zoom:1.5}'].map(async (style) => {
+      const p = await open('tipmenu');
+      await p.addStyleTag({ content: style });
+      await p.getByRole('button', { name: 'More' }).hover();
+      const gaps = (what) => p.evaluate((q) => { const [a, b] = [document.querySelector('.ps-menu').getBoundingClientRect(), document.querySelector(q).getBoundingClientRect()]; return [Math.round(b.top - a.bottom), Math.round(a.top - b.bottom), b.left >= 0 && b.right <= innerWidth]; }, what);
+      const tip = await gaps('[role=tooltip]');
+      assert(tip[1] === 8 && tip[2], `${style}: the tooltip is ${tip} from its button`);
+      await p.getByRole('button', { name: 'More' }).click();
+      const menu = await gaps('[role=menu]');
+      assert(menu[0] > 1 && menu[0] < 10 && menu[2], `${style}: the menu is ${menu} from its button`);
+    }),
     (async () => {
       const p = await open('dialogmenu');
       await p.getByRole('button', { name: 'More' }).click();
@@ -333,7 +422,7 @@ async function react() {
   ]);
   await browser.close();
   assert.deepEqual(results.flatMap((r) => (r.status === 'rejected' ? [r.reason.message.split('\n')[0]] : [])), []);
-  return 'react: still page, long dialog, loading behind a dialog, refusing to close, toast over two dialogs, menu and tooltip in the top layer, hold and swipe, wide thumb';
+  return 'react: still page, long dialog, loading behind a dialog, refusing to close, toast over two dialogs, menus and tooltips anywhere, hold and swipe, wide thumb';
 }
 
 const port = 4310;

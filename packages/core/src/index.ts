@@ -187,32 +187,30 @@ function listen(doc: Document) {
 
   const target = (event: Event) => (event.target instanceof Element ? event.target : null);
   // Tooltips: CSS shows and hides them. This moves them to the top layer, on the side that has room.
-  let tip: { box: Element; el: HTMLElement } | undefined;
+  let tip: { box: Element; el: HTMLElement; stop: () => void } | undefined;
   const lowerTip = () => {
     if (!tip) return;
+    tip.stop();
     // Back to where the stylesheet puts it.
     tip.el.removeAttribute('popover');
     tip.el.style.left = tip.el.style.top = '';
     tip = undefined;
   };
-  const placeTip = () => {
-    if (!tip) return;
-    const { box, el } = tip;
-    const around = box.getBoundingClientRect();
-    const align = box.getAttribute('data-align');
-    const left = align === 'start' ? around.left : align === 'end' ? around.right - el.offsetWidth : around.left + (around.width - el.offsetWidth) / 2;
-    const top = around.top - el.offsetHeight - 8;
-    el.style.left = `${Math.max(8, Math.min(left, doc.documentElement.clientWidth - el.offsetWidth - 8))}px`;
-    el.style.top = `${top >= 8 ? top : around.bottom + 8}px`;
-  };
   const raiseTip = (box: Element | null | undefined) => {
     const el = box?.querySelector<HTMLElement>(':scope > [role="tooltip"]');
     if (!box || !el || tip?.el === el || box.hasAttribute('data-dismissed') || typeof el.showPopover !== 'function') return;
     lowerTip();
+    // An open menu says more than the name of its button, and needs the room.
+    if (box.querySelector('[aria-expanded="true"]')) return;
     el.popover = 'manual';
     el.showPopover();
-    tip = { box, el };
-    placeTip();
+    tip = { box, el, stop: follow(el, box, () => {
+      const [around, own, screen] = [box.getBoundingClientRect(), el.getBoundingClientRect(), windowSize()];
+      const align = box.getAttribute('data-align');
+      const left = align === 'start' ? around.left : align === 'end' ? around.right - own.width : around.left + (around.width - own.width) / 2;
+      const top = around.top - own.height - 8;
+      moveTo(el, Math.max(8, Math.min(left, screen.width - own.width - 8)), top >= 8 ? top : around.bottom + 8);
+    }, lowerTip) };
   };
   on('pointerover', (event) => {
     if (event.pointerType === 'mouse') raiseTip(target(event)?.closest('.ps-tip'));
@@ -220,7 +218,6 @@ function listen(doc: Document) {
   on('focusin', (event) => {
     if (target(event)?.matches(':focus-visible')) raiseTip(target(event)?.closest('.ps-tip'));
   });
-  on('scroll', placeTip);
   on('pointerdown', (event) => {
     // Assistive technology sends a whole mouse press at once and with no pressure. A real mouse reports 0.5.
     virtual = event.pointerType === 'mouse' && event.pressure === 0;
@@ -341,49 +338,95 @@ export function syncSlider(slider: HTMLElement, input = slider.querySelector('in
   slider.style.setProperty('--ps-thumb', `${output.offsetWidth}px`);
 }
 
+/** The part of the window that a scrollbar leaves free. */
+const windowSize = () => ({ width: document.documentElement.clientWidth, height: window.innerHeight });
+
+/** Pixels on screen for each of the element's own. Not 1 under CSS `zoom`. */
+const scaleOf = (el: HTMLElement) => el.getBoundingClientRect().width / el.offsetWidth || 1;
+
+/** Put a fixed element at a point of the window, whatever zoom or transform it sits in. */
+function moveTo(el: HTMLElement, x: number, y: number) {
+  const scale = scaleOf(el);
+  const put = (left: number, top: number) => {
+    el.style.left = `${left / scale}px`;
+    el.style.top = `${top / scale}px`;
+  };
+  put(x, y);
+  // A transformed ancestor has an origin of its own. Make up for the difference.
+  const real = el.getBoundingClientRect();
+  if (Math.abs(real.left - x) > 0.5 || Math.abs(real.top - y) > 0.5) put(2 * x - real.left, 2 * y - real.top);
+}
+
+/** Runs `place` now and whenever the opener or the element moves or changes size, and `gone` once the opener is out of sight. */
+function follow(el: HTMLElement, opener: Element, place: () => void, gone: () => void): () => void {
+  const state = () => {
+    const { left, top, width, height } = opener.getBoundingClientRect();
+    return [left, top, width, height, el.offsetWidth, el.scrollHeight, window.innerWidth, window.innerHeight].join();
+  };
+  place();
+  let last = state();
+  // Scrolling, new rows, late images: there is no one event for all that can move a button.
+  let frame = requestAnimationFrame(function check() {
+    if (state() !== last) {
+      place();
+      last = state();
+    }
+    frame = requestAnimationFrame(check);
+  });
+  let met = false;
+  const sight = typeof IntersectionObserver === 'undefined' ? undefined : new IntersectionObserver((entries) => {
+    if (entries.at(-1)!.isIntersecting) met = true;
+    else if (met) gone();
+  });
+  sight?.observe(opener);
+  return () => {
+    cancelAnimationFrame(frame);
+    sight?.disconnect();
+  };
+}
+
 /** How near a list may come to the edge of the window. */
 const EDGE = 12;
 
+/** Whether something cuts the element off or lies over it. */
+function isCovered(el: HTMLElement) {
+  const { left, right, top, bottom } = el.getBoundingClientRect();
+  const [x, y] = [(left + right) / 2, (top + bottom) / 2];
+  return [[x, top + 6], [x, bottom - 6], [left + 6, y], [right - 6, y], [left + 24, bottom - 10], [right - 24, bottom - 10]]
+    .some(([px, py]) => !el.contains(document.elementFromPoint(px!, py!)));
+}
+
 /**
- * Show a list beside the element that opened it, in the top layer, so that no scrolling area can cut it off.
- * It follows as things scroll. `gone` runs once the element itself is out of sight. Returns a function that stops it.
+ * Show a list beside the element that opened it, and keep it there. `gone` runs once that element is out of sight.
+ * A fixed list gets out of scrolling areas by itself. Only when something still hides it does it go to the top layer,
+ * because from there browsers no longer count the pointer as being over the row it belongs to. Returns a function that ends it.
  */
 export function showBeside(list: HTMLElement, opener: Element, gone: () => void): () => void {
-  if (typeof list.showPopover === 'function') {
-    list.popover = 'manual';
-    list.showPopover();
-  }
+  opener.scrollIntoView?.({ block: 'nearest', inline: 'nearest' });
   const place = () => {
-    const around = opener.getBoundingClientRect();
-    const [width, height] = [document.documentElement.clientWidth, window.innerHeight];
-    const gap = parseFloat(getComputedStyle(list).rowGap) || 0;
-    list.style.minWidth = `${Math.max(around.width, 180)}px`;
-    list.style.maxHeight = '';
-    const [below, above] = [height - around.bottom - gap - EDGE, around.top - gap - EDGE];
-    const up = list.offsetHeight > below && above > below;
+    const [around, screen, scale] = [opener.getBoundingClientRect(), windowSize(), scaleOf(list)];
+    const gap = (parseFloat(getComputedStyle(list).rowGap) || 0) * scale;
+    list.style.minWidth = `${Math.max(around.width / scale, 180)}px`;
+    const height = (list.scrollHeight + list.offsetHeight - list.clientHeight) * scale;
+    const [below, above] = [screen.height - around.bottom - gap - EDGE, around.top - gap - EDGE];
+    const up = height > below && above > below;
     const room = Math.max(up ? above : below, 96);
     // Only a list that is too long may clip, or it would cut off its own focus ring.
-    const tooLong = list.offsetHeight > room;
-    list.style.maxHeight = tooLong ? `${room}px` : '';
-    list.style.overflow = tooLong ? 'auto' : 'visible';
-    const left = around.left + list.offsetWidth + EDGE > width && around.right > list.offsetWidth ? around.right - list.offsetWidth : around.left;
-    list.style.left = `${Math.max(EDGE, Math.min(left, width - list.offsetWidth - EDGE))}px`;
-    list.style.top = `${up ? around.top - gap - list.offsetHeight : around.bottom + gap}px`;
+    const tooLong = height > room;
+    list.style.maxHeight = tooLong ? `${room / scale}px` : '';
+    list.style.overflow = tooLong ? 'auto' : '';
+    const width = list.offsetWidth * scale;
+    const left = around.left + width + EDGE > screen.width && around.right > width ? around.right - width : around.left;
+    moveTo(list, Math.max(EDGE, Math.min(left, screen.width - width - EDGE)), up ? around.top - gap - Math.min(height, room) : around.bottom + gap);
   };
-  place();
-  const onScroll = (event: Event) => {
-    if (!(event.target instanceof Node && list.contains(event.target))) place();
-  };
-  document.addEventListener('scroll', onScroll, { capture: true, passive: true });
-  window.addEventListener('resize', place);
-  const seen = typeof IntersectionObserver === 'undefined' ? undefined : new IntersectionObserver((entries) => {
-    if (!entries.at(-1)!.isIntersecting) gone();
-  });
-  seen?.observe(opener);
+  const stop = follow(list, opener, place, gone);
+  if (typeof list.showPopover === 'function' && isCovered(list)) {
+    list.popover = 'manual';
+    list.showPopover();
+    place();
+  }
   return () => {
-    document.removeEventListener('scroll', onScroll, { capture: true });
-    window.removeEventListener('resize', place);
-    seen?.disconnect();
+    stop();
     list.removeAttribute('popover'); // Hides it too.
   };
 }
@@ -395,8 +438,13 @@ let release: (() => void) | undefined;
 export function holdPage(): () => void {
   if (still++ === 0) {
     const root = document.documentElement;
-    // `overflow` on <body> scrolls the window unless <html> has its own. Stopping the wrong one would move sticky headers.
-    const scroller = getComputedStyle(root).overflow === 'visible' ? document.body : root;
+    // `overflow` on <body> scrolls the window, unless <html> has its own or either is contained.
+    // Stopping the wrong one would move sticky headers.
+    const own = [root, document.body].some((el) => {
+      const style = getComputedStyle(el);
+      return !['none', ''].includes(style.contain ?? '') || !['normal', ''].includes(style.containerType ?? '');
+    });
+    const scroller = own || getComputedStyle(root).overflow !== 'visible' ? root : document.body;
     // Without this, a scrollbar that takes room would leave, and the page would jump sideways.
     root.toggleAttribute('data-ps-gutter', window.innerWidth > root.clientWidth);
     scroller.setAttribute('data-ps-still', '');

@@ -1,6 +1,6 @@
 {
   "name": "@presso-ui/core",
-  "version": "0.2.1",
+  "version": "0.2.2",
   "description": "Browser behaviour of the Presso design system, without a framework.",
   "keywords": [
     "presso",

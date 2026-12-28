@@ -29,7 +29,7 @@ export function BlendPanel({ lang }: { lang: Lang }) {
       ))}
       <div><b>{t('소리', 'Sound')}</b><Choice label={t('소리', 'Sound')} value={sound ? 'on' : 'off'} onChange={(v) => setSound(v === 'on')} options={[{ value: 'off', label: t('끔', 'Off') }, { value: 'on', label: t('켬', 'On') }]} /></div>
       <div><b>{t('공유', 'Share')}</b><Row><Button tone="accent" hint={name} onClick={() => void copy(`${location.origin}/${lang}#${name}`, lang)}>{t('링크 복사', 'Copy link')}</Button></Row></div>
-      <div><b>{t('코드', 'Code')}</b><Row><Button hint="<html>" onClick={() => void copy(axes.map(([key]) => `data-ps-${key}="${blend[key]}"`).join(' '), lang, t('복사했어요. <html> 태그 안에 넣으세요', 'Copied. Paste it into your <html> tag'))}>{t('코드 복사', 'Copy code')}</Button></Row></div>
+      <div><b>{t('코드', 'Code')}</b><Row><Button hint="<html>" onClick={() => void copy(axes.map(([key]) => `data-ps-${key}="${blend[key]}"`).join(' '), lang, t('복사했어요. <html>에 있던 data-ps- 값을 이걸로 바꾸세요', 'Copied. Put it on <html>, in place of any data-ps- values there'))}>{t('코드 복사', 'Copy code')}</Button></Row></div>
     </div>
   );
 }

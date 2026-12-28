@@ -865,20 +865,39 @@ export interface DialogProps extends Omit<ComponentPropsWithoutRef<'dialog'>, 't
   /** Rise from the bottom edge on phones. */
   sheet?: boolean;
 }
+const actionsOf = (el: HTMLDialogElement) => el.querySelector<HTMLElement>(':scope > .ps-dialog-actions');
+
+/** Tells the styles how much room the actions take, and lets them go when they would leave none to read in. */
+function fitActions(el: HTMLDialogElement) {
+  const actions = actionsOf(el);
+  if (!actions) return;
+  el.style.setProperty('--ps-bottom', getComputedStyle(el).paddingBottom);
+  el.style.setProperty('--ps-actions', `${actions.offsetHeight}px`);
+  actions.toggleAttribute('data-ps-loose', actions.offsetHeight > el.clientHeight / 2);
+}
+
 /** The last one shown is on top. React runs the effects of a dialog inside this one first, so show that again. */
 function showOnTop(el: HTMLDialogElement) {
   el.showModal();
+  fitActions(el);
   // Focus goes to the first thing that takes it, which may be far down. A dialog is read from its title.
   el.scrollTop = 0;
   const focused = document.activeElement;
   const title = el.querySelector<HTMLElement>('.ps-dialog-title');
-  if (title && focused !== el && el.contains(focused) && focused!.getBoundingClientRect().top > el.getBoundingClientRect().bottom) {
+  const actions = actionsOf(el);
+  const stuck = actions && !actions.hasAttribute('data-ps-loose') ? actions : undefined;
+  const end = stuck ? stuck.getBoundingClientRect().top : el.getBoundingClientRect().bottom;
+  if (title && focused !== el && el.contains(focused) && !stuck?.contains(focused) && focused!.getBoundingClientRect().bottom > end) {
     // Only for now. A title that always takes focus would be the first thing to get it in every dialog.
     title.tabIndex = -1;
     title.addEventListener('blur', () => title.removeAttribute('tabindex'), { once: true });
     title.focus({ preventScroll: true });
   }
-  el.querySelectorAll<HTMLDialogElement>('dialog.ps-dialog[open]').forEach((inner) => { inner.close(); inner.showModal(); });
+  el.querySelectorAll<HTMLDialogElement>('dialog.ps-dialog[open]').forEach((inner) => {
+    if (inner.parentElement?.closest('dialog') !== el) return;
+    inner.close();
+    showOnTop(inner);
+  });
 }
 export const Dialog = forwardRef<HTMLDialogElement, DialogProps>(function Dialog(
   { open, onClose, title, actions, dismissible = true, sheet, children, className, onCancel, onPointerDown, onClick, onKeyDown, ...rest }, ref,
@@ -906,6 +925,16 @@ export const Dialog = forwardRef<HTMLDialogElement, DialogProps>(function Dialog
     if (!open && el.open) el.close();
   }, [open]);
   useBrowserLayoutEffect(() => (open ? holdPage() : undefined), [open]);
+  const hasActions = Boolean(actions);
+  useEffect(() => {
+    const el = own.current;
+    const bar = el && actionsOf(el);
+    if (!open || !bar || typeof ResizeObserver === 'undefined') return;
+    const watch = new ResizeObserver(() => fitActions(el));
+    watch.observe(el);
+    watch.observe(bar);
+    return () => watch.disconnect();
+  }, [open, hasActions]);
   const forced = useRef(false);
   const outside = useRef(false);
   const isOutside = (event: ReactPointerEvent | ReactMouseEvent) => {

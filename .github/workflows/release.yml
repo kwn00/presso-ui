@@ -51,7 +51,7 @@ jobs:
       - run: npx playwright install --with-deps chromium
       - run: npm run test:browser
       - run: node .github/release.mjs publish
-      - run: gh release create "v$VERSION" --target "$GITHUB_SHA" --title "v$VERSION" --notes "https://presso-ui.vercel.app/en/react/changes"
+      - run: gh release view "v$VERSION" || gh release create "v$VERSION" --target "$GITHUB_SHA" --title "v$VERSION" --notes "https://presso-ui.vercel.app/en/react/changes"
         env:
           GH_TOKEN: ${{ github.token }}
           VERSION: ${{ needs.plan.outputs.version }}

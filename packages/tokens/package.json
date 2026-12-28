@@ -1,6 +1,6 @@
 {
   "name": "@presso-ui/tokens",
-  "version": "0.2.1",
+  "version": "0.2.2",
   "description": "Colours, sizes and motion of the Presso design system, as plain data.",
   "keywords": [
     "presso",

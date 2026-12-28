@@ -20,5 +20,7 @@ for (const [i, p] of packages.entries()) {
   if (r.status === 404 || !(await r.json()).versions[version]) missing.push(names[i]);
 }
 
-if (process.argv[2] === 'plan') console.log(`version=${version}\npublish=${missing.length > 0}`);
+// A run that published but could not tag has to be able to finish.
+const tagged = () => execFileSync('git', ['ls-remote', 'origin', `refs/tags/v${version}`], { encoding: 'utf8' }) !== '';
+if (process.argv[2] === 'plan') console.log(`version=${version}\npublish=${missing.length > 0 || !tagged()}`);
 else for (const name of missing) execFileSync('npm', ['publish', '-w', `packages/${name}`], { stdio: 'inherit' });
