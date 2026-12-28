@@ -1,0 +1,30 @@
+# Presso
+
+A design system in five packages, a docs site and an agent skill.
+
+| Path | What |
+|---|---|
+| `packages/tokens` | Colours, sizes and press motion as data. No DOM, no CSS. Start here for a new platform |
+| `packages/css` | `src/primitives.css` holds the surfaces, `src/components.css` the rest. Also writes `source.json` for Tailwind |
+| `packages/tailwind` | Built from `source.json`. Never edit styles here |
+| `packages/core` | Browser behaviour without a framework |
+| `packages/react` | Components |
+| `apps/docs` | Next.js. All text is in `content/`, Korean first, then English |
+| `skills/presso-ui` | Installed by people with `npx skills add kwn00/presso-ui` |
+
+## Commands
+
+```sh
+npm run build          # packages, in order
+npm test               # unit tests and docs samples
+npm run docs           # docs, production build
+npm run test:browser   # after the docs build; needs Playwright
+```
+
+## Rules
+
+- Raised means press, sunken means fill, flat means read, danger resists. A new component has to fit these before it gets a name.
+- Change a style once, in `packages/css`. The browser test compares it with Tailwind pixel by pixel.
+- A new prop needs a line in `apps/docs/content/props.ts` in both languages. A new component needs an entry in `components.ts` and a demo. Tests fail otherwise.
+- The skill points at the docs and does not repeat them. Change it only when the workflow or the rules change.
+- Packages share one version. Note every change in `apps/docs/content/guides.ts` under `changes`.
