@@ -27,12 +27,30 @@ jobs:
       - id: plan
         run: node .github/release.mjs plan >> "$GITHUB_OUTPUT"
 
-  publish:
+  # Everything is tested before anyone is asked, so that an approval is never for something broken.
+  test:
     needs: plan
     if: needs.plan.outputs.publish == 'true' && github.ref == 'refs/heads/main'
     runs-on: ubuntu-latest
-    timeout-minutes: 20
-    # Add yourself as a required reviewer of this environment for one tap before it goes out.
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+          package-manager-cache: false # never use a cache in a release build
+      - run: npm ci
+      - run: npm run docs
+      - run: npm run check
+      - run: npm test
+      - run: npx playwright install --with-deps chromium
+      - run: npm run test:browser
+
+  publish:
+    needs: [plan, test]
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    # Waits here for one approval on GitHub.
     environment: npm
     permissions:
       contents: write # the tag and the GitHub release
@@ -43,13 +61,9 @@ jobs:
         with:
           node-version: 24 # brings npm 11.15 or later, which trusted publishing needs
           registry-url: https://registry.npmjs.org
-          package-manager-cache: false # never use a cache in a release build
+          package-manager-cache: false
       - run: npm ci
-      - run: npm run docs
-      - run: npm run check
-      - run: npm test
-      - run: npx playwright install --with-deps chromium
-      - run: npm run test:browser
+      - run: npm run build
       - run: node .github/release.mjs publish
       - run: gh release view "v$VERSION" || gh release create "v$VERSION" --target "$GITHUB_SHA" --title "v$VERSION" --notes "https://presso-ui.vercel.app/en/react/changes"
         env:

@@ -13,17 +13,18 @@ export const markup = `
   <div class="ps-accordion"><details open><summary class="ps-btn ps-block"><span>Open</span><svg class="ps-icon" viewBox="0 0 20 20"><path d="M4 7.5l6 6 6-6"/></svg></summary><div>Inside</div></details></div>
   <div class="ps-chips"><label class="ps-btn ps-option ps-chip"><input type="checkbox" checked><span>One</span></label><label class="ps-btn ps-option ps-chip"><input type="checkbox"><span>Two</span></label></div>
   <div class="ps-callout" data-tone="hot"><svg class="ps-icon" viewBox="0 0 20 20"><path d="M10 3v8M10 16v.1"/></svg><strong>Look</strong><div>Here</div></div>
-  <div class="ps-stack" style="gap:20px"><div class="ps-field"><div class="ps-label">Date</div><input class="ps-input" type="date" value="2026-12-28" aria-label="h"><div class="ps-help" style="height:22px">Help</div></div><div class="ps-field"><input class="ps-input" type="file" aria-label="i"><div class="ps-error" style="height:22px"><span>Error</span></div></div></div>
+  <div class="ps-stack" style="gap:20px"><div class="ps-field"><div class="ps-label">Date</div><input class="ps-input" type="date" value="2026-12-28" aria-label="h"><div class="ps-help">Help</div></div><div class="ps-field"><input class="ps-input" type="file" aria-label="i"><div class="ps-error"><span>Error</span></div></div></div>
   <div class="ps-field"><div class="ps-row" role="radiogroup" aria-invalid="true"><label class="ps-option ps-btn"><input type="radio"><span>One</span></label><label class="ps-option ps-btn"><input type="radio" checked><span>Two</span></label></div></div>
-  <div class="ps-field"><label class="ps-check"><input type="checkbox" aria-invalid="true"><i></i><span>Check</span></label><div class="ps-error" style="height:22px"><span>Error</span></div></div>
+  <div class="ps-field"><label class="ps-check"><input type="checkbox" aria-invalid="true"><i></i><span>Check</span></label><div class="ps-error"><span>Error</span></div></div>
   <div class="ps-slider" style="--ps-value:40"><i></i><input type="range" value="40" aria-invalid="true" aria-label="j"><output class="ps-cap" aria-hidden="true">40</output></div>
   <span class="ps-skeleton" style="width:50%"></span> <a class="ps-link" href="#x">Link</a>
   <div class="ps-calendar-grid" style="width:320px"><button class="ps-day" aria-pressed="true">1</button><button class="ps-day">2</button></div>
 </div>`;
 
-// A button written with classes, and the same button written with utilities.
+// A button written with classes, and the same button written with utilities. Beside the rest and at whole pixels:
+// below text they would start wherever the fonts of the machine leave them.
 export const pairs = `
-<div class="ps" id="pairs" style="padding:24px;display:grid;gap:12px;justify-items:start">
+<div class="ps" id="pairs" style="position:absolute;top:0;left:680px;width:200px;padding:24px;display:grid;gap:12px;justify-items:start">
   <button class="ps-btn ps-accent" data-a="accent">Save</button>
   <button class="cap cap-accent inline-flex h-key items-center px-[calc(var(--ps-u)*0.3)] font-presso text-(length:--ps-text) leading-[1.2] font-[650]" data-b="accent">Save</button>
   <button class="ps-btn mt-6 mb-0 w-full rounded-none" id="override">Utilities win</button>
