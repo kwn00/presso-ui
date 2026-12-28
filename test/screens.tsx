@@ -1,5 +1,5 @@
 // Screens that only misbehave in a real browser. test/browser.mjs opens each one as #name.
-import { Suspense, lazy, useState } from 'react';
+import { Suspense, lazy, useEffect, useState, type ReactNode } from 'react';
 import { createRoot } from 'react-dom/client';
 import { Button, Choice, Dialog, Input, Menu, Presso, Slider, Stack, Stepper, Table, Tooltip, toast } from '@presso-ui/react';
 
@@ -30,6 +30,50 @@ function Vanishing() {
   const [open, setOpen] = useState(true);
   return <Dialog open={open} onClose={() => {}} title="Item"><Button onPointerDown={() => setTimeout(() => setOpen(false), 200)} onHold={() => log.push('hold')}>Hold to delete</Button></Dialog>;
 }
+
+/** A dialog over a page where everything can be pressed. */
+function Over({ dismissible, actions, children }: { dismissible?: boolean | 'escape'; actions?: ReactNode; children: ReactNode }) {
+  const [open, setOpen] = useState(true);
+  return (
+    <>
+      <button style={{ position: 'fixed', inset: 0 }} onClick={() => log.push('under')} onDoubleClick={() => log.push('twice')}>Under</button>
+      <Dialog open={open} dismissible={dismissible} onClose={() => { log.push('close'); setOpen(false); }} title="Terms" actions={actions}>{children}</Dialog>
+    </>
+  );
+}
+/** Keeps the page busy after the dialog went. */
+function Slow() {
+  const [open, setOpen] = useState(true);
+  const Busy = () => {
+    for (const end = performance.now() + 600; performance.now() < end;);
+    return null;
+  };
+  return (
+    <>
+      <button style={{ position: 'fixed', inset: 0 }} onClick={() => log.push('under')}>Under</button>
+      {!open && <Busy />}
+      <Dialog open={open} onClose={() => setOpen(false)} title="Slow">One line</Dialog>
+    </>
+  );
+}
+/** Each step loads behind the dialog, which hides it for a moment. */
+const steps = [0, 1, 2].map((n) => lazy(() => new Promise<{ default: () => string }>((done) => setTimeout(() => done({ default: () => `Step ${n}` }), 60))));
+function Wizard() {
+  const [n, setN] = useState(0);
+  const Step = steps[n]!;
+  return <Suspense fallback="Wait"><Dialog open onClose={() => {}} title="Steps" actions={<Button onClick={() => { log.push('next'); setN(n + 1); }}>Next</Button>}><Step /></Dialog></Suspense>;
+}
+function Changing({ sheet }: { sheet?: boolean }) {
+  const [more, setMore] = useState(false);
+  useEffect(() => { toast('Could not load the list', { duration: 0, action: { label: 'Undo', onClick: () => {} } }); setTimeout(() => setMore(true), 500); }, []);
+  return <Dialog open sheet={sheet} onClose={() => {}} title="Late" actions={(sheet || more) && <Button>Add</Button>}>{more ? lines(18) : 'One line'}</Dialog>;
+}
+function Opener() {
+  const [open, setOpen] = useState(false);
+  return <><Button onClick={() => setOpen(true)}>Open</Button><Dialog open={open} onClose={() => setOpen(false)} title="Terms">One line</Dialog></>;
+}
+const heard = { onFocus: () => log.push('focus'), onBlur: () => log.push('blur') };
+const add = () => { toast('Added to the list', { action: { label: 'Undo', onClick: () => log.push('undone') } }); };
 
 const items = ['Rename', 'Duplicate', 'Archive', 'Export'].map((label) => ({ label, onSelect: () => log.push(label) }));
 const rows = Array.from({ length: 12 }, (_, i) => i);
@@ -104,6 +148,15 @@ const screens = {
   deep: <Dialog open onClose={() => {}} title="Notice" actions={<Button>Close</Button>}>{rows.concat(rows, rows).map((_, i) => <p key={i}>Line {i} {i > 20 && i % 5 === 4 && <a href="#x">Link {i}</a>}</p>)}</Dialog>,
   tips: <div style={{ padding: 4 }}><Tooltip text="A name for it"><Button aria-label="Top" icon={plus} /></Tooltip><div style={{ overflow: 'auto', height: 70, marginTop: 60 }}><Tooltip text="Another name"><Button aria-label="Inside" icon={plus} /></Tooltip></div></div>,
   holds: <div style={{ paddingBottom: 2000 }}>{rows.map((i) => <Button key={i} block onHold={() => log.push('hold')}>Hold to delete {i}</Button>)}</div>,
+  terms: <Over>{lines(60)}</Over>,
+  draft: <Over dismissible="escape" actions={<Button>Save</Button>}><Input label="Name" /></Over>,
+  adding: <Over actions={<Button tone="accent" onClick={add}>Add</Button>}>{lines(60)}</Over>,
+  native: <Over><form method="dialog"><Button type="submit">OK</Button></form></Over>,
+  slow: <Slow />, wizard: <Wizard />, grows: <Changing />, rises: <Changing sheet />, opener: <Opener />,
+  asks: <Dialog open onClose={() => {}} title="Code"><Input label="First" /><Input label="Second" autoFocus /></Dialog>,
+  hears: <Dialog open onClose={() => {}} title="Name"><Input label="First" {...heard} /></Dialog>,
+  option: <Dialog open onClose={() => {}} title="Pick"><Choice aria-label="Pick" direction="stack" options={[{ value: 'a', label: 'A' }]} /></Dialog>,
+  small: <Over actions={<Button tone="accent" onClick={add}>Add</Button>}>One line</Over>,
   loading: <Loading />, refuse: <Refuse />, nested: <Nested />, vanishing: <Vanishing />,
   slider: <div style={{ width: 300 }}><Slider aria-label="Time" defaultValue={50} format={(n) => `${n} minutes`} onChange={(n) => log.push(String(n))} /></div>,
 };

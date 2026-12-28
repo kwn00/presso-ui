@@ -636,6 +636,49 @@ describe('Dialog', () => {
   });
 });
 
+describe('pressing at once after something closed', () => {
+  it('works in tests, which press everything in one place without a pause', async () => {
+    const save = vi.fn();
+    render(<Presso><Menu label="More" items={[{ label: 'Edit' }]} /><button onClick={save}>Save</button></Presso>);
+    await userEvent.click(screen.getByRole('button', { name: 'More' }));
+    await userEvent.click(screen.getByRole('menuitem', { name: 'Edit' }));
+    await userEvent.click(screen.getByRole('button', { name: 'Save' }));
+    expect(save).toHaveBeenCalledOnce();
+  });
+});
+
+describe('Dialog, a way out', () => {
+  it('has a close button when there is nothing to decide, and keeps it out of its name', async () => {
+    const onClose = vi.fn();
+    render(<Presso locale="ko"><Dialog open onClose={onClose} title="원두 이야기">볶은 지 2주</Dialog></Presso>);
+    const dialog = screen.getByRole('dialog', { name: '원두 이야기' });
+    await userEvent.click(within(dialog).getByRole('button', { name: '닫기' }));
+    expect(onClose).toHaveBeenCalledOnce();
+  });
+  it.each([
+    ['actions are there', { actions: <button>Save</button> }],
+    ['an answer is needed', { dismissible: false }],
+    ['it is turned off', { closeButton: false }],
+  ])('has none when %s', (_, props) => {
+    render(<Dialog open onClose={() => {}} title="Hi" {...props} />);
+    expect(screen.queryByRole('button', { name: 'Close' })).toBeNull();
+  });
+  it('can have one beside actions', () => {
+    render(<Dialog open closeButton onClose={() => {}} title="Hi" actions={<button>Save</button>} />);
+    expect(screen.getByRole('button', { name: 'Close' })).toBeInTheDocument();
+  });
+  it('closes on Escape but not on a press outside with dismissible="escape"', () => {
+    const onClose = vi.fn();
+    render(<Dialog open dismissible="escape" onClose={onClose} title="Draft" />);
+    const dialog = screen.getByRole('dialog');
+    fireEvent.pointerDown(dialog, { clientX: -50, clientY: -50 });
+    fireEvent.click(dialog, { clientX: -50, clientY: -50 });
+    expect(onClose).not.toHaveBeenCalled();
+    fireEvent(dialog, new Event('cancel', { cancelable: true }));
+    expect(onClose).toHaveBeenCalledOnce();
+  });
+});
+
 describe('Dialog, closed by something else', () => {
   it('does not mistake a file picker for itself', () => {
     const onClose = vi.fn();

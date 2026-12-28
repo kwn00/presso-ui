@@ -93,6 +93,12 @@ function currentRoot(): Element {
   return own ?? all.find((el) => el.getClientRects().length > 0) ?? all[0] ?? document.body;
 }
 
+/** The longest pause within a double press, and how far apart its two halves may land. */
+const [PAUSE, NEAR] = [500, 40];
+/** What lies over the page and may go when it is pressed. */
+const LAYER = '.ps-dialog, .ps-menu-list, .ps-toast';
+const isGone = (layer: Element) => !layer.isConnected || (layer.localName === 'dialog' && !(layer as HTMLDialogElement).open);
+
 /** How far a finger or a mouse may stray from a hold button before it counts as letting go. */
 const STRAY = 10;
 
@@ -103,6 +109,24 @@ function listen(doc: Document) {
   // In the capture phase, so that a wrapper that stops an event cannot leave a button stuck or a hold running.
   const on = <K extends keyof DocumentEventMap>(type: K, handler: (event: DocumentEventMap[K]) => void) =>
     doc.addEventListener(type, handler, { signal, capture: true, passive: type === 'touchstart' || type === 'pointermove' });
+
+  // People press twice. If the first press closed a dialog, the second would land on whatever was underneath.
+  // Only one that follows at once in the same place is dropped, so nobody has to wait. By the clock of the
+  // events, because a busy page hears of them late.
+  let last: { layer: Element; x: number; y: number; at: number } | undefined;
+  let dropping = false;
+  const guard = (event: MouseEvent) => {
+    if (event.type === 'pointerdown') {
+      dropping = last !== undefined && event.isTrusted && event.button === 0 && event.timeStamp - last.at <= PAUSE
+        && Math.hypot(event.clientX - last.x, event.clientY - last.y) <= NEAR && isGone(last.layer);
+    }
+    // What belongs to a dropped press goes with it.
+    // A click without a count comes from a key or a screen reader.
+    if (!dropping || !event.isTrusted || (event.type === 'click' && event.detail === 0)) return;
+    event.preventDefault();
+    event.stopImmediatePropagation();
+  };
+  for (const type of ['pointerdown', 'mousedown', 'click', 'dblclick'] as const) view.addEventListener(type, guard, { signal, capture: true });
 
   // Press: keep a quick tap down long enough to be seen.
   const pressed = new Map<Element, number>();
@@ -261,7 +285,14 @@ function listen(doc: Document) {
     keyStillDown = false;
     end();
   };
-  on('pointerup', end);
+  on('pointerup', (event) => {
+    // Tests press everything at 0, 0 and without a pause. Those are no double presses.
+    if (event.isTrusted && event.button === 0 && !dropping) {
+      const layer = target(event)?.closest(LAYER);
+      last = layer ? { layer, x: event.clientX, y: event.clientY, at: event.timeStamp } : undefined;
+    }
+    end();
+  });
   on('pointercancel', end);
   on('keyup', keyUp);
   view.addEventListener('blur', keyUp, { signal });
@@ -490,6 +521,7 @@ export function toast(message: string, { duration = 4000, action }: ToastOptions
     clearTimeout(fill);
     clearTimeout(timer);
     moved?.disconnect();
+    cancelAnimationFrame(watching);
     if (el.contains(document.activeElement) && back instanceof HTMLElement) back.focus();
     el.remove();
     if (clear === close) clear = undefined;
@@ -535,7 +567,32 @@ export function toast(message: string, { duration = 4000, action }: ToastOptions
   // A modal dialog makes everything else inert, so the toast has to live inside it, and move out when it goes.
   let modal = openModal() as HTMLDialogElement | undefined;
   let moved: MutationObserver | undefined;
+  // The buttons of a dialog often end where a toast shows. It goes above them, if it would cover them.
+  let watching = 0;
+  const barOf = () => modal?.querySelector(':scope > .ps-dialog-actions')?.getBoundingClientRect();
+  const lift = () => {
+    el.style.bottom = '';
+    const bar = barOf();
+    if (!bar) return;
+    const [{ height }, { left, right }, scale] = [windowSize(), el.getBoundingClientRect(), scaleOf(el)];
+    // Where it will rest. It may still be on its way in.
+    const tall = el.offsetHeight * scale;
+    const bottom = height - parseFloat(getComputedStyle(el).bottom) * scale;
+    if (bottom - tall >= bar.bottom || bottom <= bar.top || left >= bar.right || right <= bar.left) return;
+    // A very low window may have no room above them.
+    const above = height - bar.top + 8;
+    if (above + tall <= height) el.style.bottom = `${above / scale}px`;
+  };
   if (modal) {
+    // A sheet still rises, text comes late, buttons appear: there is no one event for all that can move them.
+    let last = '';
+    watching = requestAnimationFrame(function look() {
+      const bar = barOf();
+      const now = [bar?.left, bar?.top, bar?.width, bar?.height, el.offsetWidth, el.offsetHeight, window.innerWidth, window.innerHeight].join();
+      if (now !== last) lift();
+      last = now;
+      watching = requestAnimationFrame(look);
+    });
     moved = new MutationObserver(() => {
       if (modal?.isConnected && modal.open) return;
       // There may be another dialog underneath the one that went.

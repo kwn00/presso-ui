@@ -49,6 +49,34 @@ function Milk({ t }: { t: T }) {
   return <><Button hint={milks.find((m) => m.value === milk)?.label} onClick={() => setOpen(true)}>{t('우유 고르기', 'Choose milk')}</Button><Dialog sheet open={open} onClose={() => setOpen(false)} title={t('어떤 우유로 할까요?', 'Which milk?')} actions={<Button tone="accent" onClick={() => setOpen(false)}>{t('이걸로 할게요', 'Use this one')}</Button>}><Choice aria-label={t('우유', 'Milk')} direction="stack" options={milks} value={milk} onChange={setMilk} /></Dialog></>;
 }
 
+function Beans({ t }: { t: T }) {
+  const [open, setOpen] = useState(false);
+  return (
+    <>
+      <Button onClick={() => setOpen(true)}>{t('원두 이야기 보기', 'About the beans')}</Button>
+      <Dialog sheet open={open} onClose={() => setOpen(false)} title={t('원두 이야기', 'About the beans')}>
+        <p>{t('에티오피아 시다모에서 온 원두예요. 꽃향기가 나고 끝맛이 깔끔해요.', 'These come from Sidamo in Ethiopia. They smell of flowers and finish clean.')}</p>
+        <p>{t('볶은 지 2주 안에 드시면 가장 맛있어요.', 'They are best within two weeks of roasting.')}</p>
+      </Dialog>
+    </>
+  );
+}
+function NewItem({ t }: { t: T }) {
+  const [open, setOpen] = useState(false);
+  const close = () => setOpen(false);
+  return (
+    <>
+      <Button onClick={() => setOpen(true)}>{t('새 메뉴 추가', 'Add an item')}</Button>
+      <Dialog
+        open={open} onClose={close} dismissible="escape" title={t('새 메뉴', 'New item')}
+        actions={<><Button onClick={close}>{t('취소', 'Cancel')}</Button><Button tone="accent" wide onClick={() => { close(); toast(t('추가했어요', 'Added')); }}>{t('추가하기', 'Add')}</Button></>}
+      >
+        <Input label={t('이름', 'Name')} placeholder={t('아인슈페너', 'Einspänner')} />
+      </Dialog>
+    </>
+  );
+}
+
 export function Demo({ id, lang }: { id: string; lang: Lang }) {
   const t: T = (ko, en) => (lang === 'ko' ? ko : en);
   const did = (ko: string, en: string) => () => { toast(t(ko, en)); };
@@ -74,6 +102,8 @@ export function Demo({ id, lang }: { id: string; lang: Lang }) {
     stepper: () => <Stepper label={t('수량', 'Quantity')} defaultValue={3} max={10} />,
     accordion: () => <Accordion single items={[{ title: t('언제 도착하나요?', 'When will it arrive?'), content: t('오늘 주문하면 내일 도착해요.', 'Order today and it arrives tomorrow.'), open: true }, { title: t('바꿀 수 있나요?', 'Can I exchange it?'), content: t('받고 7일 안에 바꿀 수 있어요.', 'Within 7 days of delivery.') }]} />,
     dialog: () => <Leave t={t} />,
+    read: () => <Beans t={t} />,
+    draft: () => <NewItem t={t} />,
     sheet: () => <Milk t={t} />,
     toast: () => <Button onClick={() => toast(t('저장했어요', 'Saved'), { action: { label: t('되돌리기', 'Undo'), onClick: did('되돌렸어요', 'Undone') } })}>{t('알림 띄우기', 'Show toast')}</Button>,
     tooltip: () => <div className="line">{([[t('목록', 'List'), <IconList key="a" />], [t('링크', 'Link'), <IconLink key="b" />], [t('그림', 'Image'), <IconImage key="c" />], [t('찾기', 'Search'), <IconSearch key="d" />]] as [string, ReactNode][]).map(([name, icon]) => <Tooltip key={name} text={name}><Button icon={icon} aria-label={name} /></Tooltip>)}</div>,

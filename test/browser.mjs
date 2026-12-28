@@ -246,10 +246,10 @@ async function react() {
   const browser = await launchWithScrollbars();
   let at;
   const opened = [];
-  const open = async (name) => {
+  const open = async (name, options = {}) => {
     at = name;
     doing.react.add(name);
-    const ctx = await browser.newContext({ viewport: { width: 700, height: 600 } });
+    const ctx = await browser.newContext({ viewport: { width: 700, height: 600 }, ...options });
     ctx.setDefaultTimeout(chrome ? 5000 : 15_000);
     opened.push(ctx);
     const p = await ctx.newPage();
@@ -266,6 +266,7 @@ async function react() {
     const shows = () => { const { top, bottom } = document.activeElement.getBoundingClientRect(); return top >= document.querySelector('dialog').getBoundingClientRect().top && bottom <= document.querySelector('.ps-dialog-actions').getBoundingClientRect().top; };
     if (!shows()) done(false); else setTimeout(() => done(shows()), 60);
   }));
+  const middle = async (thing) => { const box = await thing.boundingBox(); return [box.x + box.width / 2, box.y + box.height / 2]; };
   const modals = (p) => p.evaluate(() => document.querySelectorAll('dialog:modal').length);
   const screens = [
     async () => {
@@ -289,6 +290,116 @@ async function react() {
       await p.getByRole('button', { name: 'Undo' }).click();
       assert.deepEqual([await modals(p), await log(p)], [1, 'undone'], 'Undo works above the dialog that is left');
     },
+    async () => {
+      // Nothing but a way out: that key stays beside the title, however far one reads.
+      const p = await open('terms');
+      const close = p.getByRole('button', { name: 'Close' });
+      const place = () => close.evaluate((el) => { const [a, d] = [el.getBoundingClientRect(), el.closest('dialog').getBoundingClientRect()]; return [a.top >= d.top && a.bottom < d.top + 90, a.right < d.right && a.left > d.left + d.width / 2].join(); });
+      assert.equal(await place(), 'true,true', 'the way out is at the top right');
+      await p.evaluate(() => { document.querySelector('dialog').scrollTop = 900; });
+      await until(place, 'true,true', 'and stays there');
+      const [x, y] = await middle(close);
+      await p.mouse.click(x, y);
+      await p.mouse.click(x + 3, y + 2, { clickCount: 2 });
+      await p.mouse.click(x + 1, y, { clickCount: 3 });
+      await until(() => modals(p), 0, 'it closes');
+      assert.equal(await log(p), 'close', 'the presses that follow at once do not reach what is underneath');
+      await p.mouse.click(x - 200, y + 200);
+      assert.equal(await log(p), 'close,under', 'but a press somewhere else does');
+      await p.waitForTimeout(700);
+      await p.mouse.click(x, y);
+      assert.equal(await log(p), 'close,under,under', 'and a later one in the same place too');
+    },
+    async () => {
+      const p = await open('native');
+      const at = await middle(p.getByRole('button', { name: 'OK' }));
+      await p.mouse.click(...at);
+      await p.mouse.click(...at);
+      await until(() => log(p), 'close', 'a dialog that closes itself is guarded as well');
+    },
+    async () => {
+      const p = await open('wizard');
+      await p.getByText('Step 0').waitFor();
+      const at = await middle(p.getByRole('button', { name: 'Next' }));
+      await p.mouse.click(...at);
+      await p.getByText('Step 1').waitFor();
+      await p.mouse.click(...at);
+      assert.equal(await log(p), 'next,next', 'a dialog that was only hidden while it loads can be pressed at once');
+    },
+    async () => {
+      const p = await open('opener');
+      await p.getByRole('button', { name: 'Open' }).focus();
+      await p.keyboard.down('Enter');
+      for (let i = 0; i < 4; i++) await p.keyboard.down('Enter');
+      await p.keyboard.up('Enter');
+      assert.equal(await modals(p), 1, 'the key that opens a dialog does not close it again');
+      assert.equal(await p.evaluate(() => document.activeElement.textContent), 'Terms');
+      await p.keyboard.press('Tab');
+      assert.equal(await p.evaluate(() => document.activeElement.ariaLabel), 'Close', 'the way out is one Tab away');
+    },
+    async () => {
+      // The ring of the first option and what it is made of are whole while nothing is scrolled.
+      const p = await open('option');
+      const seen = await p.evaluate(() => { const [h, o] = ['.ps-dialog-head', '.ps-option'].map((q) => document.querySelector(q)); return [o.getBoundingClientRect().top - h.getBoundingClientRect().bottom >= 6, getComputedStyle(h, '::after').content]; });
+      assert.deepEqual(seen, [true, 'none'], 'the title does not cover what follows');
+    },
+    ...(chrome ? [async () => {
+      const p = await open('slow');
+      const at = await middle(p.getByRole('button', { name: 'Close' }));
+      await p.mouse.move(...at);
+      await Promise.all([p.mouse.down(), p.mouse.up(), p.mouse.down(), p.mouse.up()]);
+      await p.waitForTimeout(300);
+      assert.equal(await log(p), '', 'a busy page hears of the second press late, and drops it all the same');
+    }, async () => {
+      const p = await open('terms', { viewport: { width: 390, height: 700 }, ...phone });
+      const cdp = await p.context().newCDPSession(p);
+      const finger = (type, points) => cdp.send('Input.dispatchTouchEvent', { type, touchPoints: points.map(([x, y]) => ({ x, y })) });
+      const [x, y] = await middle(p.getByRole('button', { name: 'Close' }));
+      await p.touchscreen.tap(x, y);
+      await finger('touchStart', [[x, y]]);
+      for (let i = 1; i < 6; i++) await finger('touchMove', [[x, y + 20 * i]]);
+      await finger('touchEnd', []);
+      await p.touchscreen.tap(80, 500);
+      await until(() => log(p), 'close,under', 'a swipe that starts there costs nobody a press');
+    }] : []),
+    async () => {
+      const p = await open('draft');
+      await p.mouse.click(20, 20);
+      await p.waitForTimeout(100);
+      assert.deepEqual([await modals(p), await log(p)], [1, ''], 'a press outside keeps what was typed');
+      await p.keyboard.press('Escape');
+      await until(async () => `${await modals(p)} ${await log(p)}`, '0 close', 'Escape still closes it');
+    },
+    ...[['adding', 700, 600], ['adding', 340, 560], ['small', 700, 600], ['small', 700, 190]].map(([name, width, height]) => async () => {
+      const p = await open(name, { viewport: { width, height } });
+      const button = p.getByRole('button', { name: 'Add' });
+      await button.click();
+      await p.getByRole('button', { name: 'Undo' }).waitFor();
+      await p.waitForTimeout(300);
+      const seen = await p.evaluate(() => {
+        const [t, a] = ['.ps-toast', '.ps-dialog-actions > .ps-btn'].map((q) => document.querySelector(q).getBoundingClientRect());
+        return { apart: t.bottom <= a.top || t.top >= a.bottom, inside: t.top >= 0 && t.bottom <= innerHeight };
+      });
+      assert.deepEqual(seen, { apart: true, inside: true }, `${name} at ${width}x${height}: the toast leaves the buttons free`);
+      await p.getByRole('button', { name: 'Undo' }).click();
+      assert.equal(await log(p), 'undone');
+    }),
+    ...['grows', 'rises'].map((name) => async () => {
+      const p = await open(name, { viewport: { width: 420, height: 600 } });
+      const apart = () => p.evaluate(() => { const [t, a] = ['.ps-toast', '.ps-dialog-actions'].map((q) => document.querySelector(q)?.getBoundingClientRect()); return Boolean(t && a) && (t.bottom <= a.top || t.top >= a.bottom); });
+      await p.waitForTimeout(400);
+      if (name === 'rises') assert.equal(await apart(), true, 'the toast leaves the buttons of a rising sheet free');
+      await p.waitForTimeout(400);
+      assert.equal(await apart(), true, `${name}: the toast makes way when the dialog changes`);
+    }),
+    ...(chrome ? [async () => {
+      const first = (p) => p.evaluate(() => document.activeElement.labels?.[0]?.textContent || document.activeElement.textContent || document.activeElement.ariaLabel);
+      const touch = { viewport: { width: 390, height: 700 }, ...phone };
+      assert.equal(await first(await open('refuse', touch)), 'Unsaved', 'a finger does not get a keyboard it did not ask for');
+      assert.equal(await first(await open('asks', touch)), 'Second', 'unless the field asks for it');
+      const quiet = await open('hears', touch);
+      assert.deepEqual([await first(quiet), await log(quiet)], ['Name', ''], 'the field never had the focus, so it has nothing to complain about');
+    }] : []),
     async () => {
       const p = await open('vanishing');
       await p.getByRole('button', { name: 'Hold to delete' }).hover();

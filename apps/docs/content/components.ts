@@ -283,11 +283,32 @@ export const components: ComponentDoc[] = [
   <Choice aria-label="«우유|Milk»" direction="stack" options={milks} onChange={pick} />
 </Dialog>`,
       },
+      {
+        id: 'read', title: ['읽고 닫기', 'Reading and closing'],
+        text: ['고를 것이 없으면 `actions`를 비워 두세요. 제목 옆에 닫기 버튼이 생기고, 아래로 읽어 내려가도 그 자리에 있어요.', 'With nothing to decide, leave out `actions`. A close button appears beside the title, and stays there however far one reads.'],
+        react: `<Dialog sheet open={open} onClose={close} title="«원두 이야기|About the beans»">
+  <p>«에티오피아 시다모에서 온 원두예요. 꽃향기가 나고 끝맛이 깔끔해요.|These come from Sidamo in Ethiopia. They smell of flowers and finish clean.»</p>
+  <p>«볶은 지 2주 안에 드시면 가장 맛있어요.|They are best within two weeks of roasting.»</p>
+</Dialog>`,
+      },
+      {
+        id: 'draft', title: ['쓰던 내용 지키기', 'Keeping what was typed'],
+        text: ['칸을 채우는 확인창에는 `dismissible="escape"`를 쓰세요. 바깥을 잘못 눌러도 닫히지 않고, Esc로는 닫을 수 있어요.', 'Use `dismissible="escape"` where people type. A stray press outside does not close it, and Escape still does.'],
+        react: `<Dialog
+  open={open} onClose={close} dismissible="escape" title="«새 메뉴|New item»"
+  actions={<>
+    <Button onClick={close}>«취소|Cancel»</Button>
+    <Button tone="accent" wide onClick={save}>«추가하기|Add»</Button>
+  </>}
+>
+  <Input label="«이름|Name»" placeholder="«아인슈페너|Einspänner»" />
+</Dialog>`,
+      },
     ],
     use: [['제목에 질문을 그대로 쓰기', 'Put the question itself in the title'], ['버튼에는 “확인” 대신 일어날 일 적기', 'Buttons that say what happens, not “OK”']],
-    avoid: [['알리기만 할 때. Toast나 Callout을 쓰세요', 'Only telling people something. Use Toast or Callout'], ['확인창 위에 또 확인창', 'A dialog on top of a dialog'], ['삭제 확인. 꾹 누르기로 줄일 수 있어요', 'Confirming a delete. Hold can replace it']],
-    access: [['열리면 초점이 안에 머물고, 닫으면 있던 곳으로 돌아가요.', 'Focus stays inside, then returns to where it was.'], ['Esc나 바깥을 눌러 닫아요. 꼭 답해야 하는 질문만 예외로 두세요.', 'Escape or a press outside closes it. Make an exception only when an answer is needed.']],
-    react: [['꼭 답해야 하면 `dismissible={false}`를 쓰세요. 그때는 닫을 버튼을 꼭 넣어야 해요.', 'Use `dismissible={false}` when an answer is needed, and always give a button that closes it.']],
+    avoid: [['알리기만 할 때. Toast나 Callout을 쓰세요', 'Only telling people something. Use Toast or Callout'], ['확인창 위에 또 확인창', 'A dialog on top of a dialog'], ['닫기 하나로 아래를 다 채우기. 제목 옆 닫기 버튼이면 충분해요', 'Filling the bottom edge with nothing but Close. The button beside the title is enough'], ['삭제 확인. 꾹 누르기로 줄일 수 있어요', 'Confirming a delete. Hold can replace it']],
+    access: [['열리면 초점이 안에 머물고, 닫으면 있던 곳으로 돌아가요.', 'Focus stays inside, then returns to where it was.'], ['Esc, 바깥, 닫기 버튼으로 닫아요. 글자를 쓰는 창에서는 바깥 누르기를 끄고, 꼭 답해야 하는 질문에서는 모두 끄세요.', 'Escape, a press outside or the close button closes it. Turn off the press outside where people type, and all of them where an answer is needed.'], ['손가락으로 쓰는 화면에서는 제목부터 시작해요. 열자마자 키보드가 올라와 내용을 가리지 않아요.', 'On touch screens it starts at the title, so no keyboard comes up over the dialog as it opens.']],
+    react: [['꼭 답해야 하면 `dismissible={false}`를 쓰세요. 그때는 닫을 버튼을 꼭 넣어야 해요.', 'Use `dismissible={false}` when an answer is needed, and always give a button that closes it.'], ['닫기 버튼을 직접 넣었다면 `closeButton={false}`로 하나를 끄세요.', 'If you bring a close button of your own, turn the other one off with `closeButton={false}`.'], ['검색처럼 바로 써야 하는 창이라면 칸에 `autoFocus`를 켜세요. 손가락으로 쓰는 화면에서도 그 칸부터 시작해요.', 'If people open it to type at once, as in a search, set `autoFocus` on the field. It then starts there on touch screens too.'], ['닫기 버튼이 있는 창 안에서 표의 머리글 등을 고정할 때는 `top: var(--ps-dialog-top, 0px)`로 제목 아래에 두세요.', 'To keep something in place inside a dialog with a close button, such as a table header, put it below the title with `top: var(--ps-dialog-top, 0px)`.']],
     props: ['DialogProps'],
   },
   {

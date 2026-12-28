@@ -219,7 +219,20 @@ textarea.ps-input { height: auto; min-height: calc(var(--ps-u) * 2.1); padding-b
 .ps-dialog-title:focus-visible { outline: none; }
 .ps-dialog-body { padding: 6px 10px 22px; }
 /* Whatever gets the focus comes out from behind the actions. */
-:where(.ps-dialog-body *) { scroll-margin-block: 26px calc(var(--ps-actions, var(--ps-u) + 18px) + 26px); }
+:where(.ps-dialog-body *) { scroll-margin-block: calc(var(--ps-head, 0px) + 26px) calc(var(--ps-actions, var(--ps-u) + 18px) + 26px); }
+
+/* A way out beside the title, which stays in sight however far one reads. */
+.ps-dialog-head {
+  --_t: var(--ps-top, 26px); position: sticky; top: calc(var(--_t) * -1); z-index: 1; display: flex; align-items: flex-start; justify-content: space-between; gap: 12px;
+  margin-top: calc(var(--_t) * -1); padding-top: max(var(--_t) - 12px, 4px); background-color: inherit;
+}
+/* Above the fade, focus ring included. */
+.ps-dialog-close { z-index: 1; }
+.ps-dialog-head > .ps-dialog-title { min-width: 0; padding-top: max(var(--ps-u) * 0.4 - 15px, 0px); }
+/* Only while text goes under it. At rest it would fade the first line. */
+.ps-dialog[data-ps-scrolled] > .ps-dialog-head::after { content: ""; position: absolute; inset: auto 0 -8px; height: 8px; background-color: inherit; -webkit-mask: linear-gradient(#000, transparent); mask: linear-gradient(#000, transparent); pointer-events: none; }
+.ps-dialog-head[data-ps-loose] { position: relative; top: auto; }
+.ps-dialog-head[data-ps-loose]::after { content: none !important; }
 
 /* The actions stay within reach however long the dialog is, and the text fades out behind them. */
 .ps-dialog-actions {

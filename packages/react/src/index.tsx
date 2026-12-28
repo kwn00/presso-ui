@@ -6,7 +6,7 @@ import {
 import { HOLD_EVENT, holdPage, setSound, showBeside, startPresso } from '@presso-ui/core';
 import { themeToVars, type Blend, type ThemeColors } from '@presso-ui/tokens';
 import { words, type Locale } from './words';
-import { IconAlert, IconCheck, IconChevron, IconDown, IconInfo, IconMinus, IconPlus, IconSpinner } from './icons';
+import { IconAlert, IconCheck, IconChevron, IconClose, IconDown, IconInfo, IconMinus, IconPlus, IconSpinner } from './icons';
 
 export { applyBlend, blendScript, readBlend, saveBlend, toast, type ToastOptions } from '@presso-ui/core';
 export { themes, checkTheme, contrast, blendToString, parseBlend, defaultBlend, type Blend, type ThemeColors, type ThemeName } from '@presso-ui/tokens';
@@ -288,18 +288,27 @@ function warnUnnamed(name: string, props: { label?: ReactNode; 'aria-label'?: st
   if (process.env.NODE_ENV !== 'production' && !props.label && !props['aria-label'] && !props['aria-labelledby']) console.warn(`Presso: a ${name} needs a label, or an aria-label to keep it out of sight.`);
 }
 
+/** React only calls focus(), which does nothing in a dialog that is still closed. The attribute tells the dialog. */
+function useAutoFocus<T extends HTMLElement>(autoFocus: boolean | undefined) {
+  const own = useRef<T | null>(null);
+  useBrowserLayoutEffect(() => { own.current?.toggleAttribute('autofocus', Boolean(autoFocus)); }, [autoFocus]);
+  return own;
+}
+
 export interface InputProps extends InputHTMLAttributes<HTMLInputElement>, FieldProps {}
 export const Input = forwardRef<HTMLInputElement, InputProps>(function Input(props, ref) {
   const { label, help, error, className, ...rest } = props;
   const field = useField(props);
-  return field.wrap(<input ref={ref} {...rest} {...field.control} className={cx('ps-input', className)} />);
+  const own = useRefs(useAutoFocus<HTMLInputElement>(rest.autoFocus), ref);
+  return field.wrap(<input ref={own} {...rest} {...field.control} className={cx('ps-input', className)} />);
 });
 
 export interface TextareaProps extends TextareaHTMLAttributes<HTMLTextAreaElement>, FieldProps {}
 export const Textarea = forwardRef<HTMLTextAreaElement, TextareaProps>(function Textarea(props, ref) {
   const { label, help, error, className, ...rest } = props;
   const field = useField(props);
-  return field.wrap(<textarea ref={ref} {...rest} {...field.control} className={cx('ps-input', className)} />);
+  const own = useRefs(useAutoFocus<HTMLTextAreaElement>(rest.autoFocus), ref);
+  return field.wrap(<textarea ref={own} {...rest} {...field.control} className={cx('ps-input', className)} />);
 });
 
 export interface SelectProps extends SelectHTMLAttributes<HTMLSelectElement>, FieldProps {}
@@ -908,25 +917,47 @@ export function Tooltip({ text, align = 'center', children, className, ...rest }
 
 export interface DialogProps extends Omit<ComponentPropsWithoutRef<'dialog'>, 'title' | 'open' | 'onClose'> {
   open: boolean;
-  /** Called on Escape, and on a press outside. */
+  /** Called on Escape, on a press outside, and by the close button. */
   onClose: () => void;
   title: ReactNode;
   /** The buttons. They fill the bottom edge. */
   actions?: ReactNode;
-  /** Set to `false` when the question must be answered. */
-  dismissible?: boolean;
+  /** `false` when the question must be answered. `escape` when a stray press outside must not lose what was typed. */
+  dismissible?: boolean | 'escape';
+  /** A close button beside the title. There is one by itself when there are no `actions`, unless `dismissible` is `false`. */
+  closeButton?: boolean;
   /** Rise from the bottom edge on phones. */
   sheet?: boolean;
 }
 const actionsOf = (el: HTMLDialogElement) => el.querySelector<HTMLElement>(':scope > .ps-dialog-actions');
+const headOf = (el: HTMLDialogElement) => el.querySelector<HTMLElement>(':scope > .ps-dialog-head');
 
-/** Tells the styles how much room the actions take, and lets them go when they would leave none to read in. */
-function fitActions(el: HTMLDialogElement) {
-  const actions = actionsOf(el);
-  if (!actions) return;
-  el.style.setProperty('--ps-bottom', getComputedStyle(el).paddingBottom);
-  el.style.setProperty('--ps-actions', `${actions.offsetHeight}px`);
-  actions.toggleAttribute('data-ps-loose', actions.offsetHeight > el.clientHeight / 2);
+/** Tells the styles how much room the two edges that stay in sight take, and lets them go when they would leave none to read in. */
+function fitEdges(el: HTMLDialogElement) {
+  const [head, actions] = [headOf(el), actionsOf(el)];
+  const loose = (head?.offsetHeight ?? 0) + (actions?.offsetHeight ?? 0) > el.clientHeight / 2;
+  const { paddingTop, paddingBottom, backgroundColor } = getComputedStyle(el);
+  // Text that scrolls under a title without a ground of its own could not be read, and neither could the title.
+  const clear = Number(/(?:^rgba\(.*,|\/)\s*([\d.]+)\)$/.exec(backgroundColor)?.[1] ?? 1) < 1;
+  if (head) {
+    const height = loose || clear ? 0 : head.offsetHeight;
+    el.style.setProperty('--ps-top', paddingTop);
+    el.style.setProperty('--ps-head', `${height}px`);
+    // Where something sticky inside can stand.
+    el.style.setProperty('--ps-dialog-top', `${Math.max(0, height - parseFloat(paddingTop))}px`);
+  } else for (const name of ['--ps-head', '--ps-dialog-top']) el.style.removeProperty(name);
+  if (actions) {
+    el.style.setProperty('--ps-bottom', paddingBottom);
+    el.style.setProperty('--ps-actions', `${actions.offsetHeight}px`);
+  }
+  head?.toggleAttribute('data-ps-loose', loose || clear);
+  actions?.toggleAttribute('data-ps-loose', loose);
+}
+/** Between the edges, in the window. */
+function roomIn(el: HTMLDialogElement) {
+  const { top, bottom } = el.getBoundingClientRect();
+  const stuck = (edge: HTMLElement | null) => (edge && !edge.hasAttribute('data-ps-loose') ? edge.getBoundingClientRect() : undefined);
+  return { top: stuck(headOf(el))?.bottom ?? top, bottom: stuck(actionsOf(el))?.top ?? bottom };
 }
 
 /**
@@ -934,31 +965,46 @@ function fitActions(el: HTMLDialogElement) {
  * Browsers that do are left alone: Firefox is still scrolling at this point, and moving things as well would stop it halfway.
  */
 function uncover(el: HTMLDialogElement, target: Element) {
-  const actions = actionsOf(el);
-  if (actions?.contains(target) || target.closest('dialog') !== el || !target.matches(':focus-visible')) return;
+  if ([headOf(el), actionsOf(el)].some((edge) => edge?.contains(target)) || target.closest('dialog') !== el || !target.matches(':focus-visible')) return;
   const { top, bottom } = target.getBoundingClientRect();
-  const room = el.getBoundingClientRect();
-  const floor = actions && !actions.hasAttribute('data-ps-loose') ? actions.getBoundingClientRect().top : room.bottom;
-  if (bottom > floor || top < room.top) target.scrollIntoView({ block: 'nearest' });
+  const room = roomIn(el);
+  if (bottom > room.bottom || top < room.top) target.scrollIntoView({ block: 'nearest' });
+}
+
+const titleOf = (el: HTMLDialogElement) => el.querySelector<HTMLElement>('.ps-dialog-title');
+function startAtTitle(el: HTMLDialogElement) {
+  const title = titleOf(el);
+  if (!title) return;
+  title.tabIndex = -1;
+  title.focus({ preventScroll: true });
 }
 
 /** The last one shown is on top. React runs the effects of a dialog inside this one first, so show that again. */
 function showOnTop(el: HTMLDialogElement) {
+  const title = titleOf(el);
+  // A title that always takes focus would be the first thing to get it in every dialog.
+  title?.removeAttribute('tabindex');
+  // Focus on a text field brings up the keyboard of a phone, over what people came to see. This has to be settled
+  // before: a field that has the focus for a moment and loses it would complain that it is empty.
+  const asked = [...el.querySelectorAll('[autofocus]')].some((field) => field.closest('dialog') === el);
+  const touch = !asked && Boolean(window.matchMedia?.('(pointer: coarse)').matches);
+  if (touch && title) {
+    title.tabIndex = -1;
+    title.setAttribute('autofocus', '');
+  }
+  // The way out comes first in the dialog, but nobody comes for it. A key that is still down would close it again.
+  const exit = headOf(el)?.querySelector<HTMLElement>('.ps-dialog-close');
+  if (exit) exit.inert = true;
   el.showModal();
-  fitActions(el);
+  if (exit) exit.inert = false;
+  title?.removeAttribute('autofocus');
+  fitEdges(el);
   // Focus goes to the first thing that takes it, which may be far down. A dialog is read from its title.
   el.scrollTop = 0;
   const focused = document.activeElement;
-  const title = el.querySelector<HTMLElement>('.ps-dialog-title');
-  const actions = actionsOf(el);
-  const stuck = actions && !actions.hasAttribute('data-ps-loose') ? actions : undefined;
-  const end = stuck ? stuck.getBoundingClientRect().top : el.getBoundingClientRect().bottom;
-  if (title && focused !== el && el.contains(focused) && !stuck?.contains(focused) && focused!.getBoundingClientRect().bottom > end) {
-    // Only for now. A title that always takes focus would be the first thing to get it in every dialog.
-    title.tabIndex = -1;
-    title.addEventListener('blur', () => title.removeAttribute('tabindex'), { once: true });
-    title.focus({ preventScroll: true });
-  }
+  const inEdge = [headOf(el), actionsOf(el)].some((edge) => edge?.contains(focused) && !edge.hasAttribute('data-ps-loose'));
+  const far = () => el.contains(focused) && !inEdge && focused!.getBoundingClientRect().bottom > roomIn(el).bottom;
+  if (focused === el ? exit : focused !== title && (touch || far())) startAtTitle(el);
   el.querySelectorAll<HTMLDialogElement>('dialog.ps-dialog[open]').forEach((inner) => {
     if (inner.parentElement?.closest('dialog') !== el) return;
     inner.close();
@@ -966,8 +1012,9 @@ function showOnTop(el: HTMLDialogElement) {
   });
 }
 export const Dialog = forwardRef<HTMLDialogElement, DialogProps>(function Dialog(
-  { open, onClose, title, actions, dismissible = true, sheet, children, className, onCancel, onPointerDown, onClick, onKeyDown, onFocus, ...rest }, ref,
+  { open, onClose, title, actions, dismissible = true, closeButton = !actions && dismissible !== false, sheet, children, className, onCancel, onPointerDown, onClick, onKeyDown, onFocus, onScroll, ...rest }, ref,
 ) {
+  const t = useWords();
   const own = useRef<HTMLDialogElement | null>(null);
   const id = useId();
   const wanted = useRef(open);
@@ -994,13 +1041,18 @@ export const Dialog = forwardRef<HTMLDialogElement, DialogProps>(function Dialog
   const hasActions = Boolean(actions);
   useEffect(() => {
     const el = own.current;
-    const bar = el && actionsOf(el);
-    if (!open || !bar || typeof ResizeObserver === 'undefined') return;
-    const watch = new ResizeObserver(() => fitActions(el));
-    watch.observe(el);
-    watch.observe(bar);
+    if (!open || !el || typeof ResizeObserver === 'undefined') return;
+    const edges = [headOf(el), actionsOf(el)].filter((edge) => edge !== null);
+    if (!edges.length) return;
+    const watch = new ResizeObserver(() => fitEdges(el));
+    for (const each of [el, ...edges]) watch.observe(each);
     return () => watch.disconnect();
-  }, [open, hasActions]);
+  }, [open, hasActions, closeButton]);
+  useBrowserLayoutEffect(() => {
+    // The way out may have had the focus, and gone.
+    const el = own.current;
+    if (!closeButton && el?.open && document.activeElement === document.body) startAtTitle(el);
+  }, [closeButton]);
   const forced = useRef(false);
   const outside = useRef(false);
   const isOutside = (event: ReactPointerEvent | ReactMouseEvent) => {
@@ -1016,6 +1068,10 @@ export const Dialog = forwardRef<HTMLDialogElement, DialogProps>(function Dialog
       onFocus={(event) => {
         onFocus?.(event);
         uncover(event.currentTarget, event.target);
+      }}
+      onScroll={(event) => {
+        onScroll?.(event);
+        event.currentTarget.toggleAttribute('data-ps-scrolled', event.currentTarget.scrollTop > 0);
       }}
       onKeyDown={(event) => {
         onKeyDown?.(event);
@@ -1047,11 +1103,15 @@ export const Dialog = forwardRef<HTMLDialogElement, DialogProps>(function Dialog
       onClick={(event) => {
         onClick?.(event);
         // Not on the way down: the rest of that press would land on whatever is underneath.
-        if (outside.current && isOutside(event) && dismissible) onClose();
+        if (outside.current && isOutside(event) && dismissible === true) onClose();
         outside.current = false;
       }}
     >
-      <h2 className="ps-dialog-title" id={`${id}-title`}>{title}</h2>
+      {/* Always wrapped, so that the title stays the same element when the button comes or goes. */}
+      <div className={closeButton ? 'ps-dialog-head' : undefined}>
+        <h2 className="ps-dialog-title" id={`${id}-title`}>{title}</h2>
+        {closeButton && <Button className="ps-dialog-close" tone="low" icon={<IconClose />} aria-label={t.close} onClick={() => onClose()} />}
+      </div>
       {children && <div className="ps-dialog-body" id={`${id}-body`}>{children}</div>}
       {actions && <div className="ps-row ps-dialog-actions">{actions}</div>}
     </dialog>

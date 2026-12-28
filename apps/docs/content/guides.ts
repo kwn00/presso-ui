@@ -385,6 +385,15 @@ import '@presso-ui/css'` },
     id: 'react/changes', section: 'react', group: 'Updates', name: 'Changes',
     about: ['버전마다 달라진 것을 적어요.', 'What is different in each version.'],
     blocks: [
+      { h: ['0.3.2', '0.3.2'] },
+      { p: ['실제 앱 화면을 Presso로 만들어 보면서 부딪힌 것을 고쳤어요. 거의 모두 `Dialog` 이야기예요.', 'Fixes for what got in the way while building the screens of a real app. Nearly all of it is about `Dialog`.'] },
+      { list: [
+        ['달라짐: `actions`가 없는 `Dialog`는 제목 옆에 닫기 버튼이 생겨요. 직접 만든 닫기 버튼이 있다면 `closeButton={false}`로 끄세요.', 'Changed: a `Dialog` without `actions` has a close button beside its title. If you made one yourself, turn this one off with `closeButton={false}`.'],
+        ['`dismissible="escape"`가 생겼어요. 바깥을 눌러도 닫히지 않고, Esc로는 닫혀요.', 'New: `dismissible="escape"` ignores a press outside and still closes on Escape.'],
+        ['달라짐: 휴대폰처럼 손가락으로 쓰는 화면에서는 `Dialog`가 제목부터 시작해요. 열자마자 키보드가 올라오지 않아요. 바로 써야 하는 칸에는 `autoFocus`를 켜세요.', 'Changed: on touch screens a `Dialog` starts at its title, so no keyboard comes up as it opens. Set `autoFocus` on a field that people should type in at once.'],
+        ['확인창, 메뉴, 알림을 빠르게 두 번 눌러 닫아도, 그 밑에 있던 것이 눌리지 않아요.', 'A double press that closes a dialog, a menu or a toast no longer presses what was underneath.'],
+        ['알림이 확인창의 버튼을 가리지 않고 그 위로 올라가요.', 'A toast no longer covers the buttons of a dialog, but goes above them.'],
+      ] },
       { h: ['0.3.1', '0.3.1'] },
       { list: [
         ['Safari에서 긴 확인창 안의 칸을 Tab으로 옮겨 다닐 때, 칸이 아래 버튼 뒤나 확인창 위로 숨지 않아요.', 'In Safari, moving through the fields of a long dialog with Tab no longer leaves them behind the buttons or above the top edge.'],
