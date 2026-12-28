@@ -8,8 +8,8 @@ A design system in five packages, a docs site and an agent skill.
 | `packages/css` | `src/primitives.css` holds the surfaces, `src/components.css` the rest. Also writes `source.json` for Tailwind |
 | `packages/tailwind` | Built from `source.json`. Never edit styles here |
 | `packages/core` | Browser behaviour without a framework |
-| `packages/react` | Components |
-| `apps/docs` | Next.js. All text is in `content/`, Korean first, then English |
+| `packages/react` | Components for React |
+| `apps/docs` | Next.js. All text is in `content/`, Korean first, then English. Sections follow the platform, as below |
 | `skills/presso-ui` | Installed by people with `npx skills add kwn00/presso-ui` |
 
 ## Commands
@@ -26,5 +26,6 @@ npm run test:browser   # after the docs build; needs Playwright
 - Raised means press, sunken means fill, flat means read, danger resists. A new component has to fit these before it gets a name.
 - Change a style once, in `packages/css`. The browser test compares it with Tailwind pixel by pixel.
 - A new prop needs a line in `apps/docs/content/props.ts` in both languages. A new component needs an entry in `components.ts` and a demo. Tests fail otherwise.
+- The docs are split by platform, the way SEED does it: `foundation` and `components` hold on every platform and carry no code, `react` and `html` say how to do it there. CSS and Tailwind CSS are two ways to style React, so they belong under React styling and are never set beside React as a third choice. A new platform gets its own section.
 - The skill points at the docs and does not repeat them. Change it only when the workflow or the rules change.
-- Packages share one version. Note every change in `apps/docs/content/guides.ts` under `changes`.
+- Packages share one version. Note every change in `apps/docs/content/guides.ts` under `react/changes`.

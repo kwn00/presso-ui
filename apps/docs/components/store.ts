@@ -1,7 +1,6 @@
 'use client';
 import { useSyncExternalStore } from 'react';
 import { blendToString, defaultBlend, parseBlend, saveBlend, type Blend } from '@presso-ui/react';
-import type { Flavor } from '../content/types';
 
 /** The blend lives on <html>, where an inline script restores it before the first paint. */
 export const firstBlend: Blend = { ...defaultBlend, theme: 'auto' };
@@ -22,21 +21,6 @@ export function useBlend() {
   };
   return { blend, name, change };
 }
-
-const local = <T extends string>(key: string, first: T, allowed: readonly T[]) => {
-  let memory: T | undefined;
-  const get = () => {
-    if (memory) return memory;
-    try { memory = allowed.find((v) => v === localStorage.getItem(key)); } catch { /* storage refused */ }
-    return (memory ??= first);
-  };
-  return () => [useSyncExternalStore(subscribe, get, () => first), (value: T) => {
-    memory = value;
-    try { localStorage.setItem(key, value); } catch { /* storage refused */ }
-    tell();
-  }] as const;
-};
-export const useFlavor = local<Flavor>('presso-flavor', 'react', ['react', 'css', 'tailwind']);
 
 let sound = false;
 export const useSound = () => [useSyncExternalStore(subscribe, () => sound, () => false), (on: boolean) => { sound = on; tell(); }] as const;

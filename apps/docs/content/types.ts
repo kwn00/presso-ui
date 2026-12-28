@@ -2,7 +2,6 @@ export type Lang = 'ko' | 'en';
 export const langs: Lang[] = ['ko', 'en'];
 /** Korean first, then English. */
 export type Words = readonly [ko: string, en: string];
-export type Flavor = 'react' | 'css' | 'tailwind';
 
 export interface Example {
   /** Names the live demo in components/demo.tsx. */
@@ -10,9 +9,8 @@ export interface Example {
   title?: Words;
   text?: Words;
   react: string;
-  css: string;
-  /** Left out when it is the same as the CSS. */
-  tailwind?: string;
+  /** Markup for people who do not use React. */
+  html: string;
 }
 
 export interface ComponentDoc {
@@ -21,9 +19,12 @@ export interface ComponentDoc {
   name: Words;
   about: Words;
   examples: Example[];
+  /** Guidance that holds on every platform. Keep prop and class names out of these three. */
   use: Words[];
   avoid: Words[];
   access: Words[];
+  /** What only matters when writing React. */
+  react?: Words[];
   /** Interfaces in packages/react/src/index.tsx. */
   props: string[];
 }
@@ -34,11 +35,14 @@ export type Block =
   | { code: string }
   | { list: Words[] }
   | { table: { head: Words[]; rows: (string | Words)[][] } }
-  | { widget: 'blend' | 'rules' | 'heights' | 'colors' };
+  | { widget: 'blend' | 'rules' | 'heights' | 'colors' }
+  | { markup: true };
 
 export interface Guide {
   id: string;
-  section: 'start' | 'foundation' | 'more';
+  /** The first part of the address, and which sidebar it sits in. */
+  section: 'foundation' | 'react' | 'html' | 'ai';
+  group: Words;
   name: Words;
   about: Words;
   blocks: Block[];

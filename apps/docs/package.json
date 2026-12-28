@@ -11,10 +11,10 @@
     "start": "next start"
   },
   "dependencies": {
-    "@presso-ui/core": "0.2.0",
-    "@presso-ui/css": "0.2.0",
-    "@presso-ui/react": "0.2.0",
-    "@presso-ui/tokens": "0.2.0",
+    "@presso-ui/core": "0.2.1",
+    "@presso-ui/css": "0.2.1",
+    "@presso-ui/react": "0.2.1",
+    "@presso-ui/tokens": "0.2.1",
     "next": "16.5.3",
     "pretendard": "1.3.9",
     "react": "^19.3.1",

@@ -1,12 +1,21 @@
 # @presso-ui/css
 
-Presso for plain CSS. One stylesheet, no build step.
+The styles of Presso as one CSS file. Use it with `@presso-ui/react`, or on its own in HTML.
 
-순수 CSS용 프레소예요. 파일 하나로 끝나고 빌드가 필요 없어요.
+프레소의 스타일이 담긴 CSS 파일이에요. `@presso-ui/react`와 함께 쓰거나, HTML에서 단독으로 써요.
 
 ```sh
 npm i @presso-ui/css
 ```
+
+With React:
+
+```tsx
+import '@presso-ui/css'
+import { Presso, Button } from '@presso-ui/react'
+```
+
+In HTML:
 
 ```html
 <html data-ps-theme="steel" data-ps-press="bump" data-ps-height="mid" data-ps-density="regular">
@@ -26,6 +35,6 @@ Everything sits in `@layer presso`, so any rule of yours outside a layer wins. T
 
 Hold, sounds, toasts and the slider's number need [`@presso-ui/core`](../core).
 
-[Docs](https://presso-ui.vercel.app/en/start) · [문서](https://presso-ui.vercel.app/ko/start)
+[Docs](https://presso-ui.vercel.app/en/react/install) · [문서](https://presso-ui.vercel.app/ko/react/install)
 
 MIT

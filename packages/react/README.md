@@ -20,6 +20,6 @@ import '@presso-ui/css' // or @presso-ui/tailwind in your Tailwind CSS file
 
 Button, Row, Stack, Menu, Choice, Chips, Checkbox, Switch, Tabs, Calendar, Input, Textarea, Select, Slider, Stepper, Accordion, Dialog, toast, Tooltip, Progress, Skeleton, Callout, Tag, Table, and a small icon set.
 
-[Docs](https://presso-ui.vercel.app/en/start) · [문서](https://presso-ui.vercel.app/ko/start)
+[Docs](https://presso-ui.vercel.app/en/react/install) · [문서](https://presso-ui.vercel.app/ko/react/install)
 
 MIT

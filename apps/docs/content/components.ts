@@ -15,20 +15,13 @@ export const components: ComponentDoc[] = [
 <Button>«취소|Cancel»</Button>
 <Button tone="low">«자세히|Details»</Button>
 <Button disabled>«저장할 게 없어요|Nothing to save»</Button>`,
-        css: `<button class="ps-btn ps-accent">
+        html: `<button class="ps-btn ps-accent">
   «저장|Save» <small class="ps-hint">Enter</small>
 </button>
 <button class="ps-btn ps-solid">«미리보기|Preview»</button>
 <button class="ps-btn">«취소|Cancel»</button>
 <button class="ps-btn ps-low">«자세히|Details»</button>
 <button class="ps-btn" disabled>«저장할 게 없어요|Nothing to save»</button>`,
-        tailwind: `<button class="cap cap-accent flex h-key items-center px-4 font-semibold">
-  «저장|Save» <small class="ml-auto">Enter</small>
-</button>
-<button class="cap cap-solid h-key px-4 text-left font-semibold">«미리보기|Preview»</button>
-<button class="cap h-key px-4 text-left font-semibold">«취소|Cancel»</button>
-<button class="cap cap-low h-10 px-4 text-left font-semibold">«자세히|Details»</button>
-<button class="cap h-key px-4 text-left font-semibold" disabled>«저장할 게 없어요|Nothing to save»</button>`,
       },
       {
         id: 'busy', title: ['하는 중', 'Busy'],
@@ -36,13 +29,13 @@ export const components: ComponentDoc[] = [
         react: `<Button tone="accent" busy={saving} onClick={save}>
   {saving ? '«저장하는 중|Saving»' : '«저장|Save»'}
 </Button>`,
-        css: `<button class="ps-btn ps-accent" aria-busy="true">«저장하는 중|Saving»</button>`,
+        html: `<button class="ps-btn ps-accent" aria-busy="true">«저장하는 중|Saving»</button>`,
       },
       {
         id: 'hold', title: ['꾹 누르기', 'Hold'],
         text: ['삭제처럼 되돌릴 수 없는 일에 써요. 확인창을 하나 줄일 수 있습니다.', 'For actions that cannot be undone, such as deleting. It saves you a confirmation dialog.'],
         react: `<Button onHold={remove}>«꾹 눌러 지우기|Hold to delete»</Button>`,
-        css: `<button class="ps-btn ps-hold" id="remove"><span>«꾹 눌러 지우기|Hold to delete»</span></button>
+        html: `<button class="ps-btn ps-hold" id="remove"><span>«꾹 눌러 지우기|Hold to delete»</span></button>
 
 <script type="module">
   import { startPresso, HOLD_EVENT } from '@presso-ui/core'
@@ -58,8 +51,7 @@ export const components: ComponentDoc[] = [
         react: `<Button asChild tone="solid">
   <a href="#rules">«규칙 보기|See the rules»</a>
 </Button>`,
-        css: `<a class="ps-btn ps-solid" href="#rules">«규칙 보기|See the rules»</a>`,
-        tailwind: `<a class="cap cap-solid inline-flex h-key items-center px-4 font-semibold" href="#rules">«규칙 보기|See the rules»</a>`,
+        html: `<a class="ps-btn ps-solid" href="#rules">«규칙 보기|See the rules»</a>`,
       },
       {
         id: 'row', title: ['나란히 놓기', 'Side by side'],
@@ -68,7 +60,7 @@ export const components: ComponentDoc[] = [
   <Button>«나중에|Later»</Button>
   <Button tone="accent" wide>«지금 시작하기|Start now»</Button>
 </Row>`,
-        css: `<div class="ps-row">
+        html: `<div class="ps-row">
   <button class="ps-btn">«나중에|Later»</button>
   <button class="ps-btn ps-accent ps-wide">«지금 시작하기|Start now»</button>
 </div>`,
@@ -78,13 +70,13 @@ export const components: ComponentDoc[] = [
         text: ['글자가 없으면 `aria-label`이 꼭 필요해요. 빠뜨리면 개발 중에 경고가 떠요.', 'Without text, `aria-label` is required. You get a warning in development if it is missing.'],
         react: `<Button icon={<IconSearch />} aria-label="«찾기|Search»" />
 <Button icon={<IconBold />} aria-label="«굵게|Bold»" pressed={bold} onClick={toggle} />`,
-        css: `<button class="ps-btn ps-square" aria-label="«찾기|Search»">
+        html: `<button class="ps-btn ps-square" aria-label="«찾기|Search»">
   <svg class="ps-icon" viewBox="0 0 20 20" aria-hidden="true"><path d="M9 3a6 6 0 1 0 0 12A6 6 0 0 0 9 3zM13.5 13.5 17 17"/></svg>
 </button>`,
       },
     ],
-    use: [['저장, 보내기, 열기처럼 바로 일어나는 일', 'Things that happen at once: save, send, open'], ['글자는 “저장”처럼 하는 일을 그대로', 'Say what it does: “Save”, not “OK”'], ['다른 화면으로 갈 때는 링크에 `asChild`', 'A link with `asChild` when it goes to another page']],
-    avoid: [['한 화면에 `accent` 두 개', 'Two `accent` buttons on one screen'], ['되돌릴 수 있는 일에 꾹 누르기', 'Hold for something that can be undone'], ['버튼을 네 개 이상 나란히. 남는 건 메뉴에 넣으세요', 'Four or more in a row. Move the rest into a menu']],
+    use: [['저장, 보내기, 열기처럼 바로 일어나는 일', 'Things that happen at once: save, send, open'], ['글자는 “저장”처럼 하는 일을 그대로', 'Say what it does: “Save”, not “OK”'], ['다른 화면으로 갈 때는 버튼 모양의 링크', 'A link that looks like a button when it goes to another page']],
+    avoid: [['한 화면에 강조 버튼 두 개', 'Two accent buttons on one screen'], ['되돌릴 수 있는 일에 꾹 누르기', 'Hold for something that can be undone'], ['버튼을 네 개 이상 나란히. 남는 건 메뉴에 넣으세요', 'Four or more in a row. Move the rest into a menu']],
     access: [['꾹 누르기는 Enter나 Space를 눌러도 되고, 스크린 리더에서는 두 번 누르는 방식으로 바뀌어요.', 'Hold also works with Enter or Space, and becomes two presses in a screen reader.'], ['하는 중에도 초점을 잃지 않아요.', 'A busy button keeps focus.']],
     props: ['ButtonProps'],
   },
@@ -101,7 +93,7 @@ export const components: ComponentDoc[] = [
     { label: '«보관하기|Archive»', onSelect: archive, disabled: true },
   ]}
 />`,
-      css: `<div class="ps-menu">
+      html: `<div class="ps-menu">
   <button class="ps-btn" aria-haspopup="menu" aria-expanded="true">«더 보기|More»</button>
   <div class="ps-menu-list" role="menu" aria-label="«더 보기|More»">
     <button class="ps-btn ps-block" role="menuitem">«이름 바꾸기|Rename»</button>
@@ -127,7 +119,7 @@ export const components: ComponentDoc[] = [
     { value: 'slow', label: '«이번 주 안에|This week»', hint: '«무료|Free»' },
   ]}
 />`,
-      css: `<div class="ps-stack" role="radiogroup" aria-label="«배송|Delivery»">
+      html: `<div class="ps-stack" role="radiogroup" aria-label="«배송|Delivery»">
   <label class="ps-btn ps-option">
     <input type="radio" name="ship" checked>
     <span>«내일 도착|Tomorrow»</span> <small class="ps-hint">«3,000원|$3»</small>
@@ -156,7 +148,7 @@ export const components: ComponentDoc[] = [
     { value: 'smoky', label: '«진한|Smoky»' },
   ]}
 />`,
-      css: `<div class="ps-chips" role="group" aria-label="«좋아하는 맛|Flavours you like»">
+      html: `<div class="ps-chips" role="group" aria-label="«좋아하는 맛|Flavours you like»">
   <label class="ps-btn ps-option ps-chip"><input type="checkbox" checked><span>«고소한|Nutty»</span></label>
   <label class="ps-btn ps-option ps-chip"><input type="checkbox"><span>«새콤한|Fruity»</span></label>
   <label class="ps-btn ps-option ps-chip"><input type="checkbox"><span>«진한|Smoky»</span></label>
@@ -174,7 +166,7 @@ export const components: ComponentDoc[] = [
       id: 'checkbox',
       react: `<Checkbox defaultChecked>«이용약관에 동의해요|I agree to the terms»</Checkbox>
 <Checkbox indeterminate>«모두 고르기|Select all»</Checkbox>`,
-      css: `<label class="ps-check">
+      html: `<label class="ps-check">
   <input type="checkbox" checked><i></i>
   <span>«이용약관에 동의해요|I agree to the terms»</span>
 </label>`,
@@ -191,14 +183,15 @@ export const components: ComponentDoc[] = [
       id: 'switch',
       react: `<Switch aria-label="«댓글 알림|Comment alerts»" defaultChecked />
 <Switch aria-label="«광고 소식|Offers»" />`,
-      css: `<span class="ps-switch">
+      html: `<span class="ps-switch">
   <input type="checkbox" role="switch" aria-label="«댓글 알림|Comment alerts»" checked>
   <span aria-hidden="true">«끔|Off»</span><span aria-hidden="true">«켬|On»</span>
 </span>`,
     }],
     use: [['누르자마자 적용되는 설정', 'Settings that apply at once']],
     avoid: [['저장 버튼이 있는 폼. 체크를 쓰세요', 'Forms with a save button. Use Checkbox'], ['켬과 끔 말고 다른 뜻을 담기', 'Anything other than on and off']],
-    access: [['`aria-label`이나 `<label>`로 이름을 붙여 주세요.', 'Name it with `aria-label` or a `<label>`.'], ['켬과 끔은 `locale`에 맞춰 바뀌어요.', 'The words On and Off follow `locale`.']],
+    access: [['무엇을 켜는지 이름이 꼭 있어야 해요.', 'It always needs a name that says what it turns on.'], ['색과 함께 글자와 높이로도 켜졌는지 알 수 있어요.', 'Words and depth show the state as well as colour.']],
+    react: [['`aria-label`이나 `<label>`로 이름을 붙이세요.', 'Name it with `aria-label` or a `<label>`.'], ['켬과 끔은 `<Presso locale>`을 따라가요.', 'The words On and Off follow `<Presso locale>`.']],
     props: ['SwitchProps'],
   },
   {
@@ -210,7 +203,7 @@ export const components: ComponentDoc[] = [
   { id: 'all', label: '«전체|All»', content: '«주문 12건|12 orders»' },
   { id: 'done', label: '«완료|Done»', content: '«완료 8건|8 done»' },
 ]} />`,
-      css: `<div class="ps-row" role="tablist" aria-label="«주문|Orders»">
+      html: `<div class="ps-row" role="tablist" aria-label="«주문|Orders»">
   <button class="ps-btn" role="tab" aria-selected="true" aria-controls="all">«전체|All»</button>
   <button class="ps-btn" role="tab" aria-selected="false" aria-controls="done" tabindex="-1">«완료|Done»</button>
 </div>
@@ -228,14 +221,15 @@ export const components: ComponentDoc[] = [
     examples: [{
       id: 'calendar',
       react: `<Calendar onChange={setDate} min={new Date()} />`,
-      css: `<div class="ps-calendar-grid" role="group" aria-label="«2026년 12월|December 2026»">
+      html: `<div class="ps-calendar-grid" role="group" aria-label="«2026년 12월|December 2026»">
   <button class="ps-day" aria-pressed="true">27</button>
   <button class="ps-day" aria-pressed="false">28</button>
 </div>`,
     }],
     use: [['요일이나 며칠 뒤인지가 중요할 때', 'When the weekday, or how far off it is, matters']],
     avoid: [['생일처럼 이미 아는 먼 날짜. 입력이 빨라요', 'Dates people know by heart, such as a birthday. Typing is faster']],
-    access: [['화살표로 하루나 한 주씩, Page Up과 Page Down으로 한 달씩 옮겨요.', 'Arrows move by day or week, Page Up and Page Down by month.'], ['요일과 달 이름은 `locale`에 맞춰 읽어요.', 'Weekdays and months are read in the `locale`.']],
+    access: [['화살표로 하루나 한 주씩, Page Up과 Page Down으로 한 달씩 옮겨요.', 'Arrows move by day or week, Page Up and Page Down by month.'], ['요일과 달 이름을 함께 읽어 줘요.', 'The weekday and month are read out with each day.']],
+    react: [['요일과 달 이름은 `<Presso locale>`을 따라가요.', 'Weekdays and months follow `<Presso locale>`.']],
     props: ['CalendarProps'],
   },
   {
@@ -249,30 +243,26 @@ export const components: ComponentDoc[] = [
   label="«할인 코드|Promo code»" defaultValue="BOM-2O26"
   error="«숫자 0 자리에 영문 O가 있어요|Use a zero, not the letter O»"
 />`,
-        css: `<div class="ps-field">
+        html: `<div class="ps-field">
   <label class="ps-label" for="code">«할인 코드|Promo code»</label>
   <input class="ps-input" id="code" value="BOM-2O26"
     aria-invalid="true" aria-describedby="code-error">
   <div class="ps-error" id="code-error">«숫자 0 자리에 영문 O가 있어요|Use a zero, not the letter O»</div>
 </div>`,
-        tailwind: `<label for="code" class="font-semibold">«할인 코드|Promo code»</label>
-<input id="code" value="BOM-2O26" aria-invalid="true" aria-describedby="code-error"
-  class="well h-key w-full px-4">
-<p id="code-error" class="font-semibold text-bad">«숫자 0 자리에 영문 O가 있어요|Use a zero, not the letter O»</p>`,
       },
       {
         id: 'textarea', title: ['긴 글', 'Longer text'],
         react: `<Textarea label="«메모|Note»" help="«나만 볼 수 있어요|Only you can see this»" />`,
-        css: `<div class="ps-field">
+        html: `<div class="ps-field">
   <label class="ps-label" for="note">«메모|Note»</label>
   <textarea class="ps-input" id="note" aria-describedby="note-help"></textarea>
   <div class="ps-help" id="note-help">«나만 볼 수 있어요|Only you can see this»</div>
 </div>`,
       },
     ],
-    use: [['이름표는 늘 보이게 `label`로', 'A `label` that is always visible'], ['형식이 정해져 있으면 `help`로 미리', '`help` to give the format in advance']],
-    avoid: [['`placeholder`를 이름표 대신 쓰기. 쓰는 순간 사라져요', '`placeholder` as a label. It vanishes when typing starts'], ['값이 몇 개뿐일 때. 하나만 고르기를 쓰세요', 'A handful of possible values. Use Choice']],
-    access: [['`label`, `help`, `error`가 입력창과 저절로 이어져요.', '`label`, `help` and `error` are tied to the field for you.'], ['글자가 16px보다 작아지지 않아서 아이폰에서 화면이 확대되지 않아요.', 'Text never drops below 16px, so iPhones do not zoom in.']],
+    use: [['이름표를 늘 보이게 두기', 'A label that is always visible'], ['정해진 형식이 있으면 미리 알려 주기', 'Giving the format in advance if there is one']],
+    avoid: [['칸 안의 예시 글자를 이름표 대신 쓰기. 쓰는 순간 사라져요', 'Placeholder text as a label. It vanishes when typing starts'], ['값이 몇 개뿐일 때. 하나만 고르기를 쓰세요', 'A handful of possible values. Use Choice']],
+    access: [['이름표, 도움말, 오류를 입력창과 함께 읽어 줘요.', 'The label, hint and error are read together with the field.'], ['글자가 16px보다 작아지지 않아서 아이폰에서 화면이 확대되지 않아요.', 'Text never drops below 16px, so iPhones do not zoom in.']],
     props: ['InputProps', 'TextareaProps'],
   },
   {
@@ -284,7 +274,7 @@ export const components: ComponentDoc[] = [
   <option>«매일 아침|Every morning»</option>
   <option>«매주 월요일|Every Monday»</option>
 </Select>`,
-      css: `<div class="ps-field">
+      html: `<div class="ps-field">
   <label class="ps-label" for="repeat">«반복|Repeat»</label>
   <span class="ps-select">
     <select class="ps-btn" id="repeat">
@@ -297,7 +287,7 @@ export const components: ComponentDoc[] = [
     }],
     use: [['선택지가 여섯 개를 넘을 때', 'More than five options']],
     avoid: [['선택지가 서너 개일 때. 하나만 고르기가 한 번 덜 눌러요', 'Three or four options. Choice saves a press']],
-    access: [['브라우저의 `<select>`라 키보드와 스크린 리더가 그대로 동작해요.', 'A native `<select>`, so keyboards and screen readers just work.']],
+    access: [['브라우저의 기본 선택이라 키보드와 스크린 리더가 그대로 동작해요.', 'It is the browser’s own control, so keyboards and screen readers just work.']],
     props: ['SelectProps'],
   },
   {
@@ -306,7 +296,7 @@ export const components: ComponentDoc[] = [
     examples: [{
       id: 'slider',
       react: `<Slider aria-label="«음량|Volume»" defaultValue={40} />`,
-      css: `<div class="ps-slider" style="--ps-value:40">
+      html: `<div class="ps-slider" style="--ps-value:40">
   <i></i>
   <input type="range" value="40" aria-label="«음량|Volume»">
   <output class="ps-cap" aria-hidden="true">40</output>
@@ -315,7 +305,8 @@ export const components: ComponentDoc[] = [
     }],
     use: [['음량이나 밝기처럼 느낌으로 맞추는 값', 'Values set by feel, such as volume']],
     avoid: [['금액처럼 정확해야 하는 값. 입력이나 수량을 쓰세요', 'Exact values such as money. Use Input or Stepper']],
-    access: [['`format`으로 단위를 붙이면 스크린 리더도 그대로 읽어요.', 'Units added with `format` are read out too.']],
+    access: [['단위가 있으면 값과 함께 읽어 줘요.', 'Units are read out along with the value.']],
+    react: [['단위는 `format`으로 붙여요. `format={(v) => v + "%"}`처럼요.', 'Add units with `format`, as in `format={(v) => v + "%"}`.']],
     props: ['SliderProps'],
   },
   {
@@ -324,7 +315,7 @@ export const components: ComponentDoc[] = [
     examples: [{
       id: 'stepper',
       react: `<Stepper label="«수량|Quantity»" defaultValue={3} max={10} />`,
-      css: `<div class="ps-stepper" role="group" aria-label="«수량|Quantity»">
+      html: `<div class="ps-stepper" role="group" aria-label="«수량|Quantity»">
   <button class="ps-btn ps-square" data-ps-step="-1" aria-label="«줄이기|Decrease»">−</button>
   <input class="ps-input" type="number" value="3" min="0" max="10" aria-label="«수량|Quantity»">
   <button class="ps-btn ps-square" data-ps-step="1" aria-label="«늘리기|Increase»">+</button>
@@ -345,7 +336,7 @@ export const components: ComponentDoc[] = [
   { title: '«언제 도착하나요?|When will it arrive?»', content: '«오늘 주문하면 내일 도착해요.|Order today and it arrives tomorrow.»' },
   { title: '«바꿀 수 있나요?|Can I exchange it?»', content: '«받고 7일 안에 바꿀 수 있어요.|Within 7 days of delivery.»' },
 ]} />`,
-      css: `<div class="ps-accordion">
+      html: `<div class="ps-accordion">
   <details name="faq" open>
     <summary class="ps-btn ps-block"><span>«언제 도착하나요?|When will it arrive?»</span>${down}</summary>
     <div>«오늘 주문하면 내일 도착해요.|Order today and it arrives tomorrow.»</div>
@@ -358,7 +349,7 @@ export const components: ComponentDoc[] = [
     }],
     use: [['자주 묻는 질문처럼 일부만 읽는 내용', 'Content people read only part of, such as FAQs']],
     avoid: [['꼭 읽어야 하는 내용. 펼쳐 두세요', 'Anything everyone must read. Leave it open']],
-    access: [['브라우저의 `<details>`라 자바스크립트 없이도 열려요.', 'Native `<details>`, so it opens without JavaScript.']],
+    access: [['자바스크립트가 없어도 열려요.', 'It opens even without JavaScript.']],
     props: ['AccordionProps', 'AccordionItem'],
   },
   {
@@ -376,7 +367,7 @@ export const components: ComponentDoc[] = [
 >
   «쓰던 내용이 사라져요.|Your draft will be lost.»
 </Dialog>`,
-        css: `<dialog class="ps-dialog" id="leave" aria-labelledby="leave-title">
+        html: `<dialog class="ps-dialog" id="leave" aria-labelledby="leave-title">
   <h2 class="ps-dialog-title" id="leave-title">«저장하지 않고 나갈까요?|Leave without saving?»</h2>
   <div class="ps-dialog-body">«쓰던 내용이 사라져요.|Your draft will be lost.»</div>
   <form method="dialog" class="ps-row">
@@ -392,7 +383,7 @@ export const components: ComponentDoc[] = [
         react: `<Dialog sheet open={open} onClose={close} title="«어떤 우유로 할까요?|Which milk?»">
   <Choice label="«우유|Milk»" direction="stack" options={milks} onChange={pick} />
 </Dialog>`,
-        css: `<dialog class="ps-dialog ps-sheet" aria-labelledby="milk-title">
+        html: `<dialog class="ps-dialog ps-sheet" aria-labelledby="milk-title">
   <h2 class="ps-dialog-title" id="milk-title">«어떤 우유로 할까요?|Which milk?»</h2>
   <div class="ps-dialog-body"><!-- … --></div>
 </dialog>`,
@@ -400,7 +391,8 @@ export const components: ComponentDoc[] = [
     ],
     use: [['제목에 질문을 그대로 쓰기', 'Put the question itself in the title'], ['버튼에는 “확인” 대신 일어날 일 적기', 'Buttons that say what happens, not “OK”']],
     avoid: [['알리기만 할 때. 알림이나 안내를 쓰세요', 'Only telling people something. Use Toast or Callout'], ['확인창 위에 또 확인창', 'A dialog on top of a dialog'], ['삭제 확인. 꾹 누르기로 줄일 수 있어요', 'Confirming a delete. Hold can replace it']],
-    access: [['열리면 초점이 안에 머물고, 닫으면 있던 곳으로 돌아가요.', 'Focus stays inside, then returns to where it was.'], ['Esc나 바깥을 눌러 닫아요. 꼭 답해야 하면 `dismissible={false}`를 쓰세요.', 'Escape or a press outside closes it. Use `dismissible={false}` when an answer is needed.']],
+    access: [['열리면 초점이 안에 머물고, 닫으면 있던 곳으로 돌아가요.', 'Focus stays inside, then returns to where it was.'], ['Esc나 바깥을 눌러 닫아요. 꼭 답해야 하는 질문만 예외로 두세요.', 'Escape or a press outside closes it. Make an exception only when an answer is needed.']],
+    react: [['꼭 답해야 하면 `dismissible={false}`를 쓰세요. 그때는 닫을 버튼을 꼭 넣어야 해요.', 'Use `dismissible={false}` when an answer is needed, and always give a button that closes it.']],
     props: ['DialogProps'],
   },
   {
@@ -411,13 +403,14 @@ export const components: ComponentDoc[] = [
       react: `import { toast } from '@presso-ui/react'
 
 toast('«저장했어요|Saved»', { action: { label: '«되돌리기|Undo»', onClick: undo } })`,
-      css: `import { toast } from '@presso-ui/core'
+      html: `import { toast } from '@presso-ui/core'
 
 toast('«저장했어요|Saved»', { action: { label: '«되돌리기|Undo»', onClick: undo } })`,
     }],
     use: [['저장, 복사, 삭제가 끝났을 때', 'After saving, copying or deleting'], ['되돌릴 수 있으면 되돌리기와 함께', 'With an undo whenever there is one']],
     avoid: [['꼭 봐야 하는 내용. 사라지니까요', 'Anything people must see. It goes away'], ['오류. 문제가 생긴 자리에 적어 주세요', 'Errors. Say them where they happened']],
-    access: [['스크린 리더가 하던 말을 끊지 않고 읽어요.', 'Screen readers announce it without interrupting.'], ['`<Presso>` 안에 놓여서 테마를 따라가요.', 'It is placed inside `<Presso>`, so it follows the theme.']],
+    access: [['스크린 리더가 하던 말을 끊지 않고 읽어요.', 'Screen readers announce it without interrupting.'], ['화면의 테마를 그대로 따라가요.', 'It follows the theme of the screen.']],
+    react: [['`<Presso>` 안에 놓여요. 컴포넌트 밖에서도 부를 수 있어요.', 'It is placed inside `<Presso>`, and can be called from anywhere.']],
     props: ['ToastOptions'],
   },
   {
@@ -428,7 +421,7 @@ toast('«저장했어요|Saved»', { action: { label: '«되돌리기|Undo»', o
       react: `<Tooltip text="«찾기|Search»">
   <Button icon={<IconSearch />} aria-label="«찾기|Search»" />
 </Tooltip>`,
-      css: `<span class="ps-tip">
+      html: `<span class="ps-tip">
   <button class="ps-btn ps-square" aria-label="«찾기|Search»">
     <svg class="ps-icon" viewBox="0 0 20 20" aria-hidden="true"><path d="M9 3a6 6 0 1 0 0 12A6 6 0 0 0 9 3zM13.5 13.5 17 17"/></svg>
   </button>
@@ -446,7 +439,7 @@ toast('«저장했어요|Saved»', { action: { label: '«되돌리기|Undo»', o
     examples: [{
       id: 'progress',
       react: `<Progress label="«올리는 중|Uploading»" value={58} />`,
-      css: `<div class="ps-progress" role="progressbar" aria-label="«올리는 중|Uploading»" aria-valuemin="0" aria-valuemax="100" aria-valuenow="50">
+      html: `<div class="ps-progress" role="progressbar" aria-label="«올리는 중|Uploading»" aria-valuemin="0" aria-valuemax="100" aria-valuenow="50">
   <i data-on></i><i data-on></i><i></i><i></i>
 </div>`,
     }],
@@ -463,13 +456,14 @@ toast('«저장했어요|Saved»', { action: { label: '«되돌리기|Undo»', o
       react: `<Skeleton width="60%" height={24} />
 <Skeleton />
 <Skeleton width="80%" />`,
-      css: `<span class="ps-skeleton" style="width:60%;height:24px"></span>
+      html: `<span class="ps-skeleton" style="width:60%;height:24px"></span>
 <span class="ps-skeleton"></span>
 <span class="ps-skeleton" style="width:80%"></span>`,
     }],
     use: [['불러온 뒤의 크기와 비슷하게', 'Close to the size of what will load']],
     avoid: [['금방 뜨는 내용. 깜빡임만 늘어요', 'Content that loads at once. It only flickers']],
-    access: [['스크린 리더에는 숨겨요. 감싼 곳에 `aria-busy`를 붙여 주세요.', 'Hidden from screen readers. Put `aria-busy` on the wrapper.'], ['움직임 줄이기를 켜면 멈춰 있어요.', 'It holds still when reduced motion is on.']],
+    access: [['스크린 리더에는 숨기고, 불러오는 중이라는 것만 알려요.', 'Hidden from screen readers, which only hear that something is loading.'], ['움직임 줄이기를 켜면 멈춰 있어요.', 'It holds still when reduced motion is on.']],
+    react: [['감싼 요소에 `aria-busy="true"`를 붙이고, 다 불러오면 떼세요.', 'Put `aria-busy="true"` on the wrapper, and take it off once loaded.']],
     props: ['SkeletonProps'],
   },
   {
@@ -483,7 +477,7 @@ toast('«저장했어요|Saved»', { action: { label: '«되돌리기|Undo»', o
 <Callout tone="hot" title="«주소를 확인해 주세요|Check your address»">
   «동호수가 빠져 있어요.|The flat number is missing.»
 </Callout>`,
-      css: `<div class="ps-callout">
+      html: `<div class="ps-callout">
   <svg class="ps-icon" viewBox="0 0 20 20" aria-hidden="true"><path d="M10 9v8M10 3.5v.1"/></svg>
   <strong>«연휴에는 배송이 쉬어요|No deliveries over the holiday»</strong>
   <div>«1월 2일부터 다시 보내 드려요.|We ship again from January 2.»</div>
@@ -503,7 +497,7 @@ toast('«저장했어요|Saved»', { action: { label: '«되돌리기|Undo»', o
 <Tag state="half">«배송 중|On its way»</Tag>
 <Tag state="full">«도착|Delivered»</Tag>
 <Tag state="hot">«확인 필요|Needs a look»</Tag>`,
-      css: `<span class="ps-tag">«준비|Ready»</span>
+      html: `<span class="ps-tag">«준비|Ready»</span>
 <span class="ps-tag" data-state="half">«배송 중|On its way»</span>
 <span class="ps-tag" data-state="full">«도착|Delivered»</span>
 <span class="ps-tag" data-state="hot">«확인 필요|Needs a look»</span>`,
@@ -515,7 +509,7 @@ toast('«저장했어요|Saved»', { action: { label: '«되돌리기|Undo»', o
   },
   {
     id: 'table', group: 'read', name: ['표', 'Table'],
-    about: ['줄을 맞춰 비교해요. 상자 없이 바탕에 바로 놓고, 버튼은 `low`로 낮춰요.', 'Lines things up to compare. It sits right on the ground, with buttons in `low`.'],
+    about: ['줄을 맞춰 비교해요. 상자 없이 바탕에 바로 놓고, 버튼은 낮춰요.', 'Lines things up to compare. It sits right on the ground, with quieter buttons.'],
     examples: [{
       id: 'table',
       react: `<Table>
@@ -527,7 +521,7 @@ toast('«저장했어요|Saved»', { action: { label: '«되돌리기|Undo»', o
     <tr data-selected=""><td>«나무 도마|Oak board»</td><td className="ps-num">«56,000원|$56»</td><td><Tag state="full">«도착|Delivered»</Tag></td></tr>
   </tbody>
 </Table>`,
-      css: `<table class="ps-table">
+      html: `<table class="ps-table">
   <thead>
     <tr><th>«주문|Order»</th><th class="ps-num">«금액|Amount»</th><th>«상태|Status»</th></tr>
   </thead>
@@ -537,9 +531,10 @@ toast('«저장했어요|Saved»', { action: { label: '«되돌리기|Undo»', o
   </tbody>
 </table>`,
     }],
-    use: [['숫자는 `ps-num`으로 오른쪽에 맞추기', 'Right-align numbers with `ps-num`'], ['줄마다 있는 버튼은 `tone="low"`', '`tone="low"` for buttons on every row']],
+    use: [['숫자는 오른쪽에 맞추기', 'Numbers lined up on the right'], ['줄마다 있는 버튼은 낮은 톤으로', 'The low tone for buttons on every row']],
     avoid: [['휴대폰에서 열이 다섯 개를 넘는 표', 'More than four columns on a phone']],
-    access: [['열 제목에는 `<th>`를 쓰세요. 비어 있으면 `ps-sr`로 이름을 숨겨 넣어요.', 'Use `<th>` for headings, and `ps-sr` to name an empty one.']],
+    access: [['열마다 제목을 두세요. 비워 보이고 싶으면 스크린 리더만 읽는 이름을 넣어요.', 'Give every column a heading. If it should look empty, add a name only screen readers get.']],
+    react: [['숫자 칸에는 `ps-num`, 고른 줄에는 `data-selected`, 숨긴 이름에는 `ps-sr`를 붙이세요.', 'Use `ps-num` on number cells, `data-selected` on chosen rows and `ps-sr` on hidden names.']],
     props: [],
   },
 ];

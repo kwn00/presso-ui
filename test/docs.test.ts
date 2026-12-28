@@ -1,9 +1,10 @@
-// Every sample in the docs has to be true: React samples compile, and CSS samples use classes that exist.
+// Every sample in the docs has to be true: React samples compile, and HTML samples use classes that exist.
 import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { join, resolve } from 'node:path';
 import ts from 'typescript';
 import { describe, expect, it } from 'vitest';
 import { components, indexText, pages, pageText, propRows } from '../apps/docs/content';
+import { moved } from '../apps/docs/content/moved';
 import { langs, pick } from '../apps/docs/content/types';
 
 const root = resolve(import.meta.dirname, '..');
@@ -29,7 +30,7 @@ describe('samples', () => {
   }, 60_000);
 
   it.each(samples)('$at uses only classes that exist', ({ example }) => {
-    const used = [...new Set([...example.css.matchAll(/class="([^"]+)"/g)].flatMap(([, list]) => list!.split(/\s+/)))];
+    const used = [...new Set([...example.html.matchAll(/class="([^"]+)"/g)].flatMap(([, list]) => list!.split(/\s+/)))];
     expect(used.filter((name) => !name.startsWith('ps-') || !css.includes(`.${name}`))).toEqual([]);
   });
 });
@@ -43,6 +44,16 @@ describe('pages', () => {
       expect(text).not.toMatch(/[«»]|undefined|\[object/);
       if (lang === 'en') expect(text).not.toMatch(/[가-힣]/);
     }
+  });
+  it('link only to pages that exist', () => {
+    const known = new Set([...pages.map((p) => p.path), 'llms.txt', 'ko/llms.txt', 'llms-full.txt']);
+    for (const lang of langs) for (const page of pages) for (const [, to] of pageText(page, lang).matchAll(/\]\(http:\/\/localhost:3000\/([^)#]*)\)/g)) {
+      expect(known, `${page.path} links to ${to}`).toContain(to!.replace(new RegExp(`^${lang}/(.*)\\.md$`), '$1'));
+    }
+    for (const to of Object.values(moved)) expect(known).toContain(to);
+  });
+  it('keep code out of the guides', () => {
+    for (const page of pages.filter((p) => p.component?.view === 'guide')) for (const lang of langs) expect(pageText(page, lang)).not.toMatch(/```|`/);
   });
   it('describe every prop in both languages', () => {
     for (const { props } of components) for (const name of props) for (const lang of langs) expect(propRows(name, lang).every((row) => row.doc)).toBe(true);

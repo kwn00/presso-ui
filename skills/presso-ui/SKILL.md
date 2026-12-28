@@ -9,30 +9,37 @@ metadata:
 
 # Presso
 
-Presso is one design system for plain CSS, Tailwind CSS v4 and React. Depth carries meaning, so a screen is right only when its depth is right.
+Presso is a design system for React, styled with plain CSS or Tailwind CSS v4. It also works in plain HTML. Depth carries meaning, so a screen is right only when its depth is right.
 
 This file holds the workflow and the rules that apply every time. Everything else is in the docs. Read them; do not write props or class names from memory.
 
 ## 1. Find out what the project uses
 
-Look at the `package.json` nearest to the files you will change, not only the one at the root of a monorepo.
+Two separate questions. Look at the `package.json` nearest to the files you will change, not only the one at the root of a monorepo.
 
-| Dependency | Write |
+**Platform: how is the screen built?**
+
+| Project | Use |
 |---|---|
-| `@presso-ui/react` | Components from `@presso-ui/react` |
-| `@presso-ui/tailwind` without React | `cap` and `well` utilities, and `ps-*` classes |
-| `@presso-ui/css` without React | `ps-*` classes |
-| None yet | Ask only if the stack does not settle it. React project: React package. Otherwise: CSS |
+| React, Next.js, Vite with React | Components from `@presso-ui/react` |
+| No React | `ps-*` classes, with `@presso-ui/core` for behaviour |
 
-Load exactly one stylesheet: `@presso-ui/tailwind` when the project uses Tailwind v4, otherwise `@presso-ui/css`. Never both.
+**Styling: how is it styled?** Load exactly one stylesheet, never both.
+
+| Project | Use |
+|---|---|
+| Tailwind CSS v4 | `@presso-ui/tailwind` |
+| Anything else | `@presso-ui/css` |
+
+With React the components are the same whichever styling you use. Do not rebuild a component from utilities or `ps-*` classes when `@presso-ui/react` has it. The `cap` and `well` utilities are for things Presso does not have.
 
 Check the installed version in `node_modules/@presso-ui/*/package.json`. If the docs mention something the installed version lacks, say so and offer to update. Do not imitate it by hand.
 
 ## 2. Read the docs
 
 1. Open the index: `https://presso-ui.vercel.app/llms.txt`, or `https://presso-ui.vercel.app/ko/llms.txt` when the user writes Korean.
-2. Follow its links to the page of every component you will use. Each page has examples for React, CSS and Tailwind, when to use it and when not to, accessibility notes, and props taken from the source.
-3. For first-time setup read `start`. For themes, dark mode or remembering a choice read `blend` and `color`.
+2. For every component you will use, read two pages: the one under **Components** for when to use it and when not to, and the one under **React** for its code and props. Without React, read **HTML** instead of the second.
+3. For first-time setup read the installation page under **React**, and the Tailwind CSS page if the project uses it. For themes, dark mode or remembering a choice read theming.
 
 Take addresses from the index instead of guessing them. If the site cannot be reached, use the types in `node_modules/@presso-ui/react/dist/index.d.ts` and the classes in `node_modules/@presso-ui/css/dist/presso.css`, and tell the user that you could not read the docs.
 

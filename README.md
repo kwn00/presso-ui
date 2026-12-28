@@ -1,6 +1,6 @@
 # Presso · 프레소
 
-**UI worth pressing.** One design system for plain CSS, Tailwind CSS and React.
+**UI worth pressing.** A design system for React. Style it with plain CSS or Tailwind CSS.
 
 [Docs](https://presso-ui.vercel.app/en) · [한국어](./README.ko.md)
 
@@ -15,19 +15,29 @@ If you can press it, it is raised, and it goes down when you do.
 
 State is height, too: a busy button stays down until its work is done, and a chosen one stays down until you choose another.
 
-## Packages
+## Install
 
-| | |
-|---|---|
-| `@presso-ui/react` | React |
-| `@presso-ui/tailwind` | Tailwind CSS v4 |
-| `@presso-ui/css` | Plain CSS |
-| `@presso-ui/core` | Hold, press feedback, sound, toasts |
-| `@presso-ui/tokens` | Colours and sizes as data, for any platform |
+The components are the same either way. Pick the styles that suit your project.
 
 ```sh
-npm i @presso-ui/react @presso-ui/css
+npm i @presso-ui/react @presso-ui/css        # with plain CSS
 ```
+
+```sh
+npm i @presso-ui/react @presso-ui/tailwind   # with Tailwind CSS v4
+```
+
+[Installation](https://presso-ui.vercel.app/en/react/install) · [Tailwind CSS](https://presso-ui.vercel.app/en/react/tailwind) · [Without React](https://presso-ui.vercel.app/en/html)
+
+## Packages
+
+| | | |
+|---|---|---|
+| Platform | `@presso-ui/react` | Components for React |
+| Styles, pick one | `@presso-ui/css` | Plain CSS |
+| | `@presso-ui/tailwind` | The same styles for Tailwind CSS v4, with utilities |
+| Shared | `@presso-ui/core` | Hold, press feedback, sound and toasts, without a framework |
+| | `@presso-ui/tokens` | Colours, sizes and motion as data |
 
 ## For AI tools
 

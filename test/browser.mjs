@@ -21,7 +21,7 @@ execFileSync(join(root, 'node_modules/.bin/tailwindcss'), ['-i', join(tmp, 'in.c
 writeFileSync(join(tmp, 'css.html'), page(readFileSync(join(root, 'packages/css/dist/presso.css'), 'utf8')));
 writeFileSync(join(tmp, 'tailwind.html'), page(readFileSync(join(tmp, 'out.css'), 'utf8')));
 
-const only = process.argv[2];
+const only = process.argv[2]; // `styles` skips the docs
 const browser = await chromium.launch();
 
 // Two boxes at different places round their corners a hair differently, so a few faint corner pixels may vary.
@@ -61,7 +61,9 @@ async function parity() {
     }
     count += 3;
   }
-  return `parity: ${count} comparisons match`;
+  const own = await b.locator('#override').evaluate((el) => { const c = getComputedStyle(el); return [c.marginTop, c.marginBottom, c.borderRadius, el.offsetWidth === el.parentElement.clientWidth - 48]; });
+  assert.deepEqual(own, ['24px', '0px', '0px', true], 'Tailwind utilities beat component styles');
+  return `parity: ${count} comparisons match, and utilities win over components`;
 }
 
 /** Every value of every axis has to work on <html> and on an element inside, in both stylesheets. */
@@ -115,10 +117,10 @@ const looks = [
 async function pages() {
   const index = await (await fetch(`${base}/llms.txt`)).text();
   const paths = ['', ...[...index.matchAll(/\/en\/([\w/-]+)\.md/g)].map((m) => `/${m[1]}`)];
-  assert(paths.length > 25, `only ${paths.length} pages in llms.txt`);
+  assert(paths.length > 50, `only ${paths.length} pages in llms.txt`);
   const jobs = paths.flatMap((path, i) => [looks[i % 4], looks[(i + 1) % 4]].map((look) => ({ path, ...look })));
   const problems = [];
-  await Promise.all(Array.from({ length: 5 }, async () => {
+  await Promise.all(Array.from({ length: 7 }, async () => {
     for (let job = jobs.shift(); job; job = jobs.shift()) {
       const ctx = await browser.newContext({ viewport: { width: job.width, height: 850 }, reducedMotion: 'reduce' });
       await ctx.addInitScript((blend) => localStorage.setItem('presso-blend', JSON.stringify(blend)), job.blend);
@@ -146,7 +148,7 @@ async function behaviour() {
   const p = await ctx.newPage();
   await p.goto(base);
   assert.match(p.url(), /\/en$/, 'an English reader lands on /en');
-  await p.goto(`${base}/en/components/button`, { waitUntil: 'networkidle' });
+  await p.goto(`${base}/en/react/components/button`, { waitUntil: 'networkidle' });
   const hold = p.getByRole('button', { name: 'Hold to delete' });
   await hold.click({ delay: 200 });
   assert.equal(await p.locator('.ps-toast').count(), 0, 'a short press must not delete');
@@ -170,7 +172,7 @@ async function behaviour() {
   assert.equal(await p.evaluate(() => document.activeElement.textContent), 'Open dialog', 'focus returns');
 
   // Chosen on one page, kept on the next load, with no steel frame in between.
-  await p.goto(`${base}/en/blend`, { waitUntil: 'networkidle' });
+  await p.goto(`${base}/en/foundation/blend`, { waitUntil: 'networkidle' });
   await p.locator('label', { hasText: 'Roast' }).click();
   await p.goto(`${base}/en/components/tag`, { waitUntil: 'commit' });
   await p.waitForSelector('.page');
@@ -178,20 +180,21 @@ async function behaviour() {
   assert.equal(await ground(), 'rgb(25, 26, 28)', 'the blend is there before hydration');
   await p.goto(`${base}/en#matcha-click-high-roomy`, { waitUntil: 'networkidle' });
   assert.equal(await ground(), 'rgb(170, 199, 155)', 'a shared link wins');
-  await p.goto(`${base}/en/start`, { waitUntil: 'networkidle' });
+  await p.goto(`${base}/en/react/install`, { waitUntil: 'networkidle' });
   assert.equal(await ground(), 'rgb(25, 26, 28)', 'but does not replace your own');
 
-  for (const [path, type] of [['/llms.txt', 'text/plain'], ['/ko/llms.txt', 'text/plain'], ['/ko/components/button.md', 'text/markdown'], ['/sitemap.xml', 'application/xml']]) {
+  for (const [path, type] of [['/llms.txt', 'text/plain'], ['/ko/llms.txt', 'text/plain'], ['/ko/react/components/button.md', 'text/markdown'], ['/sitemap.xml', 'application/xml']]) {
     const r = await fetch(base + path);
     assert(r.ok && r.headers.get('content-type').startsWith(type), `${path}: ${r.status} ${r.headers.get('content-type')}`);
   }
   assert.equal((await fetch(`${base}/ko/nope`)).status, 404);
+  assert.match((await fetch(`${base}/ko/start.md`)).url, /\/ko\/react\/install\.md$/, 'old addresses still lead somewhere');
   assert.match((await fetch(base, { headers: { 'accept-language': 'ko-KR,ko;q=0.9' } })).url, /\/ko$/);
   await ctx.close();
   return 'behaviour: hold, travel, dialog focus, blend memory, shared link, text pages';
 }
 
-const server = only === 'parity' ? undefined : await serve();
+const server = only === 'styles' ? undefined : await serve();
 const jobs = [parity(), axes(), ...(server ? [behaviour(), pages()] : [])];
 const results = await Promise.allSettled(jobs);
 for (const r of results) console.log(r.status === 'fulfilled' ? `ok   ${r.value}` : `FAIL ${r.reason.message}`);

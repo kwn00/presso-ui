@@ -22,6 +22,7 @@ export const pairs = `
 <div class="ps" id="pairs" style="padding:24px;display:grid;gap:12px;justify-items:start">
   <button class="ps-btn ps-accent" data-a="accent">Save</button>
   <button class="cap cap-accent inline-flex h-key items-center px-[calc(var(--ps-u)*0.3)] font-presso text-(length:--ps-text) leading-[1.2] font-[650]" data-b="accent">Save</button>
+  <button class="ps-btn mt-6 mb-0 w-full rounded-none" id="override">Utilities win</button>
   <button class="ps-btn ps-solid" data-a="solid">Save</button>
   <button class="cap-solid cap inline-flex h-key items-center px-[calc(var(--ps-u)*0.3)] font-presso text-(length:--ps-text) leading-[1.2] font-[650]" data-b="solid">Save</button>
 </div>`;

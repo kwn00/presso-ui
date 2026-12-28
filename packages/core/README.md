@@ -21,6 +21,6 @@ toast('Saved', { action: { label: 'Undo', onClick: undo } })
 
 `@presso-ui/react`를 쓰면 자동으로 실행돼요.
 
-[Docs](https://presso-ui.vercel.app/en/start) · [문서](https://presso-ui.vercel.app/ko/start)
+[Docs](https://presso-ui.vercel.app/en/html) · [문서](https://presso-ui.vercel.app/ko/html)
 
 MIT

@@ -1,7 +1,7 @@
 {
   "name": "@presso-ui/react",
-  "version": "0.2.0",
-  "description": "Presso components for React.",
+  "version": "0.2.1",
+  "description": "Presso, a tactile design system for React.",
   "keywords": [
     "presso",
     "design-system",
@@ -37,8 +37,8 @@
     "build": "tsup src/index.tsx --format esm,cjs --dts --clean && node banner.mjs"
   },
   "dependencies": {
-    "@presso-ui/core": "^0.2.0",
-    "@presso-ui/tokens": "^0.2.0"
+    "@presso-ui/core": "^0.2.1",
+    "@presso-ui/tokens": "^0.2.1"
   },
   "peerDependencies": {
     "react": ">=18",

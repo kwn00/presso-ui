@@ -1,7 +1,7 @@
 {
   "name": "@presso-ui/css",
-  "version": "0.2.0",
-  "description": "Presso for plain CSS. One stylesheet, no build step.",
+  "version": "0.2.1",
+  "description": "The styles of the Presso design system, as one CSS file.",
   "keywords": [
     "presso",
     "design-system",
@@ -32,7 +32,7 @@
     "build": "node build.mjs"
   },
   "devDependencies": {
-    "@presso-ui/tokens": "0.2.0"
+    "@presso-ui/tokens": "0.2.1"
   },
   "files": [
     "dist"

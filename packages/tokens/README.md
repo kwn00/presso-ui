@@ -18,6 +18,6 @@ presses.bump          // { ms: 120, settle: 80, ease, path }
 checkTheme(myTheme)   // text pairs below WCAG AA
 ```
 
-[Docs](https://presso-ui.vercel.app/en/start) · [문서](https://presso-ui.vercel.app/ko/start)
+[Docs](https://presso-ui.vercel.app/en/foundation/color) · [문서](https://presso-ui.vercel.app/ko/foundation/color)
 
 MIT

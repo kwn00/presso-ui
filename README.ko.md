@@ -1,6 +1,6 @@
 # 프레소 · Presso
 
-**누르고 싶은 화면.** 순수 CSS, Tailwind CSS, React에서 똑같이 쓰는 디자인시스템이에요.
+**누르고 싶은 화면.** React용 디자인시스템이에요. 스타일은 CSS와 Tailwind CSS 중에서 골라요.
 
 [문서](https://presso-ui.vercel.app/ko) · [English](./README.md)
 
@@ -15,19 +15,29 @@
 
 상태도 높이로 말해요. 일하는 버튼은 끝날 때까지 내려가 있고, 고른 버튼은 다른 것을 고를 때까지 내려가 있어요.
 
-## 패키지
+## 설치
 
-| | |
-|---|---|
-| `@presso-ui/react` | React |
-| `@presso-ui/tailwind` | Tailwind CSS v4 |
-| `@presso-ui/css` | 순수 CSS |
-| `@presso-ui/core` | 꾹 누르기, 누름 반응, 소리, 알림 |
-| `@presso-ui/tokens` | 어떤 플랫폼에서나 쓰는 색과 크기 데이터 |
+컴포넌트는 똑같아요. 스타일만 프로젝트에 맞게 고르세요.
 
 ```sh
-npm i @presso-ui/react @presso-ui/css
+npm i @presso-ui/react @presso-ui/css        # CSS로 쓸 때
 ```
+
+```sh
+npm i @presso-ui/react @presso-ui/tailwind   # Tailwind CSS v4로 쓸 때
+```
+
+[설치](https://presso-ui.vercel.app/ko/react/install) · [Tailwind CSS](https://presso-ui.vercel.app/ko/react/tailwind) · [React 없이 쓰기](https://presso-ui.vercel.app/ko/html)
+
+## 패키지
+
+| | | |
+|---|---|---|
+| 플랫폼 | `@presso-ui/react` | React 컴포넌트 |
+| 스타일 (하나만) | `@presso-ui/css` | CSS |
+| | `@presso-ui/tailwind` | 같은 스타일에 유틸리티를 더한 Tailwind CSS v4용 |
+| 공통 | `@presso-ui/core` | 꾹 누르기, 누름 반응, 소리, 알림. 프레임워크가 필요 없어요 |
+| | `@presso-ui/tokens` | 색, 크기, 움직임 데이터 |
 
 ## AI와 함께 쓰기
 

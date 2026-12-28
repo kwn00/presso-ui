@@ -1,7 +1,7 @@
 {
   "name": "@presso-ui/tokens",
-  "version": "0.2.0",
-  "description": "Presso design tokens as plain data. No DOM, no CSS: usable from any platform.",
+  "version": "0.2.1",
+  "description": "Colours, sizes and motion of the Presso design system, as plain data.",
   "keywords": [
     "presso",
     "design-system",
