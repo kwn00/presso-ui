@@ -62,6 +62,11 @@ describe('pages', () => {
     expect(files.length).toBeGreaterThan(1);
     for (const code of files) expect(code, code.slice(0, 80)).toMatch(/^'use client'/);
   });
+  it('list props that come from a shared interface, and defaults', () => {
+    for (const name of ['ChoiceProps', 'ChipsProps', 'InputProps', 'SelectProps', 'SliderProps', 'StepperProps']) expect(propRows(name, 'en').map((row) => row.name), name).toEqual(expect.arrayContaining(['label', 'help', 'error']));
+    expect(propRows('StepperProps', 'en').find((row) => row.name === 'max')?.default).toBe('99');
+    expect(propRows('ToastOptions', 'en').find((row) => row.name === 'duration')?.default).toBe('4000');
+  });
   it('describe every prop in both languages', () => {
     for (const { props } of components) for (const name of props) for (const lang of langs) expect(propRows(name, lang).every((row) => row.doc)).toBe(true);
   });

@@ -302,6 +302,17 @@ describe('forms', () => {
     await user.click(screen.getByText('Oat'));
     expect(onChange).toHaveBeenCalledTimes(2);
   });
+  it('keep a new first value when they reset', async () => {
+    const draw = (first?: 'a' | 'b') => <form><Choice label="Milk" name="m" defaultValue={first} options={[{ value: 'a', label: 'Cow' }, { value: 'b', label: 'Oat' }]} /></form>;
+    const { container, rerender } = render(draw());
+    for (const reset of ['by script', 'by a server action, again']) {
+      await user.click(screen.getByText('Oat'));
+      rerender(draw('b'));
+      await act(async () => container.querySelector('form')!.reset());
+      await wait(10);
+      expect(screen.getByRole('radio', { name: 'Oat' }), reset).toBeChecked();
+    }
+  });
   it('are not given names nobody asked for', () => {
     const { container } = render(<form><Choice label="Milk" defaultValue="a" options={[{ value: 'a', label: 'Cow' }]} /></form>);
     expect([...new FormData(container.querySelector('form')!)]).toEqual([]);
@@ -500,9 +511,16 @@ describe('numbers', () => {
     await user.click(screen.getByRole('button', { name: 'Increase' }));
     expect(onChange).toHaveBeenLastCalledWith(0.3);
     await user.clear(box);
-    await user.type(box, '5{ArrowUp}');
+    await user.type(box, '5');
+    expect(onChange, 'a good number counts at once').toHaveBeenLastCalledWith(5);
+    await user.keyboard('{ArrowUp}');
     expect(box).toHaveValue('5.1');
-    expect(onChange).toHaveBeenCalledTimes(3);
+    await user.clear(box);
+    await user.type(box, '99');
+    expect(onChange, 'one that is out of range waits').toHaveBeenLastCalledWith(9);
+    await user.clear(box);
+    await user.tab();
+    expect(box, 'and an empty box goes back to what it was').toHaveValue('5.1');
   });
   it('starts inside its own limits', () => {
     render(<Stepper label="Cups" min={1} />);

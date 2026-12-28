@@ -61,14 +61,16 @@ function useChosen<T>(value: T | null | undefined, first: T | undefined) {
 
 /** Runs when the form around an element is reset, as native fields do by themselves. */
 function useReset(el: { current: Element | null }, reset: () => void) {
+  const [, redraw] = useState(0);
   const latest = useRef(reset);
-  latest.current = reset;
+  // Drawn again even if nothing changed here, because the browser has put its own first values into the fields.
+  latest.current = () => { reset(); redraw((n) => n + 1); };
   useEffect(() => {
     const onReset = (event: Event) => {
       const mine = el.current instanceof HTMLInputElement ? el.current.form : el.current?.closest('form');
       if (!mine || event.target !== mine) return;
       // The event comes before the reset, and can still be cancelled.
-      queueMicrotask(() => { if (!event.defaultPrevented) latest.current(); });
+      setTimeout(() => { if (!event.defaultPrevented) latest.current(); });
     };
     document.addEventListener('reset', onReset);
     return () => document.removeEventListener('reset', onReset);
@@ -690,9 +692,18 @@ export const Stepper = forwardRef<HTMLInputElement, StepperProps>(function Stepp
     setInner(fixed);
     if (fixed !== current) onChange?.(fixed);
   };
-  const typed = draft !== undefined && draft.trim() !== '' && Number.isFinite(Number(draft)) ? Number(draft) : undefined;
+  const read = (text = '') => (text.trim() !== '' && Number.isFinite(Number(text)) ? Number(text) : undefined);
+  const typed = read(draft);
+  const before = useRef(current);
+  // A good number counts at once. If it only did on leaving, an error could go, and move what is about to be pressed.
+  const type = (text: string) => {
+    if (draft === undefined) before.current = current;
+    setDraft(text);
+    const next = read(text);
+    if (next !== undefined && next >= min && next <= max) set(next);
+  };
   const commit = () => {
-    if (typed !== undefined) set(typed);
+    if (draft !== undefined) set(typed ?? before.current);
     setDraft(undefined);
   };
   /** One step up or down from what is in the box, without the dust of binary fractions. */
@@ -707,7 +718,7 @@ export const Stepper = forwardRef<HTMLInputElement, StepperProps>(function Stepp
       <input
         ref={ref} {...field.control} className="ps-input" role="spinbutton" name={name} inputMode={decimals(step) ? 'decimal' : 'numeric'}
         aria-label={label ? undefined : rest['aria-label']} aria-labelledby={label ? undefined : rest['aria-labelledby']} aria-valuenow={current} aria-valuemin={min} aria-valuemax={max}
-        disabled={disabled} value={draft ?? current} onChange={(event) => setDraft(event.target.value)} onBlur={commit}
+        disabled={disabled} value={draft ?? current} onChange={(event) => type(event.target.value)} onBlur={commit}
         onKeyDown={(event) => {
           if (event.key === 'Enter') commit();
           if (event.key === 'ArrowUp') { event.preventDefault(); nudge(1); }

@@ -162,6 +162,7 @@ export function SignUp({ send }: { send: (data: FormData) => void }) {
 }` },
       { h: ['직접 알려 주기', 'Saying it yourself'] },
       { p: ['서버가 돌려준 오류처럼 직접 정한 말은 `error`로 넘기세요. 그리고 `ref`로 첫 번째 잘못된 칸에 초점을 옮겨 주세요. `Choice`와 `Chips`의 `ref`는 고른 것을, 없으면 첫 번째를 가리켜요.', 'Pass words of your own, such as an error from the server, as `error`. Then use `ref` to move focus to the first field that needs fixing. The `ref` of `Choice` and `Chips` is the chosen option, or else the first.'] },
+      { p: ['서버 컴포넌트에서는 `error={error ?? null}`로 적어 주세요. 값이 없는 속성은 브라우저까지 전해지지 않아서, 오류가 나타날 때 칸이 새로 만들어져요.', 'In a server component, write `error={error ?? null}`. A prop without a value does not reach the browser, and the field would be built anew when the error appears.'] },
       { code: `<Choice
   ref={ship} label="«배송|Delivery»" name="ship" options={ships}
   error={errors.ship}
@@ -388,12 +389,16 @@ import '@presso-ui/css'` },
       { p: ['폼을 다듬었어요. 입력 컴포넌트가 모두 이름, 도움말, 오류를 같은 방법으로 받아요. 자세한 건 [Forms](react/forms)에 있어요.', 'This one is about forms. Every field now takes its label, help and error in the same way. See [Forms](react/forms).'] },
       { list: [
         ['달라짐: `Choice`, `Chips`, `Stepper`의 `label`이 화면에 보여요. 예전처럼 숨기려면 `aria-label`로 바꾸세요.', 'Changed: the `label` of `Choice`, `Chips` and `Stepper` is shown. To keep it out of sight as before, use `aria-label`.'],
+        ['달라짐: 이름이 보이면 `Input`처럼 바깥을 감싸는 요소가 생겨요. `className`이나 `style`로 `grid-column`, `margin`, `flex`를 주고 있었다면, 바깥에 요소를 하나 두고 거기로 옮겨 주세요.', 'Changed: with a visible label they sit inside a wrapper, as `Input` does. If you place one with `grid-column`, `margin` or `flex` through `className` or `style`, move that to an element of your own around it.'],
         ['`Checkbox`, `Choice`, `Chips`, `Slider`, `Stepper`가 `help`와 `error`를 받아요. `Slider`는 `label`도 받아요.', '`Checkbox`, `Choice`, `Chips`, `Slider` and `Stepper` take `help` and `error`. `Slider` takes a `label` too.'],
         ['`Choice`와 `Chips`에 `required`와 `disabled`가 생겼어요.', 'New: `required` and `disabled` on `Choice` and `Chips`.'],
         ['`Choice`, `Chips`, `Stepper`가 `ref`를 받아서, 오류가 난 곳으로 초점을 옮길 수 있어요.', '`Choice`, `Chips` and `Stepper` take a `ref`, so you can move focus to the one with an error.'],
         ['`Menu`의 항목에 `onHold`가 생겼어요. 목록 안에서도 지우기는 꾹 눌러야 해요.', 'New: `onHold` on the items of a `Menu`, so that deleting takes a hold there too.'],
         ['날짜, 시간, 파일 칸이 Presso답게 보여요.', 'Date, time and file fields look the part.'],
         ['표의 머리글을 `position: sticky`로 고정해도 아래 선이 남아 있어요.', 'The line under a table header stays when you make it `position: sticky`.'],
+        ['달라짐: 그래서 `Table`의 테두리를 더는 합치지 않아요. `tr`, `thead`, `tbody`, `tfoot`에 그은 선은 보이지 않으니 `th`와 `td`에 그어 주세요.', 'Changed: for that, `Table` no longer collapses its borders. Lines drawn on `tr`, `thead`, `tbody` or `tfoot` do not show, so draw them on `th` and `td`.'],
+        ['달라짐: `Stepper`에 숫자를 직접 쓰면 쓰는 동안 `onChange`가 불려요. 전에는 칸을 떠날 때 불렸어요.', 'Changed: typing a number into a `Stepper` calls `onChange` as you type. It used to wait until you left the field.'],
+        ['폼을 초기화한 뒤에도 `Choice`가 고른 것을 잃지 않아요. 서버 액션이 오류를 돌려줄 때 생기던 일이에요.', '`Choice` keeps what it should after a form resets, as happens when a server action returns errors.'],
         ['`toast`의 글자가 0.05초 뒤에 들어가요. 더 많은 스크린 리더가 읽게 하려는 거예요. 테스트에서 바로 찾고 있다면 기다려 주세요.', 'The words of a `toast` go in after 0.05 seconds, so that more screen readers read them. If a test looks for them at once, let it wait.'],
         ['달라짐: 칸이 든 `Stack`은 간격이 넓어졌어요. `Stepper`의 `id`는 입력칸에 붙어요.', 'Changed: a `Stack` of fields has wider gaps. The `id` of a `Stepper` goes on its input.'],
       ] },

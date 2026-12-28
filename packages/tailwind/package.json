@@ -1,6 +1,6 @@
 {
   "name": "@presso-ui/tailwind",
-  "version": "0.2.2",
+  "version": "0.3.0",
   "description": "The styles of the Presso design system for Tailwind CSS v4, with its colours and surfaces as utilities.",
   "keywords": [
     "presso",
@@ -33,7 +33,7 @@
     "tailwindcss": ">=4"
   },
   "devDependencies": {
-    "@presso-ui/css": "0.2.2"
+    "@presso-ui/css": "0.3.0"
   },
   "files": [
     "dist"

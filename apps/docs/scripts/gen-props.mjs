@@ -25,9 +25,10 @@ const visit = (node) => {
       })),
     };
   }
-  if (ts.isParameter(node) && ts.isObjectBindingPattern(node.name)) {
-    const call = node.parent.parent;
-    const type = node.type?.getText() ?? (ts.isCallExpression(call) ? call.typeArguments?.[1]?.getText() : undefined);
+  // Props are taken apart in the parameter, or in the first line as `const { … } = props`.
+  if ((ts.isParameter(node) || (ts.isVariableDeclaration(node) && node.initializer?.getText() === 'props')) && ts.isObjectBindingPattern(node.name)) {
+    const fn = ts.findAncestor(node, ts.isFunctionLike);
+    const type = (ts.isParameter(node) ? node : fn.parameters[0]).type?.getText() ?? (ts.isCallExpression(fn.parent) ? fn.parent.typeArguments?.[1]?.getText() : undefined);
     if (type) {
       const row = (defaults[type.replace(/<.*/, '')] ??= {});
       for (const el of node.name.elements) if (el.initializer) row[(el.propertyName ?? el.name).getText()] = el.initializer.getText();
@@ -37,10 +38,11 @@ const visit = (node) => {
 };
 files.forEach(visit);
 
+const inherited = (names) => names.flatMap((name) => (interfaces[name] ? [...interfaces[name].props, ...inherited(interfaces[name].bases)] : []));
 const out = {};
 for (const [name, { bases, props }] of Object.entries(interfaces)) {
   const spelled = (p) => ({ ...p, type: aliases[p.type] ?? p.type.replace(/Blend\['(\w+)'\]/g, (_, key) => blend[key]) });
-  const all = [...props, ...bases.flatMap((base) => interfaces[base]?.props ?? [])];
+  const all = [...props, ...inherited(bases)];
   out[name] = all.map(spelled).map((p) => ({ ...p, default: defaults[name]?.[p.name] }));
 }
 mkdirSync(new URL('../generated', import.meta.url), { recursive: true });

@@ -166,6 +166,22 @@ async function states() {
       if (width > 600) assert.equal(new Set(await p.locator('#header button').evaluateAll((all) => all.map((el) => el.offsetTop))).size, 1, `${sheet}: buttons in a header stack up`);
     }
 
+    // Chrome keeps the picker of a date at the right edge, and a disabled file button is flat.
+    p = await open('<input class="ps-input" type="date" aria-label="a" style="width:300px"><input class="ps-input" type="file" aria-label="b" disabled>');
+    const flat = await p.locator('[type=file]').evaluate((el) => getComputedStyle(el, '::file-selector-button').backgroundColor);
+    assert.equal(flat, 'rgba(0, 0, 0, 0)', `${sheet}: the button of a disabled file field looks raised`);
+    await p.addStyleTag({ content: '[type=date]::-webkit-calendar-picker-indicator{background:#f00;opacity:1}' });
+    const shot = (await p.locator('[type=date]').screenshot()).toString('base64');
+    const last = await p.evaluate(async (data) => {
+      const image = Object.assign(new Image(), { src: `data:image/png;base64,${data}` });
+      await image.decode();
+      const c = Object.assign(document.createElement('canvas'), { width: image.width, height: 1 }).getContext('2d');
+      c.drawImage(image, 0, -Math.round(image.height / 2));
+      const row = c.getImageData(0, 0, image.width, 1).data;
+      return Array.from({ length: image.width }, (_, x) => x).findLast((x) => row[x * 4] > 240 && row[x * 4 + 1] < 20) ?? 0;
+    }, shot);
+    assert(last > 260, `${sheet}: the picker of a date sits at ${last} of 300`);
+
     // A theme on <html> reaches the bottom of the page.
     p = await open('x');
     await p.evaluate(() => { document.documentElement.dataset.psTheme = 'roast'; document.body.removeAttribute('style'); });
@@ -303,6 +319,24 @@ async function react() {
       const [who, hidden] = await edge.evaluate(() => [document.activeElement.textContent, document.querySelector('.ps-dialog input').getBoundingClientRect().bottom > document.querySelector('.ps-dialog-actions').getBoundingClientRect().top]);
       assert.deepEqual([who, hidden], ['Edge', true], 'a field that starts out behind the buttons does not take the focus');
       assert.deepEqual(await (await open('both')).evaluate(() => [document.querySelectorAll('dialog')[1].scrollTop, document.activeElement.textContent]), [0, 'Inner'], 'a long dialog inside another opens at its title');
+    })(),
+    (async () => {
+      const p = await open('resetting');
+      await p.getByRole('radio', { name: 'A' }).check();
+      await p.getByRole('button', { name: 'Set', exact: true }).click();
+      await p.getByRole('button', { name: 'Reset', exact: true }).click();
+      await p.waitForTimeout(50);
+      assert.deepEqual(await p.getByRole('radio').evaluateAll((all) => all.map((el) => el.checked)), [false, true], 'a reset button brings back the first value');
+    })(),
+    (async () => {
+      const p = await open('moving');
+      await p.getByRole('spinbutton').fill('4');
+      const box = await p.getByRole('button', { name: 'Send' }).boundingBox();
+      await p.mouse.move(box.x + box.width / 2, box.y + box.height * 0.75);
+      await p.mouse.down();
+      await p.waitForTimeout(80);
+      await p.mouse.up();
+      assert.equal(await log(p), 'sent', 'a button does not move away while it is pressed');
     })(),
     (async () => {
       const p = await open('hoverrow');

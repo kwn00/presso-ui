@@ -1,7 +1,7 @@
 // Screens that only misbehave in a real browser. test/browser.mjs opens each one as #name.
 import { Suspense, lazy, useState } from 'react';
 import { createRoot } from 'react-dom/client';
-import { Button, Dialog, Input, Menu, Presso, Slider, Table, Tooltip, toast } from '@presso-ui/react';
+import { Button, Choice, Dialog, Input, Menu, Presso, Slider, Stack, Stepper, Table, Tooltip, toast } from '@presso-ui/react';
 
 const log: string[] = [];
 Object.assign(window, { log });
@@ -70,7 +70,24 @@ const manyItems = Array.from({ length: 40 }, (_, i) => ({ label: `Item ${i}`, on
 const three = <><Button>Save as a draft</Button><Button>Discard the changes</Button><Button tone="accent">Publish it now</Button></>;
 const lines = (n: number) => Array.from({ length: n }, (_, i) => <p key={i} style={{ margin: 0, height: 20 }}>Line {i}</p>);
 
+/** The first values change while the form is open. Then a real reset button is pressed. */
+function Resetting() {
+  const [first, setFirst] = useState<string>();
+  return (
+    <form>
+      <Choice label="Way" name="way" defaultValue={first} options={['a', 'b'].map((value) => ({ value, label: value.toUpperCase() }))} />
+      <Button onClick={() => setFirst('b')}>Set</Button><Button type="reset">Reset</Button>
+    </form>
+  );
+}
+/** Leaving a field takes its error away and moves what is below. */
+function Moving() {
+  const [bad, setBad] = useState(true);
+  return <form onSubmit={(e) => { e.preventDefault(); log.push('sent'); }}><Stack><Stepper label="Count" defaultValue={9} max={20} error={bad ? 'Too many' : undefined} onChange={(n) => setBad(n > 5)} /><Button type="submit">Send</Button></Stack></form>;
+}
+
 const screens = {
+  resetting: <Resetting />, moving: <Moving />,
   bare: <Dialog open onClose={() => {}} title="Remove Kim?" actions={<Button>Remove</Button>} />,
   form: <Dialog open onClose={() => {}} title="Form" actions={three}>{rows.map((i) => <div key={i} style={{ paddingBottom: 14 }}><Input label={`Field ${i}`} /></div>)}</Dialog>,
   edge: <Dialog open onClose={() => {}} title="Edge" actions={<Button>Send</Button>}>{lines(20)}<Input aria-label="Low" />{lines(8)}</Dialog>,
