@@ -186,6 +186,10 @@ console.log(checkTheme(mine)) // «[]이면 통과|[] means it passes»
     id: 'changes', section: 'more', name: ['바뀐 점', 'Changes'],
     about: ['버전마다 달라진 것을 적어요.', 'What is different in each version.'],
     blocks: [
+      { h: ['0.2.1', '0.2.1'] },
+      { list: [
+        ['고침: `<html>`에 적은 `height="low"`, `press="smooth"`, `density="compact"`가 무시되고 기본값으로 나오던 문제를 고쳤어요.', 'Fixed: `height="low"`, `press="smooth"` and `density="compact"` were ignored when set on `<html>`, and the default showed instead.'],
+      ] },
       { h: ['0.2.0', '0.2.0'] },
       { list: [
         ['새 부품: `Menu`, `Chips`, `Accordion`, `Callout`, `Skeleton`', 'New components: `Menu`, `Chips`, `Accordion`, `Callout`, `Skeleton`'],

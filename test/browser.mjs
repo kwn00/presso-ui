@@ -64,6 +64,35 @@ async function parity() {
   return `parity: ${count} comparisons match`;
 }
 
+/** Every value of every axis has to work on <html> and on an element inside, in both stylesheets. */
+async function axes() {
+  const { themes, presses, heights, densities } = await import('@presso-ui/tokens');
+  const px = (table, name) => Object.fromEntries(Object.entries(table).map(([key, row]) => [key, `${row[name]}px`]));
+  const expected = {
+    theme: ['--ps-ground', Object.fromEntries(Object.entries(themes).map(([key, theme]) => [key, theme.ground]))],
+    press: ['--ps-press-motion', Object.fromEntries(Object.keys(presses).map((key) => [key, `ps-${key}`]))],
+    height: ['--ps-h', px(heights, 'h')],
+    density: ['--ps-u', px(densities, 'u')],
+  };
+  let count = 0;
+  for (const sheet of ['css', 'tailwind']) {
+    const p = await browser.newPage();
+    await p.goto(`file://${join(tmp, sheet)}.html`);
+    for (const [axis, [variable, values]] of Object.entries(expected)) for (const [value, want] of Object.entries(values)) for (const where of ['html', '#all']) {
+      const got = await p.evaluate(([axis, value, variable, where]) => {
+        const el = document.querySelector(where);
+        el.setAttribute(`data-ps-${axis}`, value);
+        const result = getComputedStyle(el).getPropertyValue(variable).trim();
+        el.removeAttribute(`data-ps-${axis}`);
+        return result;
+      }, [axis, value, variable, where]);
+      assert.equal(got, want, `${sheet}: ${axis}="${value}" on ${where}`);
+      count++;
+    }
+  }
+  return `axes: ${count} values apply on <html> and inside`;
+}
+
 const port = 4310;
 const base = `http://localhost:${port}`;
 async function serve() {
@@ -163,7 +192,7 @@ async function behaviour() {
 }
 
 const server = only === 'parity' ? undefined : await serve();
-const jobs = [parity(), ...(server ? [behaviour(), pages()] : [])];
+const jobs = [parity(), axes(), ...(server ? [behaviour(), pages()] : [])];
 const results = await Promise.allSettled(jobs);
 for (const r of results) console.log(r.status === 'fulfilled' ? `ok   ${r.value}` : `FAIL ${r.reason.message}`);
 await browser.close();

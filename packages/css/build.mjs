@@ -15,8 +15,11 @@ const pressFrames = Object.entries(presses).map(([name, p]) =>
   `@keyframes ps-${name}{${p.path.map(([time, depth]) => `${time * 100}%{transform:translateY(calc(var(--_h) * ${depth}))}`).join('')}}`).join('\n');
 const font = '"Pretendard Variable",Pretendard,system-ui,-apple-system,"Segoe UI","Apple SD Gothic Neo","Noto Sans KR",sans-serif';
 const themeVars = Object.fromEntries(Object.entries(themes).map(([k, t]) => [k, themeToVars(t)]));
-const axis = (name, table, fallback) => Object.entries(table)
-  .map(([key, vars]) => `${key === fallback ? ':root,' : ''}[data-ps-${name}="${key}"]{${decl(vars)}}`).join('\n');
+// The default has no specificity. A plain :root ties with [data-ps-*] on <html>, and would beat any value written before it.
+const axis = (name, table, fallback) => [
+  `:where(:root){${decl(table[fallback])}}`,
+  ...Object.entries(table).map(([key, vars]) => `[data-ps-${name}="${key}"]{${decl(vars)}}`),
+].join('\n');
 
 const tokens = [
   `:root{--ps-font:${font}}`,
