@@ -14,9 +14,9 @@ concurrency:
   cancel-in-progress: true
 
 jobs:
-  test:
+  unit:
     runs-on: ubuntu-latest
-    timeout-minutes: 15
+    timeout-minutes: 10
     steps:
       - uses: actions/checkout@v7
       - uses: actions/setup-node@v7
@@ -24,24 +24,36 @@ jobs:
           node-version: 24
           cache: npm
       - run: npm ci
-      # Builds the packages, the props and the docs. The type check needs all three.
-      - run: npm run docs
+      - run: npm run build
       - run: npm run check
       - run: npm test
-      - run: npx playwright install --with-deps chromium webkit
+
+  browser:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    strategy:
+      fail-fast: false
+      matrix:
+        # WebKit is what Safari runs on, also on iPhones.
+        browser: [chromium, webkit, firefox]
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+          cache: npm
+      - run: npm ci
+      # Builds the packages, the props and the docs.
+      - run: npm run docs
+      - run: npx playwright install --with-deps ${{ matrix.browser }}
       - run: npm run test:browser
         env:
+          BROWSER: ${{ matrix.browser }}
           SHOTS: ${{ runner.temp }}/shots
-      # Safari's engine. It runs even if Chromium found something, to see both at once.
-      - if: success() || failure()
-        run: npm run test:browser
-        env:
-          BROWSER: webkit
-          SHOTS: ${{ runner.temp }}/shots/webkit
       - if: failure()
         uses: actions/upload-artifact@v7
         with:
-          name: screenshots
+          name: screenshots-${{ matrix.browser }}
           path: ${{ runner.temp }}/shots
           retention-days: 7
           if-no-files-found: ignore

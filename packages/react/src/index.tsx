@@ -929,6 +929,16 @@ function fitActions(el: HTMLDialogElement) {
   actions.toggleAttribute('data-ps-loose', actions.offsetHeight > el.clientHeight / 2);
 }
 
+/** Safari brings a focused field into the window, but leaves it behind the actions. */
+function uncover(el: HTMLDialogElement, target: Element) {
+  const actions = actionsOf(el);
+  if (!actions || actions.hasAttribute('data-ps-loose') || actions.contains(target) || target.closest('dialog') !== el || !target.matches(':focus-visible')) return;
+  const { top, bottom } = target.getBoundingClientRect();
+  const under = bottom + 26 - actions.getBoundingClientRect().top;
+  // Something taller than the room there is shows its beginning.
+  if (under > 0) el.scrollTop += Math.min(under, Math.max(0, top - el.getBoundingClientRect().top - 26));
+}
+
 /** The last one shown is on top. React runs the effects of a dialog inside this one first, so show that again. */
 function showOnTop(el: HTMLDialogElement) {
   el.showModal();
@@ -953,7 +963,7 @@ function showOnTop(el: HTMLDialogElement) {
   });
 }
 export const Dialog = forwardRef<HTMLDialogElement, DialogProps>(function Dialog(
-  { open, onClose, title, actions, dismissible = true, sheet, children, className, onCancel, onPointerDown, onClick, onKeyDown, ...rest }, ref,
+  { open, onClose, title, actions, dismissible = true, sheet, children, className, onCancel, onPointerDown, onClick, onKeyDown, onFocus, ...rest }, ref,
 ) {
   const own = useRef<HTMLDialogElement | null>(null);
   const id = useId();
@@ -1000,6 +1010,10 @@ export const Dialog = forwardRef<HTMLDialogElement, DialogProps>(function Dialog
       ref={useRefs(own, ref)} className={cx('ps-dialog', sheet && 'ps-sheet', className)} aria-labelledby={`${id}-title`} aria-describedby={typeof children === 'string' ? `${id}-body` : undefined}
       {...rest}
       {...(dismissible ? {} : { closedby: 'none' })}
+      onFocus={(event) => {
+        onFocus?.(event);
+        uncover(event.currentTarget, event.target);
+      }}
       onKeyDown={(event) => {
         onKeyDown?.(event);
         // Browsers let a page refuse Escape only a few times.
