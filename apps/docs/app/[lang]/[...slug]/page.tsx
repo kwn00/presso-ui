@@ -5,7 +5,7 @@ import { Code } from '../../../components/code';
 import { Demo } from '../../../components/demo';
 import { Inline } from '../../../components/inline';
 import { Widget } from '../../../components/widgets';
-import { components, findPage, importsFor, pages, propRows, repo } from '../../../content';
+import { findPage, importsFor, pages, propRows, repo } from '../../../content';
 import { langs, pick, say, type Block, type ComponentDoc, type Lang } from '../../../content/types';
 
 type Params = { params: Promise<{ lang: Lang; slug: string[] }> };
@@ -31,14 +31,6 @@ function GuideBlock({ block, lang }: { block: Block; lang: Lang }) {
   if ('list' in block) return <ul className="list">{block.list.map((item, i) => <li key={i}><Inline lang={lang} text={say(item, lang)} /></li>)}</ul>;
   if ('widget' in block) return <Widget name={block.widget} lang={lang} />;
   if ('props' in block) return <PropTable name={block.props} lang={lang} />;
-  if ('markup' in block) return (
-    <>{components.map((doc) => (
-      <section key={doc.id} id={doc.id}>
-        <h3>{say(doc.name, lang)} <Link className="ps-link" href={`/${lang}/components/${doc.id}`}>{lang === 'ko' ? '가이드' : 'Guide'}<span className="ps-sr">: {say(doc.name, lang)}</span></Link></h3>
-        {doc.examples.map((example) => <Code key={example.id} lang={lang} code={pick(example.html, lang)} />)}
-      </section>
-    ))}</>
-  );
   return (
     <div className="scroll" tabIndex={0} role="group" aria-label={lang === 'ko' ? '표' : 'Table'}><table className="ps-table">
       <thead><tr>{block.table.head.map((head, i) => <th key={i}>{say(head, lang)}</th>)}</tr></thead>
@@ -64,7 +56,6 @@ function Platforms({ doc, view, lang }: { doc: ComponentDoc; view: 'guide' | 're
     <nav className="platforms ps-row" aria-label={lang === 'ko' ? '이 부품의 문서' : 'About this component'}>
       <Link className="ps-btn" href={`/${lang}/components/${doc.id}`} aria-current={view === 'guide' ? 'page' : undefined}>{lang === 'ko' ? '가이드' : 'Guide'}</Link>
       <Link className="ps-btn" href={`/${lang}/react/components/${doc.id}`} aria-current={view === 'react' ? 'page' : undefined}>React</Link>
-      <Link className="ps-btn" href={`/${lang}/html#${doc.id}`}>HTML</Link>
     </nav>
   );
 }

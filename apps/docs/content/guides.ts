@@ -236,36 +236,6 @@ import '@presso-ui/css'` },
     ],
   },
   {
-    id: 'html', section: 'html', group: start, name: ['HTML에서 쓰기', 'Using it in HTML'],
-    about: ['React를 쓰지 않는 곳에서는 클래스를 직접 붙여요.', 'Where there is no React, add the classes yourself.'],
-    blocks: [
-      { h: ['불러오기', 'Load it'] },
-      { p: ['빌드 도구가 없어도 돼요. 파일 하나를 불러오고 `<body>`에 `ps`를 붙이세요.', 'No build tool needed. Load one file and put `ps` on `<body>`.'] },
-      { code: `<!doctype html>
-<html lang="«ko|en»" data-ps-theme="auto" data-ps-press="bump" data-ps-height="mid" data-ps-density="regular">
-  <head>
-    <meta charset="utf-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1">
-    <title>«내 페이지|My page»</title>
-    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@presso-ui/css@0.2/dist/presso.css">
-  </head>
-  <body class="ps">
-    <button class="ps-btn ps-accent">«저장|Save»</button>
-  </body>
-</html>` },
-      { h: ['움직이게 하기', 'Make it move'] },
-      { p: ['꾹 누르기, 슬라이더의 값, 수량 버튼, 알림, 소리는 `@presso-ui/core`가 맡아요. 메뉴와 탭처럼 여닫는 동작은 직접 넣어야 해요.', '`@presso-ui/core` takes care of hold, slider values, stepper buttons, toasts and sound. Opening and closing, as in menus and tabs, is up to you.'] },
-      { code: `<script type="module">
-  import { startPresso, toast } from 'https://cdn.jsdelivr.net/npm/@presso-ui/core@0.2/dist/index.js'
-  startPresso()
-</script>` },
-      { p: ['번들러가 있으면 `npm i @presso-ui/core`로 설치하고, 주소 대신 `@presso-ui/core`에서 불러오세요. 아래 예시도 마찬가지예요.', 'With a bundler, run `npm i @presso-ui/core` and import from `@presso-ui/core` instead of the address. The same goes for the samples below.'] },
-      { h: ['부품별 마크업', 'Markup by component'] },
-      { p: ['언제 쓰는지는 부품마다 있는 가이드를 보세요.', 'For when to use each one, see its guide.'] },
-      { markup: true },
-    ],
-  },
-  {
     id: 'ai', section: 'ai', group: ['AI', 'AI'], name: ['AI와 함께 쓰기', 'Using it with AI'],
     about: ['Claude Code, Cursor, Codex 같은 도구가 프레소를 제대로 쓰게 해요.', 'Helps Claude Code, Cursor, Codex and others use Presso well.'],
     blocks: [

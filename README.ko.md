@@ -27,7 +27,7 @@ npm i @presso-ui/react @presso-ui/css        # CSS로 쓸 때
 npm i @presso-ui/react @presso-ui/tailwind   # Tailwind CSS v4로 쓸 때
 ```
 
-[설치](https://presso-ui.vercel.app/ko/react/install) · [Tailwind CSS](https://presso-ui.vercel.app/ko/react/tailwind) · [React 없이 쓰기](https://presso-ui.vercel.app/ko/html)
+[설치](https://presso-ui.vercel.app/ko/react/install) · [Tailwind CSS](https://presso-ui.vercel.app/ko/react/tailwind)
 
 ## 패키지
 

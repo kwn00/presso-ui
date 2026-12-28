@@ -14,10 +14,10 @@ export const groups: Record<ComponentDoc['group'], Words> = {
 };
 
 /**
- * Foundation and Components hold on every platform. React and HTML say how to do it there.
+ * Foundation and Components hold on every platform. React says how to do it there.
  * A new platform, such as Lynx, gets a section of its own next to them.
  */
-export type SectionId = 'foundation' | 'components' | 'react' | 'html' | 'ai';
+export type SectionId = 'foundation' | 'components' | 'react' | 'ai';
 export interface Page {
   path: string;
   section: SectionId;
@@ -40,13 +40,12 @@ export const pages: Page[] = [
   ...guidePages('react', (id) => !isChanges(id)),
   ...byGroup.map((doc): Page => ({ path: `react/components/${doc.id}`, section: 'react', group: ['부품', 'Components'], name: doc.name, about: doc.about, component: { doc, view: 'react' } })),
   ...guidePages('react', isChanges),
-  ...guidePages('html'),
   ...guidePages('ai'),
 ];
 export const findPage = (slug: string[]) => pages.find((page) => page.path === slug.join('/'));
 
 export const sections: { id: SectionId; name: Words; first: string }[] = ([
-  ['foundation', ['기초', 'Foundation']], ['components', ['부품', 'Components']], ['react', ['React', 'React']], ['html', ['HTML', 'HTML']], ['ai', ['AI', 'AI']],
+  ['foundation', ['기초', 'Foundation']], ['components', ['부품', 'Components']], ['react', ['React', 'React']], ['ai', ['AI', 'AI']],
 ] as [SectionId, Words][]).map(([id, name]) => ({ id, name, first: pages.find((p) => p.section === id)!.path }));
 
 export interface PropRow { name: string; type: string; required: boolean; default?: string; doc: string }
@@ -72,10 +71,6 @@ const guess = (code: string) => (/^npm |^npx /.test(code) ? 'sh' : /^(@import|@l
 /** Links in the content are written from the language root: `[theming](react/theming)`. */
 const absolute = (text: string, lang: Lang) => text.replace(/\]\((?!https?:)([^)]+)\)/g, (_, to: string) => `](${site}${to.startsWith('/') ? to : `/${lang}/${to}.md`})`);
 
-function markupText(lang: Lang) {
-  return byGroup.map((doc) => [`### ${say(doc.name, lang)}`, ...doc.examples.flatMap((e) => [e.title && doc.examples.length > 1 ? say(e.title, lang) : '', fence(pick(e.html, lang), /^import/.test(e.html) ? 'js' : 'html')])].filter(Boolean).join('\n\n')).join('\n\n');
-}
-
 function propsText(name: string, lang: Lang) {
   const t = (ko: string, en: string) => (lang === 'ko' ? ko : en);
   return table([t('이름', 'Name'), t('타입', 'Type'), t('기본값', 'Default'), t('설명', 'Description')],
@@ -96,7 +91,6 @@ function blockText(block: Block, lang: Lang): string {
   if ('code' in block) return fence(pick(block.code, lang), guess(block.code));
   if ('list' in block) return block.list.map((item) => `- ${absolute(say(item, lang), lang)}`).join('\n');
   if ('table' in block) return table(block.table.head.map((h) => say(h, lang)), block.table.rows.map((row) => row.map((c) => absolute(say(c, lang), lang))));
-  if ('markup' in block) return markupText(lang);
   if ('props' in block) return `### ${block.props}\n\n${propsText(block.props, lang)}`;
   if (block.widget === 'colors') return colorsText(lang);
   return '';
@@ -111,7 +105,7 @@ export function pageText(page: Page, lang: Lang): string {
     const { doc, view } = page.component;
     if (view === 'guide') {
       parts.push(`## ${t('이럴 때 쓰세요', 'Do')}`, list(doc.use), `## ${t('이러지 마세요', 'Don’t')}`, list(doc.avoid), `## ${t('접근성', 'Accessibility')}`, list(doc.access),
-        `## ${t('만드는 방법', 'How to build it')}`, `- [React](${site}/${lang}/react/components/${doc.id}.md)\n- [HTML](${site}/${lang}/html.md)`);
+        `## ${t('만드는 방법', 'How to build it')}`, `- [React](${site}/${lang}/react/components/${doc.id}.md)`);
     } else {
       parts.push(t(`언제 쓰는지는 [가이드](${site}/${lang}/components/${doc.id}.md)에 있어요.`, `For when to use it, see the [guide](${site}/${lang}/components/${doc.id}.md).`));
       const names = [...new Set(doc.examples.flatMap((e) => importsFor(e.react)))];
@@ -134,7 +128,6 @@ export function indexText(lang: Lang): string {
     foundation: t('플랫폼과 상관없는 규칙.', 'Rules that hold on every platform.'),
     components: t('부품마다 언제 쓰고 언제 쓰지 않는지. 코드는 없어요.', 'When to use each component and when not to. No code here.'),
     react: t('설치, 스타일링, 부품의 코드와 속성.', 'Installation, styling, and the code and props of each component.'),
-    html: t('React를 쓰지 않는 곳에서 쓰는 마크업.', 'Markup for places without React.'),
     ai: t('스킬과 AI용 문서.', 'The skill, and docs for models.'),
   };
   return `# ${t('프레소', 'Presso')}

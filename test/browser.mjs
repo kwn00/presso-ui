@@ -174,7 +174,34 @@ const looks = [
   { width: 390, locale: 'ko', blend: { theme: 'matcha', density: 'roomy' } },
 ];
 /** Every page, each in one of the looks, so that all of them get used many times. */
+/** Runs in the page. A word that does not fit is cut in two without any overflow to notice, so look for it. */
+function layout() {
+  const broken = [];
+  const range = document.createRange();
+  const walk = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT);
+  for (let node = walk.nextNode(); node; node = walk.nextNode()) {
+    if (!node.parentElement.checkVisibility() || node.parentElement.closest('pre, code, script, style, .ps-sr')) continue;
+    for (const word of node.data.matchAll(/[\p{L}\p{N}]{2,}/gu)) {
+      range.setStart(node, word.index);
+      range.setEnd(node, word.index + word[0].length);
+      if (new Set([...range.getClientRects()].map((r) => Math.round(r.top))).size > 1) broken.push(word[0]);
+    }
+  }
+  // The sidebar may be longer than the window. Nothing else on a page should scroll up and down by itself.
+  const bars = [...document.querySelectorAll('body *:not(.side, textarea)')]
+    .filter((el) => /auto|scroll/.test(getComputedStyle(el).overflowY) && el.scrollHeight > el.clientHeight && el.checkVisibility())
+    .map((el) => `${el.tagName.toLowerCase()} “${el.textContent.trim().slice(0, 30)}”`);
+  // The page clips what sticks out, so it never scrolls sideways. Things can still be cut off at its edge.
+  const inside = (el) => { for (let up = el.parentElement; up; up = up.parentElement) if (/auto|scroll/.test(getComputedStyle(up).overflowX)) return true; return false; };
+  const cut = [...document.querySelectorAll('a, button, h1, h2, h3, p, li, label, input, pre')]
+    .filter((el) => el.checkVisibility() && el.getBoundingClientRect().right > document.documentElement.clientWidth + 1 && !inside(el))
+    .map((el) => `${el.tagName.toLowerCase()} “${el.textContent.trim().slice(0, 30)}”`);
+  return { scroll: document.documentElement.scrollWidth, broken, bars, cut };
+}
+
 async function pages() {
+  // Headless browsers hide scrollbars, but a Mac with a mouse shows them, and they take up room.
+  const browser = await chromium.launch({ ignoreDefaultArgs: ['--hide-scrollbars'] });
   const index = await (await fetch(`${base}/llms.txt`)).text();
   const paths = ['', ...[...index.matchAll(/\/en\/([\w/-]+)\.md/g)].map((m) => `/${m[1]}`)];
   assert(paths.length > 50, `only ${paths.length} pages in llms.txt`);
@@ -189,8 +216,15 @@ async function pages() {
       p.on('pageerror', (e) => problems.push(`${name}: ${e.message.slice(0, 300)}`));
       p.on('console', (m) => ['error', 'warning'].includes(m.type()) && problems.push(`${name}: ${m.text().slice(0, 300)}`));
       await p.goto(`${base}/${job.locale}${job.path}`, { waitUntil: 'networkidle' });
-      const scroll = await p.evaluate(() => document.documentElement.scrollWidth);
-      if (scroll > job.width) problems.push(`${name}: scrolls sideways to ${scroll}`);
+      for (const width of [320, 1440, 1920, job.width]) {
+        await p.setViewportSize({ width, height: 850 });
+        const at = `/${job.locale}${job.path} ${width}`;
+        const { scroll, broken, bars, cut } = await p.evaluate(layout);
+        if (scroll > width) problems.push(`${at}: scrolls sideways to ${scroll}`);
+        if (cut.length) problems.push(`${at}: cut off at the edge: ${cut.join(', ')}`);
+        if (bars.length) problems.push(`${at}: needless vertical scrollbar on ${bars.join(', ')}`);
+        if (broken.length) problems.push(`${at}: broken in the middle of ${broken.join(', ')}`);
+      }
       if ((await p.locator('body').innerText()).includes('undefined')) problems.push(`${name}: shows the word undefined`);
       await p.addScriptTag({ path: require.resolve('axe-core') });
       const { violations } = await p.evaluate(() => axe.run());
@@ -199,6 +233,7 @@ async function pages() {
       await ctx.close();
     }
   }));
+  await browser.close();
   assert.deepEqual([...new Set(problems)], []);
   return `docs: ${paths.length} pages, no errors, axe clean`;
 }

@@ -9,8 +9,6 @@ export interface Example {
   title?: Words;
   text?: Words;
   react: string;
-  /** Markup for people who do not use React. */
-  html: string;
 }
 
 export interface ComponentDoc {
@@ -36,14 +34,13 @@ export type Block =
   | { list: Words[] }
   | { table: { head: Words[]; rows: (string | Words)[][] } }
   | { widget: 'blend' | 'rules' | 'heights' | 'colors' }
-  | { markup: true }
   /** The prop table of an interface in packages/react. */
   | { props: string };
 
 export interface Guide {
   id: string;
   /** The first part of the address, and which sidebar it sits in. */
-  section: 'foundation' | 'react' | 'html' | 'ai';
+  section: 'foundation' | 'react' | 'ai';
   group: Words;
   name: Words;
   about: Words;

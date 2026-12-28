@@ -27,7 +27,7 @@ npm i @presso-ui/react @presso-ui/css        # with plain CSS
 npm i @presso-ui/react @presso-ui/tailwind   # with Tailwind CSS v4
 ```
 
-[Installation](https://presso-ui.vercel.app/en/react/install) · [Tailwind CSS](https://presso-ui.vercel.app/en/react/tailwind) · [Without React](https://presso-ui.vercel.app/en/html)
+[Installation](https://presso-ui.vercel.app/en/react/install) · [Tailwind CSS](https://presso-ui.vercel.app/en/react/tailwind)
 
 ## Packages
 
