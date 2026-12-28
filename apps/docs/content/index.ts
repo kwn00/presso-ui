@@ -44,9 +44,10 @@ export const pages: Page[] = [
 ];
 export const findPage = (slug: string[]) => pages.find((page) => page.path === slug.join('/'));
 
-export const sections: { id: SectionId; name: Words; first: string }[] = ([
-  ['foundation', ['기초', 'Foundation']], ['components', ['부품', 'Components']], ['react', ['React', 'React']], ['ai', ['AI', 'AI']],
-] as [SectionId, Words][]).map(([id, name]) => ({ id, name, first: pages.find((p) => p.section === id)!.path }));
+/** The tabs at the top. Their names are in English in both languages. */
+export const sections: { id: SectionId; name: string; first: string }[] = ([
+  ['foundation', 'Foundation'], ['components', 'Components'], ['react', 'React'], ['ai', 'AI'],
+] as [SectionId, string][]).map(([id, name]) => ({ id, name, first: pages.find((p) => p.section === id)!.path }));
 
 export interface PropRow { name: string; type: string; required: boolean; default?: string; doc: string }
 export function propRows(name: string, lang: Lang): PropRow[] {
@@ -136,7 +137,7 @@ export function indexText(lang: Lang): string {
 
 ${t('설치', 'Install')}: \`npm i @presso-ui/react @presso-ui/css\`. ${t('Tailwind CSS를 쓰면', 'With Tailwind CSS')}: \`npm i @presso-ui/react @presso-ui/tailwind\`. ${t('저장소', 'Source')}: ${repo}
 
-${sections.map(({ id, name }) => `## ${say(name, lang)}\n\n${about[id]}\n\n${pages.filter((p) => p.section === id).map((p) => `- [${say(p.name, lang)}](${site}/${lang}/${p.path}.md): ${say(p.about, lang)}`).join('\n')}`).join('\n\n')}
+${sections.map(({ id, name }) => `## ${name}\n\n${about[id]}\n\n${pages.filter((p) => p.section === id).map((p) => `- [${say(p.name, lang)}](${site}/${lang}/${p.path}.md): ${say(p.about, lang)}`).join('\n')}`).join('\n\n')}
 
 ## ${t('다른 언어', 'Other languages')}
 

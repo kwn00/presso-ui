@@ -32,7 +32,7 @@ export function Shell({ lang, nav, repo, children }: { lang: Lang; nav: NavSecti
       <header className="top w">
         <Link className="mark" href={`/${lang}`}>{t('프레소', 'Presso')}</Link>
         <nav aria-label={t('주요 메뉴', 'Main')}>
-          {nav.map((s) => <Link key={s.id} href={`/${lang}/${s.first}`} aria-current={s === section ? 'true' : undefined}>{s.name}</Link>)}
+          {nav.map((s) => <Link key={s.id} href={`/${lang}/${s.first}`} lang="en" aria-current={s === section ? 'true' : undefined}>{s.name}</Link>)}
           <a href={repo}>GitHub</a>
         </nav>
         <div className="lang" role="group" aria-label="Language / 언어">

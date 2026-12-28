@@ -39,7 +39,7 @@ export default async function Layout({ children, params }: { children: ReactNode
       const last = groups.at(-1)?.name === group ? groups.at(-1)! : groups[groups.push({ name: group, items: [] }) - 1]!;
       last.items.push({ path: page.path, name: say(page.name, lang) });
     }
-    return { id, name: say(name, lang), first, groups };
+    return { id, name, first, groups };
   });
   return (
     <html lang={lang} data-ps-theme="auto" suppressHydrationWarning>
