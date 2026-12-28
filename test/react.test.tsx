@@ -3,7 +3,7 @@ import userEvent from '@testing-library/user-event';
 import { StrictMode, useState } from 'react';
 import { renderToString } from 'react-dom/server';
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { Button, Calendar, Checkbox, Choice, Dialog, Input, Presso, Progress, Slider, Stepper, Switch, Tabs, toast } from '@presso/react';
+import { Button, Calendar, Checkbox, Choice, Dialog, Input, Presso, Progress, Slider, Stepper, Switch, Tabs, toast } from '@presso-ui/react';
 
 const user = userEvent.setup();
 const wait = (ms: number) => act(() => new Promise((done) => setTimeout(done, ms)));

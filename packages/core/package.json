@@ -1,5 +1,5 @@
 {
-  "name": "@presso/core",
+  "name": "@presso-ui/core",
   "version": "0.1.0",
   "description": "Presso behaviour for the browser: hold to confirm, press feedback and sound. No framework.",
   "keywords": [

@@ -1,11 +1,11 @@
-# @presso/css
+# @presso-ui/css
 
 Presso for plain CSS. One stylesheet, no build step.
 
 순수 CSS용 프레소예요. 파일 하나로 끝나고 빌드가 필요 없어요.
 
 ```sh
-npm i @presso/css
+npm i @presso-ui/css
 ```
 
 ```html
@@ -20,6 +20,6 @@ Everything sits in `@layer presso`, so any rule of yours outside a layer wins. T
 
 모든 규칙은 `@layer presso` 안에 있어서, 레이어 밖에 쓴 규칙이 항상 이겨요. 초기화 CSS도 마찬가지라서 `* { … }` 같은 규칙은 `presso`보다 앞선 레이어에 넣어 주세요.
 
-Hold, sounds, toasts and the slider's number need [`@presso/core`](../core).
+Hold, sounds, toasts and the slider's number need [`@presso-ui/core`](../core).
 
 MIT

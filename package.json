@@ -1,5 +1,5 @@
 {
-  "name": "presso-monorepo",
+  "name": "presso-ui",
   "private": true,
   "type": "module",
   "license": "MIT",
@@ -8,7 +8,7 @@
     "apps/*"
   ],
   "scripts": {
-    "build": "npm run build -w @presso/tokens && npm run build -w @presso/css && npm run build -w @presso/tailwind && npm run build -w @presso/core && npm run build -w @presso/react",
+    "build": "npm run build -w @presso-ui/tokens && npm run build -w @presso-ui/css && npm run build -w @presso-ui/tailwind && npm run build -w @presso-ui/core && npm run build -w @presso-ui/react",
     "check": "tsc --noEmit -p .",
     "test": "vitest run",
     "test:browser": "node test/browser.mjs",

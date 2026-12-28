@@ -3,13 +3,13 @@ import {
   type ButtonHTMLAttributes, type ComponentPropsWithoutRef, type CSSProperties, type HTMLAttributes,
   type InputHTMLAttributes, type KeyboardEvent, type ReactElement, type ReactNode, type SelectHTMLAttributes, type TextareaHTMLAttributes,
 } from 'react';
-import { HOLD_EVENT, setSound, startPresso } from '@presso/core';
-import { defaultBlend, themeToVars, type Blend, type ThemeColors } from '@presso/tokens';
+import { HOLD_EVENT, setSound, startPresso } from '@presso-ui/core';
+import { defaultBlend, themeToVars, type Blend, type ThemeColors } from '@presso-ui/tokens';
 import { words, type Locale } from './words';
 import { IconAlert, IconChevron, IconDown, IconMinus, IconPlus, IconSpinner } from './icons';
 
-export { toast, type ToastOptions } from '@presso/core';
-export { themes, checkTheme, contrast, blendToString, parseBlend, defaultBlend, type Blend, type ThemeColors, type ThemeName } from '@presso/tokens';
+export { toast, type ToastOptions } from '@presso-ui/core';
+export { themes, checkTheme, contrast, blendToString, parseBlend, defaultBlend, type Blend, type ThemeColors, type ThemeName } from '@presso-ui/tokens';
 export * from './icons';
 export type { Locale };
 

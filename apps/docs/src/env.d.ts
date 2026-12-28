@@ -1,1 +1,1 @@
-declare module '*.css'; declare module '@presso/css';
+declare module '*.css'; declare module '@presso-ui/css';

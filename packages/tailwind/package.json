@@ -1,5 +1,5 @@
 {
-  "name": "@presso/tailwind",
+  "name": "@presso-ui/tailwind",
   "version": "0.1.0",
   "description": "Presso for Tailwind CSS v4: utilities, theme colours and components.",
   "keywords": [
@@ -26,7 +26,7 @@
     "tailwindcss": ">=4"
   },
   "devDependencies": {
-    "@presso/css": "0.1.0"
+    "@presso-ui/css": "0.1.0"
   },
   "files": [
     "dist"

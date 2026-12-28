@@ -17,14 +17,14 @@ State is height, too: a busy button stays down until its work is done, and a cho
 
 | | |
 |---|---|
-| `@presso/react` | React |
-| `@presso/tailwind` | Tailwind CSS v4 |
-| `@presso/css` | Plain CSS |
-| `@presso/core` | Hold, press feedback, sound, toasts |
-| `@presso/tokens` | Colours and sizes as data, for any platform |
+| `@presso-ui/react` | React |
+| `@presso-ui/tailwind` | Tailwind CSS v4 |
+| `@presso-ui/css` | Plain CSS |
+| `@presso-ui/core` | Hold, press feedback, sound, toasts |
+| `@presso-ui/tokens` | Colours and sizes as data, for any platform |
 
 ```sh
-npm i @presso/react @presso/css
+npm i @presso-ui/react @presso-ui/css
 ```
 
 ## Blends
@@ -48,6 +48,6 @@ npm run docs           # build the docs
 npm run test:browser   # needs Playwright: compares CSS with Tailwind, and runs axe on the docs
 ```
 
-The surfaces live once, in `packages/css/src/primitives.css`. Both stylesheets are built from it. A new platform package starts from `@presso/tokens`.
+The surfaces live once, in `packages/css/src/primitives.css`. Both stylesheets are built from it. A new platform package starts from `@presso-ui/tokens`.
 
 MIT

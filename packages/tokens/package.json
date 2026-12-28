@@ -1,5 +1,5 @@
 {
-  "name": "@presso/tokens",
+  "name": "@presso-ui/tokens",
   "version": "0.1.0",
   "description": "Presso design tokens as plain data. No DOM, no CSS: usable from any platform.",
   "keywords": [

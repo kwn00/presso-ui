@@ -1,6 +1,6 @@
 import { mkdirSync, writeFileSync } from 'node:fs';
 import { createRequire } from 'node:module';
-const { tokens, components, motion, blocks, colors } = createRequire(import.meta.url)('@presso/css/source');
+const { tokens, components, motion, blocks, colors } = createRequire(import.meta.url)('@presso-ui/css/source');
 
 const css = `/*! Presso for Tailwind CSS v4 | MIT */
 @layer theme {
@@ -23,4 +23,4 @@ ${blocks.map((b) => `@utility ${b.name} {\n${b.body}}`).join('\n')}
 `;
 mkdirSync(new URL('./dist/', import.meta.url), { recursive: true });
 writeFileSync(new URL('./dist/presso.css', import.meta.url), css);
-console.log(`@presso/tailwind ${(css.length / 1024).toFixed(1)} kB before Tailwind trims it`);
+console.log(`@presso-ui/tailwind ${(css.length / 1024).toFixed(1)} kB before Tailwind trims it`);

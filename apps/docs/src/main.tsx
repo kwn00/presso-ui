@@ -3,8 +3,8 @@ import { createRoot } from 'react-dom/client';
 import {
   Button, Calendar, Checkbox, Choice, Dialog, IconBold, IconImage, IconLink, IconList, IconSearch, Input, Presso, Progress, Row, Select, Slider, Stack,
   Stepper, Switch, Table, Tabs, Tag, Tooltip, blendToString, contrast, parseBlend, themes, toast, type Blend, type Locale, type ThemeColors,
-} from '@presso/react';
-import '@presso/css';
+} from '@presso-ui/react';
+import '@presso-ui/css';
 import './docs.css';
 import { pick, samples, type Flavor } from './samples';
 
@@ -165,9 +165,9 @@ function App() {
         <main>
         <section className="sec"><h2>{t('쓰는 방식에 맞게 골라 담기', 'Take only what you need')}</h2>
           <div className="way">
-            <div><h3>CSS</h3><pre>{`npm i @presso/css\n\nimport '@presso/css'\n\n<html data-ps-theme="${blend.theme}"\n  data-ps-press="${blend.press}"\n  data-ps-height="${blend.height}"\n  data-ps-density="${blend.density}">`}</pre><p>{t('빌드 없이 파일 하나로 써요. 꾹 누르기, 소리, 알림이 필요하면 @presso/core를 더하세요.', 'One file, no build step. Add @presso/core for hold, sound and toasts.')}</p></div>
-            <div><h3>Tailwind</h3><pre>{`npm i @presso/tailwind\n\n@import "tailwindcss";\n@import "@presso/tailwind";\n\n<button class="cap cap-accent\n  h-key px-4 font-semibold">`}</pre><p>{t('Tailwind CSS v4용이에요. cap과 well을 다른 유틸리티와 섞어 쓰세요.', 'For Tailwind CSS v4. Mix cap and well with any other utility.')}</p></div>
-            <div><h3>React</h3><pre>{`npm i @presso/react @presso/css\n\nimport { Presso, Button }\n  from '@presso/react'\nimport '@presso/css'\n\n<Presso theme="${blend.theme}"\n  press="${blend.press}">`}</pre><p>{t('React 18부터 써요. Tailwind를 쓰면 CSS 대신 @presso/tailwind를 불러오세요.', 'React 18 and up. With Tailwind, load @presso/tailwind instead of the CSS.')}</p></div>
+            <div><h3>CSS</h3><pre>{`npm i @presso-ui/css\n\nimport '@presso-ui/css'\n\n<html data-ps-theme="${blend.theme}"\n  data-ps-press="${blend.press}"\n  data-ps-height="${blend.height}"\n  data-ps-density="${blend.density}">`}</pre><p>{t('빌드 없이 파일 하나로 써요. 꾹 누르기, 소리, 알림이 필요하면 @presso-ui/core를 더하세요.', 'One file, no build step. Add @presso-ui/core for hold, sound and toasts.')}</p></div>
+            <div><h3>Tailwind</h3><pre>{`npm i @presso-ui/tailwind\n\n@import "tailwindcss";\n@import "@presso-ui/tailwind";\n\n<button class="cap cap-accent\n  h-key px-4 font-semibold">`}</pre><p>{t('Tailwind CSS v4용이에요. cap과 well을 다른 유틸리티와 섞어 쓰세요.', 'For Tailwind CSS v4. Mix cap and well with any other utility.')}</p></div>
+            <div><h3>React</h3><pre>{`npm i @presso-ui/react @presso-ui/css\n\nimport { Presso, Button }\n  from '@presso-ui/react'\nimport '@presso-ui/css'\n\n<Presso theme="${blend.theme}"\n  press="${blend.press}">`}</pre><p>{t('React 18부터 써요. Tailwind를 쓰면 CSS 대신 @presso-ui/tailwind를 불러오세요.', 'React 18 and up. With Tailwind, load @presso-ui/tailwind instead of the CSS.')}</p></div>
           </div></section>
 
         <section className="sec"><h2>{t('규칙 네 가지', 'Four rules')}</h2><div className="law">

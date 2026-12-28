@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { blendToString, checkTheme, contrast, defaultBlend, parseBlend, themes, themeToVars } from '@presso/tokens';
+import { blendToString, checkTheme, contrast, defaultBlend, parseBlend, themes, themeToVars } from '@presso-ui/tokens';
 
 describe('themes', () => {
   it.each(Object.entries(themes))('%s passes WCAG AA for every text pair', (_, theme) => {

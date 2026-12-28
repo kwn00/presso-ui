@@ -1,16 +1,16 @@
-# @presso/tailwind
+# @presso-ui/tailwind
 
 Presso for Tailwind CSS v4.
 
 Tailwind CSS v4용 프레소예요.
 
 ```sh
-npm i @presso/tailwind
+npm i @presso-ui/tailwind
 ```
 
 ```css
 @import "tailwindcss";
-@import "@presso/tailwind";
+@import "@presso-ui/tailwind";
 ```
 
 ```html
@@ -25,8 +25,8 @@ npm i @presso/tailwind
 | Sizes | `h-key` `gap-gap` `rounded-key` |
 | Variants | `pressed:` `latched:` |
 
-All `ps-*` classes from `@presso/css` are included, so do not load both.
+All `ps-*` classes from `@presso-ui/css` are included, so do not load both.
 
-`@presso/css`의 `ps-*` 클래스도 모두 들어 있으니 둘을 함께 불러오지 마세요.
+`@presso-ui/css`의 `ps-*` 클래스도 모두 들어 있으니 둘을 함께 불러오지 마세요.
 
 MIT

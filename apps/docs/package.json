@@ -7,10 +7,10 @@
     "build": "vite build"
   },
   "dependencies": {
-    "@presso/tokens": "0.1.0",
-    "@presso/css": "0.1.0",
-    "@presso/tailwind": "0.1.0",
-    "@presso/core": "0.1.0",
-    "@presso/react": "0.1.0"
+    "@presso-ui/tokens": "0.1.0",
+    "@presso-ui/css": "0.1.0",
+    "@presso-ui/tailwind": "0.1.0",
+    "@presso-ui/core": "0.1.0",
+    "@presso-ui/react": "0.1.0"
   }
 }

@@ -17,7 +17,7 @@ if (shots) mkdirSync(shots, { recursive: true });
 
 const page = (css) => `<!doctype html><html lang="en"><meta charset="utf-8"><title>t</title><style>${css}</style><body style="margin:0">${markup}${pairs}</body></html>`;
 writeFileSync(join(tmp, 'markup.html'), markup + pairs);
-writeFileSync(join(tmp, 'in.css'), '@import "tailwindcss" source(none);\n@source "./markup.html";\n@import "@presso/tailwind";');
+writeFileSync(join(tmp, 'in.css'), '@import "tailwindcss" source(none);\n@source "./markup.html";\n@import "@presso-ui/tailwind";');
 execFileSync(join(root, 'node_modules/.bin/tailwindcss'), ['-i', join(tmp, 'in.css'), '-o', join(tmp, 'out.css')], { cwd: root, stdio: 'pipe' });
 writeFileSync(join(tmp, 'css.html'), page(readFileSync(join(root, 'packages/css/dist/presso.css'), 'utf8')));
 writeFileSync(join(tmp, 'tailwind.html'), page(readFileSync(join(tmp, 'out.css'), 'utf8')));

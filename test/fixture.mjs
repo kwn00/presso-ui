@@ -1,4 +1,4 @@
-// The same markup is styled once by @presso/css and once by @presso/tailwind.
+// The same markup is styled once by @presso-ui/css and once by @presso-ui/tailwind.
 export const markup = `
 <div class="ps" id="all" style="box-sizing:border-box;width:640px;padding:24px;display:grid;gap:14px">
   <div class="ps-row"><button class="ps-btn">Plain</button><button class="ps-btn ps-accent ps-wide">Accent <small class="ps-hint">Enter</small></button></div>

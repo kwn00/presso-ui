@@ -36,7 +36,7 @@ export const samples: Sample[] = [
     ...same(`<button class="ps-btn ps-hold" id="remove"><span>«꾹 눌러 지우기|Hold to delete»</span></button>
 
 <script type="module">
-  import { startPresso, HOLD_EVENT } from '@presso/core'
+  import { startPresso, HOLD_EVENT } from '@presso-ui/core'
   startPresso()
   remove.addEventListener(HOLD_EVENT, () => { /* «지우기|delete» */ })
 </script>`),
@@ -116,7 +116,7 @@ export const samples: Sample[] = [
   <input type="range" value="40" aria-label="«음량|Volume»">
   <output class="ps-cap" aria-hidden="true">40</output>
 </div>
-<!-- «@presso/core의 startPresso()가 값을 맞춰 줘요|startPresso() from @presso/core keeps the value in step» -->`),
+<!-- «@presso-ui/core의 startPresso()가 값을 맞춰 줘요|startPresso() from @presso-ui/core keeps the value in step» -->`),
     react: `<Slider aria-label="«음량|Volume»" defaultValue={40} />`,
   },
   {
@@ -178,10 +178,10 @@ export const samples: Sample[] = [
   },
   {
     id: 'toast', name: ['알림', 'Toast'], about: ['한 번에 하나만 보여요. 되돌리기를 함께 넣을 수 있습니다.', 'One at a time. It can carry an undo.'],
-    ...same(`import { toast } from '@presso/core'
+    ...same(`import { toast } from '@presso-ui/core'
 
 toast('«저장했어요|Saved»', { action: { label: '«되돌리기|Undo»', onClick: undo } })`),
-    react: `import { toast } from '@presso/react'
+    react: `import { toast } from '@presso-ui/react'
 
 toast('«저장했어요|Saved»', { action: { label: '«되돌리기|Undo»', onClick: undo } })`,
   },

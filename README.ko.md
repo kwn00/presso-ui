@@ -17,14 +17,14 @@
 
 | | |
 |---|---|
-| `@presso/react` | React |
-| `@presso/tailwind` | Tailwind CSS v4 |
-| `@presso/css` | 순수 CSS |
-| `@presso/core` | 꾹 누르기, 누름 반응, 소리, 알림 |
-| `@presso/tokens` | 어떤 플랫폼에서나 쓰는 색과 크기 데이터 |
+| `@presso-ui/react` | React |
+| `@presso-ui/tailwind` | Tailwind CSS v4 |
+| `@presso-ui/css` | 순수 CSS |
+| `@presso-ui/core` | 꾹 누르기, 누름 반응, 소리, 알림 |
+| `@presso-ui/tokens` | 어떤 플랫폼에서나 쓰는 색과 크기 데이터 |
 
 ```sh
-npm i @presso/react @presso/css
+npm i @presso-ui/react @presso-ui/css
 ```
 
 ## 블렌드

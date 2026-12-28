@@ -1,8 +1,8 @@
 // Builds dist/presso.css, and dist/source.json: the same parts, unminified,
-// which @presso/tailwind reads so that the two packages cannot drift apart.
+// which @presso-ui/tailwind reads so that the two packages cannot drift apart.
 import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { transform } from 'lightningcss';
-import { themes, heights, densities, themeToVars } from '@presso/tokens';
+import { themes, heights, densities, themeToVars } from '@presso-ui/tokens';
 
 const read = (name) => readFileSync(new URL(`./src/${name}`, import.meta.url), 'utf8');
 const decl = (vars) => Object.entries(vars).map(([k, v]) => `${k}:${v}`).join(';');
@@ -51,4 +51,4 @@ const { code } = transform({
 });
 out('presso.css', `/*! Presso | MIT */\n${code}`);
 out('source.json', JSON.stringify({ tokens, components, motion, blocks, colors: Object.keys(themeVars.steel).filter((k) => k.startsWith('--ps-')) }));
-console.log(`@presso/css ${(code.length / 1024).toFixed(1)} kB`);
+console.log(`@presso-ui/css ${(code.length / 1024).toFixed(1)} kB`);
