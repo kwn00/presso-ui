@@ -1003,8 +1003,10 @@ function showOnTop(el: HTMLDialogElement) {
   el.scrollTop = 0;
   const focused = document.activeElement;
   const inEdge = [headOf(el), actionsOf(el)].some((edge) => edge?.contains(focused) && !edge.hasAttribute('data-ps-loose'));
-  const far = () => el.contains(focused) && !inEdge && focused!.getBoundingClientRect().bottom > roomIn(el).bottom;
-  if (focused === el ? exit : focused !== title && (touch || far())) startAtTitle(el);
+  const far = () => !inEdge && focused!.getBoundingClientRect().bottom > roomIn(el).bottom;
+  // Safari may find nothing to focus in a dialog inside another, and leave the focus outside.
+  const inside = el.contains(focused) && focused !== el;
+  if (inside ? focused !== title && (touch || far()) : exit || focused !== el) startAtTitle(el);
   el.querySelectorAll<HTMLDialogElement>('dialog.ps-dialog[open]').forEach((inner) => {
     if (inner.parentElement?.closest('dialog') !== el) return;
     inner.close();

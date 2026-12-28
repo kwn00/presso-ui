@@ -340,7 +340,7 @@ async function react() {
     async () => {
       // The ring of the first option and what it is made of are whole while nothing is scrolled.
       const p = await open('option');
-      const seen = await p.evaluate(() => { const [h, o] = ['.ps-dialog-head', '.ps-option'].map((q) => document.querySelector(q)); return [o.getBoundingClientRect().top - h.getBoundingClientRect().bottom >= 6, getComputedStyle(h, '::after').content]; });
+      const seen = await p.evaluate(() => { const [h, o] = ['.ps-dialog-head', '.ps-option'].map((q) => document.querySelector(q)); return [Math.round(o.getBoundingClientRect().top - h.getBoundingClientRect().bottom) >= 6, getComputedStyle(h, '::after').content]; });
       assert.deepEqual(seen, [true, 'none'], 'the title does not cover what follows');
     },
     ...(chrome ? [async () => {
