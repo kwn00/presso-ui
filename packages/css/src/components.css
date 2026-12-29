@@ -223,7 +223,7 @@ textarea.ps-input { height: auto; min-height: calc(var(--ps-u) * 2.1); padding-b
 
 /* A way out beside the title, which stays in sight however far one reads. */
 .ps-dialog-head {
-  --_t: var(--ps-top, 26px); position: sticky; top: calc(var(--_t) * -1); z-index: 1; display: flex; align-items: flex-start; justify-content: space-between; gap: 12px;
+  --_t: var(--ps-top, 26px); position: sticky; top: calc(var(--_t) * -1); z-index: 3; display: flex; align-items: flex-start; justify-content: space-between; gap: 12px;
   margin-top: calc(var(--_t) * -1); padding-top: max(var(--_t) - 12px, 4px); background-color: inherit;
 }
 /* Above the fade, focus ring included. */
@@ -234,9 +234,10 @@ textarea.ps-input { height: auto; min-height: calc(var(--ps-u) * 2.1); padding-b
 .ps-dialog-head[data-ps-loose] { position: relative; top: auto; }
 .ps-dialog-head[data-ps-loose]::after { content: none !important; }
 
-/* The actions stay within reach however long the dialog is, and the text fades out behind them. */
+/* The actions stay within reach however long the dialog is, and the text fades out behind them.
+   Above the invisible inputs of switches, checkboxes and sliders, which would take their presses. */
 .ps-dialog-actions {
-  --_b: var(--ps-bottom, 14px); position: sticky; bottom: calc(var(--_b) * -1); z-index: 1; max-width: none;
+  --_b: var(--ps-bottom, 14px); position: sticky; bottom: calc(var(--_b) * -1); z-index: 3; max-width: none;
   margin: 0 0 calc(var(--_b) * -1); padding: 0 0 var(--_b); background-color: inherit;
 }
 .ps-dialog-body + .ps-dialog-actions::before { content: ""; position: absolute; inset: -16px 0 auto; height: 16px; background-color: inherit; -webkit-mask: linear-gradient(transparent, #000); mask: linear-gradient(transparent, #000); pointer-events: none; }

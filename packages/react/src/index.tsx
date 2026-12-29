@@ -291,7 +291,8 @@ function warnUnnamed(name: string, props: { label?: ReactNode; 'aria-label'?: st
 /** React only calls focus(), which does nothing in a dialog that is still closed. The attribute tells the dialog. */
 function useAutoFocus<T extends HTMLElement>(autoFocus: boolean | undefined) {
   const own = useRef<T | null>(null);
-  useBrowserLayoutEffect(() => { own.current?.toggleAttribute('autofocus', Boolean(autoFocus)); }, [autoFocus]);
+  // Nowhere else, where the browser would take it up again whenever the field moves.
+  useBrowserLayoutEffect(() => { if (own.current?.closest('dialog')) own.current.toggleAttribute('autofocus', Boolean(autoFocus)); }, [autoFocus]);
   return own;
 }
 
@@ -986,7 +987,7 @@ function showOnTop(el: HTMLDialogElement) {
   title?.removeAttribute('tabindex');
   // Focus on a text field brings up the keyboard of a phone, over what people came to see. This has to be settled
   // before: a field that has the focus for a moment and loses it would complain that it is empty.
-  const asked = [...el.querySelectorAll('[autofocus]')].some((field) => field.closest('dialog') === el);
+  const asked = [...el.querySelectorAll('[autofocus]:not(:disabled)')].some((field) => field.closest('dialog') === el);
   const touch = !asked && Boolean(window.matchMedia?.('(pointer: coarse)').matches);
   if (touch && title) {
     title.tabIndex = -1;
@@ -1006,7 +1007,8 @@ function showOnTop(el: HTMLDialogElement) {
   const far = () => !inEdge && focused!.getBoundingClientRect().bottom > roomIn(el).bottom;
   // Safari may find nothing to focus in a dialog inside another, and leave the focus outside.
   const inside = el.contains(focused) && focused !== el;
-  if (inside ? focused !== title && (touch || far()) : exit || focused !== el) startAtTitle(el);
+  if (inside ? focused !== title && (touch || (!asked && far())) : exit || focused !== el) startAtTitle(el);
+  else if (inside && asked && far()) focused!.scrollIntoView({ block: 'nearest' });
   el.querySelectorAll<HTMLDialogElement>('dialog.ps-dialog[open]').forEach((inner) => {
     if (inner.parentElement?.closest('dialog') !== el) return;
     inner.close();
@@ -1045,7 +1047,7 @@ export const Dialog = forwardRef<HTMLDialogElement, DialogProps>(function Dialog
     const el = own.current;
     if (!open || !el || typeof ResizeObserver === 'undefined') return;
     const edges = [headOf(el), actionsOf(el)].filter((edge) => edge !== null);
-    if (!edges.length) return;
+    if (!edges.length) return fitEdges(el);
     const watch = new ResizeObserver(() => fitEdges(el));
     for (const each of [el, ...edges]) watch.observe(each);
     return () => watch.disconnect();

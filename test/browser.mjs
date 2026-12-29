@@ -311,6 +311,26 @@ async function react() {
       assert.equal(await log(p), 'close,under,under', 'and a later one in the same place too');
     },
     async () => {
+      // What scrolls under the edges has invisible inputs of its own.
+      const p = await open('switches');
+      const [close, save] = [await middle(p.getByRole('button', { name: 'Close' })), await middle(p.getByRole('button', { name: 'Save' }))];
+      const hit = await p.evaluate(async ([close, save]) => {
+        const d = document.querySelector('dialog'), wrong = [];
+        for (let y = 0; y < 400; y += 9) {
+          d.scrollTop = y;
+          await new Promise((done) => requestAnimationFrame(done));
+          for (const [x, at] of [close, save, [close[0] + 14, close[1] + 14]]) if (!document.elementFromPoint(x, at).closest('.ps-btn')) wrong.push(y);
+        }
+        return wrong;
+      }, [close, save]);
+      assert.deepEqual(hit, [], 'the buttons at the edges take their own presses');
+    },
+    async () => {
+      const p = await open('asksfar');
+      const seen = await p.evaluate(() => { const [f, a] = [document.activeElement, document.querySelector('.ps-dialog-actions')]; return [f.labels?.[0]?.textContent, f.getBoundingClientRect().bottom <= a.getBoundingClientRect().top]; });
+      assert.deepEqual(seen, ['Second', true], 'a field that asks for the focus gets it, and shows, wherever it is');
+    },
+    async () => {
       const p = await open('native');
       const at = await middle(p.getByRole('button', { name: 'OK' }));
       await p.mouse.click(...at);
@@ -361,6 +381,16 @@ async function react() {
       await finger('touchEnd', []);
       await p.touchscreen.tap(80, 500);
       await until(() => log(p), 'close,under', 'a swipe that starts there costs nobody a press');
+    }, async () => {
+      const p = await open('vanishing', { viewport: { width: 390, height: 700 }, ...phone });
+      await p.evaluate(() => { document.addEventListener('click', (event) => window.log.push(event.target.tagName)); });
+      const cdp = await p.context().newCDPSession(p);
+      const [x, y] = await middle(p.getByRole('button', { name: 'Hold to delete' }));
+      await cdp.send('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: [{ x, y }] });
+      await p.waitForTimeout(260);
+      await cdp.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] });
+      await p.waitForTimeout(200);
+      assert.deepEqual([await modals(p), await log(p)], [0, ''], 'a finger that is lifted after the dialog went presses nothing');
     }] : []),
     async () => {
       const p = await open('draft');
@@ -375,22 +405,20 @@ async function react() {
       const button = p.getByRole('button', { name: 'Add' });
       await button.click();
       await p.getByRole('button', { name: 'Undo' }).waitFor();
-      await p.waitForTimeout(300);
-      const seen = await p.evaluate(() => {
+      // It moves in, so ask until it rests.
+      await until(() => p.evaluate(() => {
         const [t, a] = ['.ps-toast', '.ps-dialog-actions > .ps-btn'].map((q) => document.querySelector(q).getBoundingClientRect());
-        return { apart: t.bottom <= a.top || t.top >= a.bottom, inside: t.top >= 0 && t.bottom <= innerHeight };
-      });
-      assert.deepEqual(seen, { apart: true, inside: true }, `${name} at ${width}x${height}: the toast leaves the buttons free`);
+        return `${t.bottom <= a.top || t.top >= a.bottom ? 'apart' : 'over them'}, ${t.top >= 0 && t.bottom <= innerHeight ? 'inside' : 'cut off'}`;
+      }), 'apart, inside', `${name} at ${width}x${height}: the toast leaves the buttons free`);
       await p.getByRole('button', { name: 'Undo' }).click();
       assert.equal(await log(p), 'undone');
     }),
     ...['grows', 'rises'].map((name) => async () => {
       const p = await open(name, { viewport: { width: 420, height: 600 } });
       const apart = () => p.evaluate(() => { const [t, a] = ['.ps-toast', '.ps-dialog-actions'].map((q) => document.querySelector(q)?.getBoundingClientRect()); return Boolean(t && a) && (t.bottom <= a.top || t.top >= a.bottom); });
-      await p.waitForTimeout(400);
-      if (name === 'rises') assert.equal(await apart(), true, 'the toast leaves the buttons of a rising sheet free');
-      await p.waitForTimeout(400);
-      assert.equal(await apart(), true, `${name}: the toast makes way when the dialog changes`);
+      if (name === 'rises') await until(apart, true, 'the toast leaves the buttons of a rising sheet free');
+      await p.waitForTimeout(700);
+      await until(apart, true, `${name}: the toast makes way when the dialog changes`);
     }),
     ...(chrome ? [async () => {
       const first = (p) => p.evaluate(() => document.activeElement.labels?.[0]?.textContent || document.activeElement.textContent || document.activeElement.ariaLabel);

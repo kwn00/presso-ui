@@ -1,7 +1,7 @@
 // Screens that only misbehave in a real browser. test/browser.mjs opens each one as #name.
-import { Suspense, lazy, useEffect, useState, type ReactNode } from 'react';
+import { Suspense, lazy, useEffect, useState } from 'react';
 import { createRoot } from 'react-dom/client';
-import { Button, Choice, Dialog, Input, Menu, Presso, Slider, Stack, Stepper, Table, Tooltip, toast } from '@presso-ui/react';
+import { Button, Choice, Dialog, Input, Menu, Presso, Slider, Stack, Stepper, Switch, Table, Tooltip, toast, type DialogProps } from '@presso-ui/react';
 
 const log: string[] = [];
 Object.assign(window, { log });
@@ -32,12 +32,12 @@ function Vanishing() {
 }
 
 /** A dialog over a page where everything can be pressed. */
-function Over({ dismissible, actions, children }: { dismissible?: boolean | 'escape'; actions?: ReactNode; children: ReactNode }) {
+function Over({ children, ...rest }: Pick<DialogProps, 'dismissible' | 'actions' | 'closeButton' | 'children'>) {
   const [open, setOpen] = useState(true);
   return (
     <>
       <button style={{ position: 'fixed', inset: 0 }} onClick={() => log.push('under')} onDoubleClick={() => log.push('twice')}>Under</button>
-      <Dialog open={open} dismissible={dismissible} onClose={() => { log.push('close'); setOpen(false); }} title="Terms" actions={actions}>{children}</Dialog>
+      <Dialog open={open} onClose={() => { log.push('close'); setOpen(false); }} title="Terms" {...rest}>{children}</Dialog>
     </>
   );
 }
@@ -151,8 +151,10 @@ const screens = {
   terms: <Over>{lines(60)}</Over>,
   draft: <Over dismissible="escape" actions={<Button>Save</Button>}><Input label="Name" /></Over>,
   adding: <Over actions={<Button tone="accent" onClick={add}>Add</Button>}>{lines(60)}</Over>,
+  switches: <Over actions={<Button onClick={() => log.push('save')}>Save</Button>} closeButton>{rows.concat(rows).map((_, i) => <div key={i} style={{ display: 'flex', justifyContent: 'space-between', padding: '6px 0' }}><span>Row {i}</span><Switch aria-label={`Row ${i}`} onChange={() => log.push('switched')} /></div>)}</Over>,
   native: <Over><form method="dialog"><Button type="submit">OK</Button></form></Over>,
   slow: <Slow />, wizard: <Wizard />, grows: <Changing />, rises: <Changing sheet />, opener: <Opener />,
+  asksfar: <Dialog open onClose={() => {}} title="Code" actions={<Button>Send</Button>}>{lines(50)}<Input label="Second" autoFocus /></Dialog>,
   asks: <Dialog open onClose={() => {}} title="Code"><Input label="First" /><Input label="Second" autoFocus /></Dialog>,
   hears: <Dialog open onClose={() => {}} title="Name"><Input label="First" {...heard} /></Dialog>,
   option: <Dialog open onClose={() => {}} title="Pick"><Choice aria-label="Pick" direction="stack" options={[{ value: 'a', label: 'A' }]} /></Dialog>,

@@ -393,6 +393,7 @@ import '@presso-ui/css'` },
         ['달라짐: 휴대폰처럼 손가락으로 쓰는 화면에서는 `Dialog`가 제목부터 시작해요. 열자마자 키보드가 올라오지 않아요. 바로 써야 하는 칸에는 `autoFocus`를 켜세요.', 'Changed: on touch screens a `Dialog` starts at its title, so no keyboard comes up as it opens. Set `autoFocus` on a field that people should type in at once.'],
         ['확인창, 메뉴, 알림을 빠르게 두 번 눌러 닫아도, 그 밑에 있던 것이 눌리지 않아요.', 'A double press that closes a dialog, a menu or a toast no longer presses what was underneath.'],
         ['알림이 확인창의 버튼을 가리지 않고 그 위로 올라가요.', 'A toast no longer covers the buttons of a dialog, but goes above them.'],
+        ['긴 확인창을 스크롤해도 아래 버튼 대신 그 밑의 `Slider`, `Switch`, `Checkbox`가 눌리지 않아요.', 'In a long dialog that is scrolled, the `Slider`, `Switch` or `Checkbox` under the buttons no longer takes their presses.'],
       ] },
       { h: ['0.3.1', '0.3.1'] },
       { list: [

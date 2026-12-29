@@ -93,10 +93,13 @@ function currentRoot(): Element {
   return own ?? all.find((el) => el.getClientRects().length > 0) ?? all[0] ?? document.body;
 }
 
-/** The longest pause within a double press, and how far apart its two halves may land. */
-const [PAUSE, NEAR] = [500, 40];
+/** The longest pause within a double press, and how far apart its two halves may land. A mouse stays where it is. */
+const PAUSE = 500;
+const near = (event: MouseEvent) => ((event as PointerEvent).pointerType === 'mouse' ? 10 : 40);
 /** What lies over the page and may go when it is pressed. */
 const LAYER = '.ps-dialog, .ps-menu-list, .ps-toast';
+/** The last press on one of them. Kept here, because the page that comes next may bring a Presso root of its own. */
+let last: { layer: Element; x: number; y: number; at: number } | undefined;
 const isGone = (layer: Element) => !layer.isConnected || (layer.localName === 'dialog' && !(layer as HTMLDialogElement).open);
 
 /** How far a finger or a mouse may stray from a hold button before it counts as letting go. */
@@ -113,16 +116,18 @@ function listen(doc: Document) {
   // People press twice. If the first press closed a dialog, the second would land on whatever was underneath.
   // Only one that follows at once in the same place is dropped, so nobody has to wait. By the clock of the
   // events, because a busy page hears of them late.
-  let last: { layer: Element; x: number; y: number; at: number } | undefined;
   let dropping = false;
+  let from: Element | null | undefined;
   const guard = (event: MouseEvent) => {
     if (event.type === 'pointerdown') {
       dropping = last !== undefined && event.isTrusted && event.button === 0 && event.timeStamp - last.at <= PAUSE
-        && Math.hypot(event.clientX - last.x, event.clientY - last.y) <= NEAR && isGone(last.layer);
+        && Math.hypot(event.clientX - last.x, event.clientY - last.y) <= near(event) && isGone(last.layer);
+      from = target(event)?.closest(LAYER);
     }
-    // What belongs to a dropped press goes with it.
+    // What belongs to a dropped press goes with it. So does the end of a press whose layer went while the finger was down.
+    const orphan = event.type === 'click' && from && isGone(from) && !(event.target instanceof Node && from.contains(event.target));
     // A click without a count comes from a key or a screen reader.
-    if (!dropping || !event.isTrusted || (event.type === 'click' && event.detail === 0)) return;
+    if (!(dropping || orphan) || !event.isTrusted || (event.type === 'click' && event.detail === 0)) return;
     event.preventDefault();
     event.stopImmediatePropagation();
   };
@@ -597,7 +602,11 @@ export function toast(message: string, { duration = 4000, action }: ToastOptions
       if (modal?.isConnected && modal.open) return;
       // There may be another dialog underneath the one that went.
       modal = openModal() as HTMLDialogElement | undefined;
-      if (!modal) moved?.disconnect();
+      if (!modal) {
+        moved?.disconnect();
+        cancelAnimationFrame(watching);
+        el.style.bottom = '';
+      }
       el.style.animation = 'none';
       show(modal ?? currentRoot());
     });

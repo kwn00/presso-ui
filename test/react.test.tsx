@@ -663,6 +663,11 @@ describe('Dialog, a way out', () => {
     render(<Dialog open onClose={() => {}} title="Hi" {...props} />);
     expect(screen.queryByRole('button', { name: 'Close' })).toBeNull();
   });
+  it('marks a field with autoFocus for the dialog, and only there', () => {
+    render(<><Input aria-label="In a page" autoFocus /><Dialog open onClose={() => {}} title="Hi"><Input aria-label="In a dialog" autoFocus /></Dialog></>);
+    expect(screen.getByRole('textbox', { name: 'In a dialog' })).toHaveAttribute('autofocus');
+    expect(screen.getByRole('textbox', { name: 'In a page', hidden: true })).not.toHaveAttribute('autofocus');
+  });
   it('can have one beside actions', () => {
     render(<Dialog open closeButton onClose={() => {}} title="Hi" actions={<button>Save</button>} />);
     expect(screen.getByRole('button', { name: 'Close' })).toBeInTheDocument();
